@@ -1,0 +1,160 @@
+# Testing and debugging methods
+
+Methods that found real bugs in recompiled ports. Switch names are examples from existing ports; keep the habit of one
+env switch per suspect so a tester can A/B quickly. Process rules: [process.md](process.md). Speed work:
+[performance.md](performance.md).
+
+## Gates and tests
+
+- **Smoke / determinism gate in `ctest`.** A scripted test that must pass on every change: replay recorded attract demos
+  and require 0 differing world checksums, or boot, press Start on a schedule and require a non-black last frame. Pin the
+  gate's settings: a gate measured in presents changes when default settings change. Run headless where the gate needs
+  it (in a real window, scripted Enter presses land in different menus).
+- **Instruction tests with an independent model.** For every recompiler patch or new opcode, write tests whose expected
+  values come from a separate Python model (not from the recompiler's own logic). Mind quirks such as a reversed vector
+  layout. Grep generated code for **every operand form** an instruction gets: an unhandled size or form can fall through
+  silently.
+- **Source-text tests** that pin `#ifdef` lines and addresses must be updated with the code.
+- **Shipped-content test:** prove the installer image holds no game code, and prove the test **fails** on an image with
+  a slice of the executable ([release-and-installer.md](release-and-installer.md)).
+
+## Differential testing against the original bytes
+
+Dump registers, FPU state and guest memory before and after one lifted call, run the original machine code in Unicorn
+from the "pre" dump, and compare with the lifted "post". One run found a lifter bug (80-bit x87 loads lifted as 4-byte
+floats) that reading lifted code had missed. Use it before reading lifted code by hand. For game logic that "half works"
+(input arrives, then the maths goes wrong), also compare instruction semantics with the reference emulator's
+interpreter.
+
+## Emulator as oracle
+
+Emulators double as debuggers and trace sources (details and options: [reverse-engineering.md](reverse-engineering.md) section 3).
+
+| Emulator | Tool |
+|---|---|
+| xemu | GDB stub (`-s` / `-S`) |
+| PCSX2 | built-in debugger (advanced settings) |
+| Xenia (Windows/Linux only; not macOS) | instruction tracing (ITRACE/DTRACE), `--break_on_instruction`, `--dump_shaders`, GPU trace viewer |
+
+**Trace diff to the first mismatch.** Log an ordered stream (device accesses, calls, or register checkpoints) from the
+reference and from the recompiled run, then diff to the first difference. Small public projects do this (an ordered
+device-access log from an interpreter and from the recomp, [sp00nznet/model3recomp](https://github.com/sp00nznet/model3recomp);
+a co-simulation with deterministic checkpoints, [tamcdonald42/snesrecomp](https://github.com/tamcdonald42/snesrecomp)). We treat it as
+good practice, **not** a community standard: the N64Recomp and XenonRecomp READMEs do not document it.
+
+## Finding who touches a value
+
+- **Read/write watches** on guest addresses (compile-time or env switches) print the writer's guest address. Use them to
+  find who writes a bad value or who reads a setting.
+- **Wild-call and crash logs** print the guest return address, registers and the last ~16 indirect-call targets. That
+  names the culprit at once.
+- **Watchdog:** dump the main thread's guest stack after N seconds to find the wait loop of a hang. `sample <pid>` also
+  shows it on the host side.
+- **Call-chain log of a file open** (a path-substring switch) shows who requested a file.
+
+## Rendering bugs
+
+| Method | Use |
+|---|---|
+| **Draw bisect** | Skip draws (or pixel shaders by hash) in ranges and see what disappears. Finds which draw paints a region |
+| **Render-target and texture dumps** | Dump shadow maps, post buffers and decoded textures before guessing at a picture bug. Keep dumps sparse |
+| **Count draws before blaming culling** | Count a mesh's draws per frame by attribute set. A rug drawn in all 899 frames meant the renderer was wrong, not portals |
+| **Black screen** | All draws present = the renderer lost them (a surface rebuilt or cleared mid-frame). One or two draws with zero vertices = the game drew nothing (game logic) |
+| **Flat grey or pale patch with straight edges** | Usually missing geometry showing something behind it (sky dome through a missing tree), not a texture or water bug. Find the draw by skipping pixel shaders; ask why the draws that should cover it are gone |
+| **Drop every draw that samples one texture** | A switch that takes a texture address (an Xbox port's `RECOMP_MTL_SKIP_TEX=<addr>`) shows what a shadow map or effect texture is responsible for in one A/B |
+| **Paint a suspect state red** | A debug run that paints the border colour red showed which stages sampled with border addressing. A "shadow" that moves with the camera: check stages that sample render targets with border addressing |
+| **Log rare features once per run** | Border addressing, depth mode, fog, tiling masks: a new title's first log shows what it uses |
+
+## Same-frame split-screen A/B
+
+For flicker and cuts, two separate runs never line up camera positions. Build a temporary debug variant that draws the
+**left half of the screen with the old rule and the right half with the new one**, and take a shot only on frames where
+a log condition holds (for example a triangle with a vertex in the near slab is on screen). It shows the defect and the
+fix in one image. Keep the patch as evidence, do not commit it.
+
+## A/B with one binary each
+
+Let the test script take the binary from an env variable (for example `GAME_BIN=<path>`), same script, same HOME, old
+versus new. For "it feels slower" reports, first diff the two settings files; a launcher may start with default settings.
+
+## Races
+
+- **Run many instances in parallel** (about 6 at a time; each runs slower) to shake out races. Count failures over 50+
+  boots before calling a race fixed.
+- Stress input hotplug with a virtual pad that attaches and detaches every N ms.
+- Randomly appearing one-frame glitches in busy scenes only: A/B with guest memory-ordering on (acquire/release
+  loads and stores) first; it is the cheapest discriminator ([macos.md](macos.md)).
+
+## Crashes and hangs
+
+- After any abort (rc 134) or crash, read `~/Library/Logs/DiagnosticReports/<binary>-*.ips`.
+- Silent exits on unimplemented imports look like crashes to the player: grep the log case-insensitively and prefer a
+  loud, named failure plus an opt-in "continue anyway" switch.
+- Treat an unresolved-indirect-call line just before a crash as the lead (a skipped call can unbalance the stack).
+
+## Reference emulators and their limits
+
+Xenia (Xbox 360; needs Windows or Linux, does not run on macOS; active fork [xenia-canary/xenia-canary](https://github.com/xenia-canary/xenia-canary)), xemu (Xbox) and PCSX2 (PS2) (both run natively on macOS): read their source for every missing kernel or GPU behaviour, and compare
+frames of the same scene.
+
+- They have their own bugs (a face garbled in an xemu cutscene; PCSX2's own blending can over-brighten). A reference
+  frame is evidence, not truth.
+- Do not assume a defect is "probably fine" without a console or emulator reference.
+- A read-only agent that audits the renderer against the emulator's source, area by area but **only for the states the
+  game actually uses** (count them in draw logs first), found a root cause (a per-vertex depth clamp) that the fix agents had missed.
+- xemu's GDB stub can be scripted, but emulators cannot be driven headless by an agent for pad input or frame capture, so
+  the tester records reference runs.
+
+## Graphics and profiling tools on macOS
+
+| Tool | Use |
+|---|---|
+| **Xcode Metal frame capture** | The GPU debugger on the Mac. RenderDoc has no macOS/Metal support; use Xcode Metal frame capture |
+| **Vulkan SDK validation layer** | The macOS Vulkan SDK bundles the loader and the Khronos validation layer. GPU-assisted validation and DebugPrintf are not available there *(from search results; unverified)* |
+| **MoltenVK capture variables** | `MVK_CONFIG_AUTO_GPU_CAPTURE_SCOPE` and `MVK_CONFIG_AUTO_GPU_CAPTURE_OUTPUT_FILE` start a Metal capture; `MVK_CONFIG_DEBUG` adds checks. Names and values vary by MoltenVK version: read the version's `MoltenVK_Runtime_UserGuide` |
+| **Instruments, Metal System Trace** | Per-frame CPU/GPU timeline (the Game Performance template) for [performance.md](performance.md) |
+| **ASan and TSan** | Run them in **separate builds and runs**; they cannot be combined. TSan finds guest-thread races, ASan the host runtime's memory errors (guest memory itself is one big mapping) |
+
+## Reading recordings (ffmpeg)
+
+- **Contact sheets:** 1 fps overview first, then 3-6 fps around a suspect moment; crop regions. A recording may be
+  2880x1550 or similar; downscale for the sheet.
+- **Locate the tester's screenshots** inside the recording (1 fps frames, small thumbnails, least absolute difference),
+  then look at 4-6 fps around it. A defect that comes and goes with an almost still camera points at precision or
+  depth, not at missing geometry.
+- **Correlate video time with log timestamps** (hitch lines, movie lines, monotonic seconds) before blaming a cause.
+  An FPS overlay of "fps / worst frame ms" shows host stalls.
+- **Grade by looking first, then by numbers.** A "differs from both neighbours" flash count over a whole recording flags
+  every particle burst and motion blur (thousands of hits, almost all intended effects). Use counts only to choose
+  candidate times, then view frame triplets. Before believing "frames alternate", measure the frame-to-frame shift
+  (phase correlation of a horizon band).
+- For 1-2 frame brightness spikes use `signalstats` (YAVG).
+- **Movies:** compare screenshots every 0.2 s (md5) against the source decoded by ffmpeg, not by eye.
+- **Audio:** dump exact output PCM and classify 10 ms windows by high-frequency/RMS ratio (music about 0.1-0.3, noise
+  about 0.9) to find screeching or a wrong source address.
+
+## Keep a "ruled out" list
+
+Write down every suspect a run or tester A/B ruled out, per game, with the switch used (for example: dynamic texture
+copies, vertex copies, occlusion, untiled rendering, upscaling, each still flickering). Later sessions then do not
+repeat them. Mark a suspect as ruled out only for the symptom and scene it was tested on.
+
+## Measure before claiming
+
+- Put timestamps on both events before calling them related (a "movie pause" was a busy-wait stopwatch after the movie).
+- Compare game time with wall time before saying a fast-forward works.
+- Compare the same frame before and after a renderer fix.
+- Log flips per second before looking for a frame cap.
+
+## Test harness habits
+
+- Scripted pad input with button and stick tokens (sticks also drive title menus where a scripted D-pad does nothing);
+  load saves that way, on an APFS clone of the game folder, never the tester's saves.
+- Dev warps (start level plus start point) to reach a scene. Without a start point the player can land outside every
+  room and only objects draw: not a renderer bug.
+- A scripted run whose settings file lacks a "last seen version" field may open a "What's new" screen that eats input.
+- Two game instances at once slow both; scripted timings slip. Measure GPU time on an otherwise idle Mac.
+- Frame dumps fill the disk; later dumps then come out black. Delete test clones after use.
+- Screen-capture tools need Screen Recording permission and grab the desktop: use the runtime's own frame dumps
+  ([macos.md](macos.md)).
+- A frame dump slows the game, which can hide timing bugs: for flicker, use a recording.

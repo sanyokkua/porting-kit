@@ -1,0 +1,245 @@
+# Project structure of a port repo
+
+Every port is one self-contained git repo. Everything the build needs is in it (the upstream is vendored); no game
+files and no generated code are ever committed. Start from `../template/` ([../template/README.md](../template/README.md)).
+
+Related: [release-and-installer.md](release-and-installer.md), [licensing-and-credits.md](licensing-and-credits.md),
+[settings-overlay.md](settings-overlay.md), [process.md](process.md).
+
+## 1. Layout
+
+```text
+<port>/
+  README.md  CHANGELOG.md  VERSION  COPYING  NOTICE  THIRD_PARTY_NOTICES.md  .gitignore
+  LICENSES/            one licence text per dependency
+  engine/ or runtime/  the vendored upstream runtime/host + your changes (Xbox: engine/, Xbox 360: runtime/)
+  recomp/              recompiler glue: config, symbol lists, seeds, generated-code checks (not the output)
+  thirdparty/          vendored tools and libraries (recompiler, extract-xiso, ffmpeg sources, ...)
+  patches/             patches applied to thirdparty/ (recompiler, ffmpeg)
+  config/              per-game recompiler config (TOML) and tables
+  installer/           install.sh, clt.sh, progress.js (the DMG's installer app)
+  mac/                 import_disc.py, xiso.py, build_game.sh, assemble_app.sh, make_icon.sh, app plist
+  tools/               kit.py, make_dmg.sh, publish_check.sh, smoke.sh, make_source_archive.sh, build_deps.sh
+  tests/               dmg_no_game_code.sh, unit tests, instruction tests
+  scripts/             setup and build helpers (setup_tools.sh, build_ffmpeg.sh; in the SpeedBreaker tree also macos/build_deps.sh)
+  docs/
+    PORTING.md         step-by-step log of the port (what, why, how it was proven)
+    settings-audit.md  per-row proof table of the overlay (template convention; finished ports keep it in PORTING.md)
+    upstream-patches/  how each vendored upstream was made (README.md + patch files)
+    dmg/               read-me-first.txt (shown in the DMG window)
+    screenshots/       README images (webp)
+```
+
+Names vary by platform (`engine/` for the shared Xbox engine, `runtime/` for the Xbox 360 runtime); keep the roles.
+A port that is built on another port starts from a copy of that port's tree and says so in `docs/upstream-patches/`.
+
+## 2. What to commit and what to ignore
+
+| Commit | Ignore |
+|---|---|
+| Your source, vendored upstream, patches, configs | Disc images, game files, the game's executable |
+| Installer and kit scripts, tests | Recompiler output (generated C/C++), per-game survey dumps |
+| Licences, NOTICE, docs, screenshots (webp) | Build output, DMGs, source archives |
+| Hashes and manifests (file names + SHA-256) | Logs, frame dumps, captured shaders, bug-report zips |
+| Small generated tables you wrote by hand | Virtualenvs, caches, `.DS_Store` |
+
+Never commit or publish game data, discs, the game's executable (`.xbe`, `.xex`, ELF) or recompiler output. Run the
+tests from a scratch working directory so dev runs do not write ini files and saves into git.
+
+### Sample `.gitignore`
+
+```gitignore
+# Game data is NEVER committed. Players supply their own disc.
+/game
+/game-*
+private/
+# Disc images and executables
+*.iso
+*.xiso
+*.cue
+*.bin
+*.BIN
+*.img
+*.mdf
+*.xbe
+*.xex
+*.xexp
+*.xcp
+*.elf
+*.ELF
+# Game archives and media (extend per game: what is on the disc)
+*.big
+*.hog
+*.rpk
+*.sdt
+*.mus
+*.mad
+*.geo
+*.vp6
+*.wmv
+*.xmv
+*.bik
+*.pdb
+
+# Generated recompiler output (from the player's own executable)
+/ppc
+/ppc-*
+/engine/gen/
+/gen/
+/survey/
+
+# Build output and packages
+/build/
+/build-*/
+out/
+.cache/
+*.o
+*.a
+*.tar.xz
+*.dmg
+*.dSYM/
+xcuserdata/
+
+# Third-party tool builds; the tools/ scripts of the project itself are tracked
+/tools/*
+!/tools/kit.py
+!/tools/make_dmg.sh
+!/tools/publish_check.sh
+!/tools/make_source_archive.sh
+!/tools/smoke.sh
+!/tools/play_dev.sh
+
+# Frame dumps and captured shaders (they are game data)
+*.ppm
+*.pfm
+*.bmp
+
+# Logs and bug reports (a report holds a screenshot of the game)
+*.log
+logs/
+*-bug-report-*.zip
+
+# Scratch and local state
+/upstream/
+/mirror/
+/work/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+```
+
+Notes:
+
+- The `*.bin` and `*.bmp` rules also catch files you want; add `!path/to/file` exceptions and run
+  `tools/publish_check.sh` to see what is tracked.
+- `/tools/*` ignored wholesale needs the `!` exceptions for the kit scripts, or they never reach the repo.
+- Keep extensions in step with the DMG test's file patterns ([release-and-installer.md](release-and-installer.md)).
+
+## 3. Vendoring the upstream
+
+1. **Pristine import first.** Export the upstream at a known commit or tag (`git archive` into a scratch folder), add it
+   as one commit ("Import <upstream> at <commit>, unmodified"). Do not mix your edits into that commit.
+   A trick for a subfolder: `git --work-tree=<scratch> add engine`.
+2. **Then your own edits**, in small commits. `git log -- engine/` then shows exactly what you changed.
+3. **Record how it was made** in `docs/upstream-patches/README.md`: upstream URL, commit or version, licence, what was
+   removed (tests, docs, large assets), what was patched and why. Keep patch files for vendored third-party tools in
+   `patches/`.
+4. **No clone or fetch at build time.** The repo builds from itself. A pinned download of a dependency's source release is
+   only for `build_deps.sh`, with a recorded SHA-256.
+5. Keep per-file provenance headers ([licensing-and-credits.md](licensing-and-credits.md)). Copy code in; do not fork.
+6. When one fix is useful to sibling ports on the same engine, backport it and record it in each CHANGELOG.
+
+## 4. Naming
+
+- **Game env prefix:** one short upper-case prefix for everything the game owns: `<GAME>_OVERLAY_SCRIPT`,
+  `<GAME>_SKIP_LOGOS`, installer switches `<GAME>_IMPORT_ISO`, `<GAME>_INSTALL_DIR`, `<GAME>_NO_UI`.
+- **Engine prefix kept:** when the engine is shared with other ports, its variables keep their original prefix in every
+  port (a renamed variable breaks the next backport).
+- Repo and folder names: prefer `<game>-<platform>-port` (most ports; older ones differ, for example
+  `speedbreaker-prostreet`, `nfs-hp2-ps2-port`). If the GitHub repo name differs from the folder, grep and fix every
+  link before the release build.
+- App name, bundle id, DMG name and player folder come from the game's title and are set once in the kit.
+- Tags: `v<version>` (`<game>-v<version>` where tags would clash).
+
+## 5. Player folder
+
+This is the one table of the player folder; other pages link here.
+
+| Path under `~/Library/Application Support/<Game>/` | Content |
+|---|---|
+| `game/` | The extracted disc (and an install marker) |
+| `player/` | The program's working directory: `settings.ini` (and any upstream ini) |
+| `saves/` | The runtime's saves area (in the Xbox ports the game's own saves live under `game/`, as on the console's drive) |
+| `cache/` | Shader and pipeline caches and similar |
+| `logs/` | Log file when not started from a terminal; `install.log` |
+| `build/` | The installer's work folder (the build's copy of the game's code; emptied after a successful install, refilled by Rebuild) |
+
+Shader caches that are never shipped may live under `~/Library/Caches/<Game>/`. Ports on the SpeedBreaker Xbox 360 runtime
+differ: ProStreet and Undercover use `SpeedBreaker <Game>/`; the Harry Potter Xbox 360 ports use `<full game title>/` with
+`game/`, `save/`, `settings.toml`, `logs/` and `build/` ([platforms/xbox360.md](platforms/xbox360.md)).
+
+Made by the host at start; `README.md` lists each file under "Your files". Test in a throwaway `HOME` and never touch a
+real player's saves (copy them).
+
+## 6. README structure
+
+Every port's README uses these sections, in this order:
+
+1. **Title** and a one-paragraph summary.
+2. **What it is:** the game, the platform it came from, how it was ported (recompiled, not emulated), what is and is not
+   included, status.
+3. **Install and play:** needs (Apple Silicon, macOS version, CLT), steps, the Gatekeeper step (Open Anyway), update/Rebuild.
+   - **Controls:** a table for pad and keyboard.
+   - **The settings menu:** pages, rows and defaults in a table.
+   - **Saving and quitting.**
+   - **Your files:** the player folder.
+   - **Known limits.**
+4. **Screenshots:** a 2x2 grid of webp images (menu, movie, gameplay, settings).
+5. **How it works:** short, plain.
+6. **Architecture:** Mermaid diagrams.
+   - *From your disc to the app* (once, at install).
+   - *While you play* (threads, renderer, audio, input).
+   - *The repository:* a folder table.
+   - *Build from source (macOS, Apple Silicon).*
+7. **Thanks:** credits ([licensing-and-credits.md](licensing-and-credits.md)).
+8. **License:** one line plus pointers.
+9. **Legal notice:** the short text.
+
+Diagnostics (log location, how to make a bug report) go under "Your files" or a short section after "Known limits".
+
+## 7. CHANGELOG and VERSION
+
+- `VERSION` holds one line, `0.1.0`. Bump it with each release; the app and the installer read it.
+- `CHANGELOG.md`: newest first, `## <version> (<date>)`, plain player-facing lines ([release-and-installer.md](release-and-installer.md)
+  section 10). An "Unreleased" section collects changes after a release. Two ports that share a repo-wide changelog name
+  it `CHANGELOG-<game>.md`.
+
+## 8. Git practice
+
+- Small commits, one idea each; feature branches for risky work; keep the default branch releasable.
+- Check the default branch name (`main` or `master`) before pushing.
+- Push over SSH (`git@github.com:...`) **only after the repo owner approves.** Release only on an explicit go-ahead.
+- Commit only your own files when several agents work in one tree; give each agent its own build directory.
+- Never commit secrets, game data, or generated code. Never force-push a shared branch.
+
+## 9. The kit's `work/` folder
+
+This documentation kit has a `work/` folder at its root. It is ignored by git. Use it as scratch space:
+
+```text
+porting-kit/
+  docs/  template/  ...        tracked
+  work/                        ignored
+    upstream-<name>/           cloned upstream projects to read and copy from
+    discs/                     your own disc images (never committed)
+    <new-port>/                the new port repo, built from ../template/repo
+```
+
+1. Clone upstream projects into `work/`; read them, do not edit them.
+2. Put your own disc images in `work/discs/`.
+3. Create the new port repo in `work/<new-port>/` from the template, vendor the upstream into it (section 3), and work
+   there. It has its own git history and its own remote.
+4. Build and test from a scratch working directory; use a throwaway `HOME`.
+5. When you learn something general (a pitfall, a platform fact, a better check), write it back into this kit's `docs/`
+   ([pitfalls.md](pitfalls.md), [platforms/](platforms/), [games/README.md](games/README.md)), not only into the port.
