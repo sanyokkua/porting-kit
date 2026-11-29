@@ -7,7 +7,7 @@
 | Region / edition | USA (En, Es), NTSC |
 | Built on | the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) with NFSU2-only files removed, NFSU2's lifter; reference [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) `f475af9c` (MIT) |
 | Public repo | github.com/sanyokkua/hp1-xbox-port |
-| Latest release | v0.1.5, 2026-11-28 (Fit no longer stretched, Frame Rate row removed). Earlier: 0.1.0 2026-11-22, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26 |
+| Latest release | v0.1.6, 2026-11-29 (crash after the Ollivanders cutscene). Earlier: 0.1.0 2026-11-22, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26, 0.1.5 11-28 |
 
 ## Disc and XBE facts
 
@@ -57,6 +57,7 @@
 | Shader stalls 126-747 ms; decal depth; near-plane flicker | round-5 renderer gaps | MSL 3.0 (42-184 ms), polygon offset follows scale, per-pixel depth clamp, rounded alpha test, P8 full hash, NTSC-M (0.1.3, PoA backports) |
 | Movie frame jumped back; small first full-screen frames | sampled linear-texture hash; layout before `nextDrawable` | full hash; layout in the drawable's size (0.1.4, GoF backports) |
 | Fit showed the 4:3 picture stretched to 16:9 | runtime answered a 16:9 TV by default (`RECOMP_WIDESCREEN`) | default 0, as GoF (0.1.5) |
+| Crash right after the Ollivanders cutscene (`[ICALL] Failed to resolve VA 0x00042082`, KeBugCheck, SIGSEGV) | three stub-audit seeds (`0x41D48`, `0x41D5A`, `0x41DD3`) split `sub_00041D10`; the lifter ends a jump table at the first arm outside the function, so its 27-arm switch at `0x42180` kept 11 arms | seeds dropped; `0x41D48` (stubbed only from dead alias copies) listed in `stub_not_code.json` (0.1.6) |
 
 **Not a bug:** the 2 s pause before New Game and around saving. Timestamps put it after the movie; the console pauses too
 (busy loops on a TSC stopwatch). Offered as **Skip Save Messages** (the elapsed function returns 0x7FFFFFFF at 17 exact
@@ -80,11 +81,14 @@ the wand shuffle gets an 8x update step.
 
 Plays into Hogwarts; scripted saves/loads. DMG 5.2 MB, no-game-code test PASS; headless clean install 1 min 44 s; 110/110
 kernel imports bridged; 2026-11-28 overlay audit proved every row in the running game (throwaway HOME, scripted overlay,
-pause menu as a still scene). Dev tools: level start by number, memory snapshots, script trace, pad log, an APFS clone of
+pause menu as a still scene). Dev tools: `tools/run_watch.sh` (filtered live log, crash summary), level start by number, memory snapshots, script trace, pad log, an APFS clone of
 the game folder as a test save area.
 
 ## Open
 
+- About 28 more body-splitting seeds from the 2026-11-24 audit remain; each may cut a switch the same way in a scene not yet
+  reached. Check: for every `switch: N entries` in the generated code, compare N with the table's bound (`cmp reg, K; ja`
+  or the byte-index table's largest value).
 - Widescreen (the reference's camera setter for Hor+ plus a large 2D-squeeze rule set; NTSC address to find).
 - Barrel shadow strips; Harry's shadow on a lower floor; imp shadows not reproduced.
 - Peeves fast-forward (only the wand shuffle is sped).

@@ -98,6 +98,13 @@ fixes (all in the shared engine):
 - **Do not mass-delete old seeds.** An audit of three older ports found 52, 38 and 28 body-splitting seeds, yet a relift
   without them raised real-code stubs (2 to 12, 0 to 16, 1 to 9: the splits stood in for missing alias handling). Drop a seed only when the relift
   shows its stub is not real code. New seeds should be starts only.
+- **A seed inside a function's body truncates its switches.** The lifter ends a jump table at the first arm outside the
+  current function, so a split that leaves any arm in the other piece drops every arm after it to an indirect tail
+  jump. HP1 (0.1.6): seeds at `0x41D48`, `0x41D5A`, `0x41DD3` left 11 of 27 arms; arm `0x42082` crashed the game after a
+  cutscene as `[ICALL] Failed to resolve VA`. If an ICALL target sits right after a `ret` inside a function and is listed
+  in a jump table (search the XBE for its dword), it is a switch arm: remove the seed that split the owner, do not seed
+  the arm. A stub left behind only by a dead alias copy (no caller, only in the dispatch table) goes into
+  `stub_not_code.json` with that reason.
 - Seed only real function **starts**: after `int3`/`nop` padding, after `ret`/`ret N`, data-referenced or
   immediate-referenced (`immscan.py`), or observed at runtime (`tools/seed_icalls.sh`).
 - Beware false function starts on switch-table data that decodes as `mov edi, edi`.

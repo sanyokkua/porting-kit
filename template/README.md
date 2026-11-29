@@ -50,7 +50,7 @@ evidence, references, symbols, risks, decision; method in the kit's docs/prepara
 3. **The overlay** (below): pick the backend, write the options table, wire `overlay/overlay.cmake` into your CMake.
 4. **`mac/`** (not in the template; see `mac/README.md`): `import_disc.py`, `build_game.sh`, `make_icon.sh`,
    `assemble_app.sh`. Copy them from the closest real port.
-5. **`tools/`**: `kit.py`, `make_dmg.sh`, `smoke.sh`, `play_dev.sh`, `make_source_archive.sh`: replace the TODO blocks with your build.
+5. **`tools/`**: `kit.py`, `make_dmg.sh`, `smoke.sh`, `play_dev.sh`, `run_watch.sh`, `make_source_archive.sh`: replace the TODO blocks with your build.
 6. **Docs**: `README.md` (sections as the real ports have them), `docs/PORTING.md` (the log: write it as you go, not at the
    end), `docs/settings-audit.md`, `docs/dmg/read-me-first.txt`, `CHANGELOG.md`.
 7. Tests: `tests/dmg_no_game_code.sh` on a real DMG before any release; `tools/publish_check.sh` before any push.
@@ -92,6 +92,7 @@ nearest real port, like `mac/`.
 | `tools/publish_check.sh` | before a push: no game or recompiled files, nothing over 2 MB, no home path, no secrets | complete; add the game's extensions |
 | `tools/smoke.sh` | boot gate: N seconds in a throwaway HOME, scripted START and F1, three frames captured, the last must not be black | the runtime's scripted-input variables are SpeedBreaker's; adapt to yours |
 | `tools/play_dev.sh` | dev loop: build, play in a throwaway HOME, log to the terminal | skeleton |
+| `tools/run_watch.sh` | the same loop, the terminal showing only crashes, unresolved calls and level loads; a crash summary at exit; `--app` runs the installed build | skeleton: set the binary, the build and the log pattern |
 | `tests/dmg_no_game_code.sh` | mounts the DMG: no disc file by name, no recompiled code (names, `sub_XXXXXXXX` counts), no file that equals a disc file or a recompiler output, no window of the program, no home path | complete in structure; set `DISC_DIR`, `MAIN_EXE`, the game's extensions; restrict the code windows to code sections |
 
 Order of a release: `tools/publish_check.sh`, `tools/make_dmg.sh` (builds, runs the DMG test), a clean install of the DMG on a

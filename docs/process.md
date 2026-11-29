@@ -64,7 +64,8 @@ longer and needed most of the platform file's lessons first.
 ## The play-test loop (phase 6)
 
 1. The tester runs the dev build with a dev-loop script (for example `tools/play_dev.sh`: a window, the log in the
-   terminal, its own HOME). Give them the exact command; do not make them install a DMG to test a change.
+   terminal, its own HOME; or `tools/run_watch.sh`, which shows only crashes, unresolved calls and loads and prints the
+   crash block at exit). Give them the exact command; do not make them install a DMG to test a change.
 2. They send a **screen recording** and the **terminal log**, with a list of what looked wrong.
 3. **Analyse** both. Extract frames (contact sheets, see [testing-and-debugging.md](testing-and-debugging.md)), grep the
    log, correlate video time with log timestamps. Find anomalies the tester did not list.

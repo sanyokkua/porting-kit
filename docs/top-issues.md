@@ -60,3 +60,4 @@ Background: [pitfalls.md](pitfalls.md), [testing-and-debugging.md](testing-and-d
 | 52 | Exit doesn't save | The upstream's quit did `_exit`; Windows saved on window close | Save before quitting | NFS Hot Pursuit 2 (PS2) |
 | 53 | "Mist" and "sliding shadows" in a scene | The port's own ambient-occlusion pass linearised a W-buffer depth with the wrong near/far | Linear mode for W-depth; check the port's post effects before the game | Harry Potter 2 (Xbox) |
 | 54 | Crash in about 1 of 6 boots under load | A GPU callback's latched registers overwritten by a later clear before the deferred handler read them | Hold the pair until the trap is taken | Harry Potter 2 (Xbox) |
+| 55 | Crash right after one cutscene, `[ICALL] Failed` on an address inside a function | A seed split the function; its switch kept only the arms before one in the other piece | Remove the splitting seed; compare each switch's arm count with its bound | Harry Potter 1 (Xbox) |

@@ -30,6 +30,7 @@ out/
 !/tools/make_source_archive.sh
 !/tools/smoke.sh
 !/tools/play_dev.sh
+!/tools/run_watch.sh
 .DS_Store
 __pycache__/
 *.pyc

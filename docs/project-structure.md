@@ -108,6 +108,7 @@ xcuserdata/
 !/tools/make_source_archive.sh
 !/tools/smoke.sh
 !/tools/play_dev.sh
+!/tools/run_watch.sh
 
 # Frame dumps and captured shaders (they are game data)
 *.ppm
