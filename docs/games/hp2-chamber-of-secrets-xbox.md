@@ -7,7 +7,7 @@
 | Region / edition | USA (NTSC), XISO, 2,835 entries, 2.5 GB |
 | Built on | the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree at v0.1.0; controller design from [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) (MIT); reference [MiddleDucky/HP-COS-Xbox-Recomp](https://github.com/MiddleDucky/HP-COS-Xbox-Recomp) `f45cb33` (MIT; its addresses are NTSC = our disc); fork [Barthes-Recompiled/HP2-Recompiled](https://github.com/Barthes-Recompiled/HP2-Recompiled) for fast-forward ideas |
 | Public repo | github.com/sanyokkua/hpcos-xbox-port |
-| Latest release | v0.1.3, 2026-11-28 (Fit no longer stretched, Frame Rate row removed). Earlier: 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26 |
+| Latest release | v0.1.4, 2026-11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc). Earlier: 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
 
 ## Disc and XBE facts
 
@@ -58,6 +58,8 @@
 | Decal windows z-fight; "mist" and sliding shadows | W-buffer (`SET_CONTROL0` bit 16); AO on W-depth | depth = w/zmax; AO linear mode with w_far 480 |
 | 2D tile seams | screen quads | clamp stage 0 |
 | Cutscene skip only 1.3x | frame loop waits on the GPU | skip render + Swap per pass: about 30x |
+| Speech played on 0.8-10.7 s after a skipped cutscene | the skip runs the logic ~30x but the APU 6x (10x+ starves the timer thread); the script does not wait for its lines, so it ends with one-shot voices part-played; muting during the skip only hid their start | voices switched on during a fast-forward carry its number; at its end the one-shots still playing get `voice_off`, as at a buffer's end (streams and loops stay). A/B with `RECOMP_FF_END_VOICES=0`: PCM RMS after the skip 1,400-2,300 for 9 s vs the ambience level from the first second (0.1.4) |
+| Rebuild asked for the disc image again | the installer's "already imported" check (copied from HP1) wants `game/resource/`, which this disc lacks | check `EASound/` plus the XBE check (0.1.4) |
 | LB/RB swapped | all Xbox ports | LB = White, RB = Black; presses latched until the next read |
 | "Disc is dirty" | skipping the intro closed the movie file under its reader | read after close = END_OF_FILE |
 | Stale file id in the loader | 12 callbacks set state, released, then stored the result | rewritten store-first |

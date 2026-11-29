@@ -92,6 +92,8 @@ test pass, clean install 3 min 13 s, installed app loads a save with a real pad.
 
 ## Open
 
+- The installer's Rebuild asks for the disc image again: its "already imported" check wants `game/resource/`, which this
+  disc lacks (copied from HP1; seen 2026-11-29, fixed in Chamber of Secrets 0.1.4).
 - Play past the Marauder's Map challenge: spells, fights, the Carpe Retractum ledge at 60 fps, lip sync at 60 fps (the
   reference's fixes for the last two are not ported).
 - During the train level load the main loop spins without frames and game time jumps 80-150 s (no visible effect yet).

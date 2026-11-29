@@ -31,6 +31,8 @@ Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
 - Skip cutscenes: one press (hidden from the game); the real limit is the frame loop waiting on the GPU in the world
   render and in Swap. While skipping, run those only every 250 ms (about 30x). **For any title's fast-forward: skip render
   and Swap per pass, not just the vblank** (a vblank turbo alone gave 1.3x). Stop at the first pass out of camera mode 7.
+  The audio clock can only run 6x, so the one-shot sounds the cutscene started are still playing when it ends: end them
+  with the fast-forward (2026-11-29, 0.1.4), or the speech outlives the scene.
 - Level warp for dev: set the level and start point; a warp without a start point can drop the player outside every room.
 
 ## Lessons for the next port on this engine

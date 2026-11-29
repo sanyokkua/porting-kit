@@ -57,6 +57,10 @@ Related: [project-structure.md](project-structure.md), [settings-overlay.md](set
 
 - A JXA progress window (`installer/progress.js`) reads `N text` lines from the build.
 - Running the installer again offers Play / Rebuild. Rebuild does not ask for the disc again; saves and settings stay.
+  The "already imported" check must test something **this** game's disc has: the main executable's hash (as the
+  template does) or a folder of this disc. HP1 Xbox's `resource/` test was copied into Chamber of Secrets, Prisoner of
+  Azkaban and Goblet of Fire, whose discs have no such folder, so Rebuild asked for the disc every time (found
+  2026-11-29; fixed in CoS 0.1.4). A headless clean install with the game files pre-placed catches it.
 - Upgrades migrate an older player-folder layout once.
 - **Test switches** (names use the game's prefix): `<GAME>_IMPORT_ISO=<path>`, `<GAME>_INSTALL_DIR=<path>`,
   `<GAME>_NO_UI=1` for a headless run.

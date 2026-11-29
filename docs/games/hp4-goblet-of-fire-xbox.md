@@ -81,6 +81,8 @@ Started here and copied to HP1, CoS and PoA: the game is told it has a 4:3 TV un
 
 ## Open
 
+- The installer's Rebuild asks for the disc image again: its "already imported" check wants `game/resource/`, which this
+  disc lacks (copied from HP1; seen 2026-11-29, fixed in Chamber of Secrets 0.1.4).
 - Later levels (Triwizard tasks, maze, graveyard) and two-player co-op unchecked.
 - In-engine cutscene skip not checked (whether Start skips them); stub-check backlog.
 - Renderer fixes here (full hash for linear textures, drawable size) are candidates for the other Xbox ports (done for NFSU2, PoA, CoS, HP1 in later releases; NFSU1 checked, not applicable).
