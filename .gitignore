@@ -1,0 +1,31 @@
+# Your working area: upstream clones, disc images, the port being built.
+# Nothing in it is ever committed to this kit.
+/work/
+
+# Game data never enters this repo, even by accident.
+*.iso
+*.xiso
+*.xbe
+*.xex
+*.xexp
+*.elf
+*.ELF
+*.bin
+*.BIN
+*.img
+*.chd
+*.7z
+*.zip
+*.dmg
+
+# Build output, logs, frame dumps
+build/
+*.log
+*.ppm
+*.pfm
+*.bmp
+
+# macOS / Python
+.DS_Store
+__pycache__/
+*.pyc
