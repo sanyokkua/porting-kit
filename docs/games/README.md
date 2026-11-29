@@ -1,0 +1,62 @@
+# Games: status and how to add a page
+
+One page per port, plus [engine pages](../engines/) for what is shared by games on the same engine. Platform notes:
+[PS2](../platforms/ps2.md), [Xbox](../platforms/xbox.md), [Xbox 360](../platforms/xbox360.md). Common problems:
+[top issues](../top-issues.md). Overlay: [settings overlay](../settings-overlay.md). Packaging:
+[release and installer](../release-and-installer.md).
+
+## Status (2026-11-28)
+
+All repos are under github.com/sanyokkua/.
+
+| Game | Platform | Engine | Public repo | Latest release | Main open items |
+|---|---|---|---|---|---|
+| [NFS Hot Pursuit 2](nfs-hot-pursuit-2-ps2.md) | PS2 | [Black Box](../engines/nfs-blackbox.md) | nfs-hp2-ps2-port | v0.2.0 (2026-11-19) | 0.3.0 in progress; lighting vs PCSX2 unchecked |
+| [NFS Underground](nfs-underground-xbox.md) | Xbox | Black Box | nfsu-xbox-port | v0.1.4 (2026-11-28) | 120 fps, HUD for 16:10, draw distance |
+| [NFS Underground 2](nfs-underground-2-xbox.md) | Xbox | Black Box | nfsu2-xbox-port | v0.1.5 (2026-11-28) | overlay core/backend split |
+| [NFS ProStreet](nfs-prostreet-x360.md) | Xbox 360 | Black Box | speedbreaker-prostreet | prostreet-v0.1.3 (2026-11-28) | not played start to finish; move to the installer model |
+| [NFS Undercover](nfs-undercover-x360.md) | Xbox 360 | Black Box | speedbreaker-undercover | undercover-v0.1.3 (2026-11-28) | single-frame object flicker; installer model |
+| [HP1 Philosopher's Stone](hp1-philosophers-stone-ps2.md) | PS2 | [Warthog](../engines/warthog-hp1.md) | not published | none (`VERSION` 0.1.0) | floor noise, spell check, publish |
+| [HP1 Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) | Xbox | Warthog | hp1-xbox-port | v0.1.5 (2026-11-28) | 16:9, barrel shadows, Peeves fast-forward |
+| [HP2 Chamber of Secrets](hp2-chamber-of-secrets-xbox.md) | Xbox | [Eurocom](../engines/eurocom-hp2.md) | hpcos-xbox-port | v0.1.3 (2026-11-28) | 16:9, PAL, residual boot stall |
+| [HP3 Prisoner of Azkaban](hp3-prisoner-of-azkaban-xbox.md) | Xbox | [EA UK in-house engine (Tb = audio library)](../engines/ea-uk-tb-hp3.md) | hp3-poa-xbox-port | v0.1.2 (2026-11-28) | 16:9, PAL, 60 fps lip sync |
+| [HP4 Goblet of Fire](hp4-goblet-of-fire-xbox.md) | Xbox | [RenderWare Studio + EA UK](../engines/renderware-studio-hp4.md) | hp4-gof-xbox-port | v0.1.0 (2026-11-26) | later levels and co-op unchecked; in-engine cutscene skip |
+| [HP5 Order of the Phoenix](hp5-order-of-the-phoenix-x360.md) | Xbox 360 | [EA UK, 360 generation](../engines/ea-uk-x360-hp5-hp6.md) | hp5-ootp-x360-port | v0.1.3 (2026-11-28) | later chapters unplayed; 60 fps lip sync/duels; vibration unseen |
+| [HP6 Half-Blood Prince](hp6-half-blood-prince-x360.md) | Xbox 360 | EA UK, 360 generation | hp6-hbp-x360-port | v0.1.2 (2026-11-28) | lessons, Quidditch, duels unplayed; real-pad rumble untried |
+| [HP7 Deathly Hallows 1](hp7-deathly-hallows-1-x360.md) | Xbox 360 | [EA Bright Light](../engines/ea-bright-light-hp7.md) | hp7-dh-part1-x360-port | v0.1.1 (2026-11-28) | 2x stays 38-50 fps in heavy scenes; one corrupt VP6 frame seen once; chapters after the Forest of Dean substation unplayed; no Language row; Kinect not ported |
+| [HP7 Deathly Hallows 2](hp7-deathly-hallows-2-x360.md) | Xbox 360 | EA Bright Light | hp7-dh-part2-x360-port | v0.1.0 (2026-11-28) | chapters after Hogsmeade unplayed; 1.5x/2x under 60 fps; rumble unseen |
+
+An engine fix found in one Xbox port is backported to the others (see [Xbox notes](../platforms/xbox.md)).
+
+## How to add a game page
+
+1. Name the file `<game>-<platform>.md` (for example `hp7-deathly-hallows-2-x360.md`), lower case, hyphens.
+2. Check whether the engine already has a page in `../engines/`. If the game is on a new engine, write the engine page
+   first: identity (verified in the binary, not from the web), how to recognise it on a disc, subsystems, hook patterns,
+   lessons, games list. Then link both ways.
+3. Use public repo names, never local paths. Use absolute dates. Mark unverified facts.
+4. Add a row to the status table above.
+
+Page template:
+
+```
+# <Game title> (<platform>)
+
+| Platform | link to platform notes |
+| Engine | link to engine page |
+| Region / edition | |
+| Built on | base tree and upstream, with pins |
+| Public repo | github.com/<owner>/<repo> (or "not published") |
+| Latest release | version and date |
+
+## Disc and executable facts      title id, SDK version, sections, hashes, file layout, disc check
+## Recompile                      patches, hand tables, result (fatal count, size, build time)
+## Hooks and addresses            table: what | address | status
+## Problems found and fixes       table: symptom | cause | fix
+## Settings overlay rows shipped  pages and rows; what was hidden and why
+## Verified                       what was proven, how
+## Open                           what is not done or not checked
+```
+
+Keep each fact in one place: a lesson that applies to the whole engine goes on the engine page; one that applies to a
+console goes in the platform notes; one that applies to any port goes in the top issues page.
