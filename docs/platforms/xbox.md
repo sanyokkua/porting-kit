@@ -1,0 +1,319 @@
+# Original Xbox (x86 Pentium III + NV2A GPU): the xboxrecomp / Metal stack
+
+Hardware in one paragraph: a 733 MHz Pentium III (x86 with x87 FPU and SSE), 64 MB unified RAM, an NV2A GPU (a GeForce 3
+class chip driven through a push buffer, with vertex programs, register combiners and a fixed-function path), an APU
+(DSOUND DSP) for sound, a Win32-like kernel plus the XDK libraries (D3D, DSOUND, XAPI, XInput) statically linked into
+each title's XBE.
+
+Games ported on this stack: see [../games/README.md](../games/README.md) (NFS Underground 1 and 2, Harry Potter 1 to 4).
+Engine notes: [../engines/nfs-blackbox.md](../engines/nfs-blackbox.md), [../engines/warthog-hp1.md](../engines/warthog-hp1.md),
+[../engines/eurocom-hp2.md](../engines/eurocom-hp2.md), [../engines/ea-uk-tb-hp3.md](../engines/ea-uk-tb-hp3.md),
+[../engines/renderware-studio-hp4.md](../engines/renderware-studio-hp4.md). Related: [../process.md](../process.md),
+[../testing-and-debugging.md](../testing-and-debugging.md), [../pitfalls.md](../pitfalls.md),
+[../settings-overlay.md](../settings-overlay.md), [../release-and-installer.md](../release-and-installer.md).
+
+## 1. What the stack is
+
+All Xbox ports share one engine tree, vendored into each port repo's `engine/`, with the same overlay and installer kit.
+
+| Part | What | Where (in each port repo) |
+|---|---|---|
+| Lifter | [sp00nznet/xboxrecomp](https://github.com/sp00nznet/xboxrecomp) (MIT): Python + capstone, turns the x86 XBE into C (`sub_XXXXXXXX` functions, ~250 per generated file) | `engine/xboxrecomp/tools/recomp/lifter.py` |
+| Guest memory | at the Xbox's own addresses, little-endian: no byte swapping, compiles natively for arm64 | `xbox_memory_layout.c` |
+| Kernel / XAPI | HLE kernel bridge (threads, events, files, timers, DPCs), Win32 compat | `engine/xboxrecomp/src/...`, `kernel_bridge.c`, `win32_compat.c` |
+| GPU | NV2A push-buffer executor → Metal backend (`nv2a_metal`, MSL generated per vertex program / combiner) | `src/nv2a/nv2a_pb_exec.c`, `src/nv2a_metal/` |
+| Audio | xemu APU (LGPL), relinked on the player's Mac | `apu*` |
+| Input | emulated USB pad fed from SDL (sdl2-compat on SDL3); keyboard; scripted pad | `src/input/xinput_device.c` |
+| Host | Apple host from [myUdav4iik/nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios) (`src/apple/`): window, menu, player folder | `engine/src/apple/` |
+| Game layer | hand-written per game: `recomp_manual.c` (overrides by address), `main.c`, options table | `engine/src/` |
+
+Lineage of the engine tree: antoxa2584x/nfsu2-sw → myUdav4iik/nfsu2-ios (Apple host + Metal) → the engine patches of
+NFSU2Deadware minus the asset ones → the NFSU2 port's `engine/` → copied (git archive) into each later port, each with
+its own game files. `docs/upstream-patches/` in each repo records how `engine/` was made. See
+[../references.md](../references.md).
+
+**Fix once, backport to all.** Every engine-level fix found in one game (lifter, kernel, renderer, input) applies to
+the others. Mark the change in the commit and list it in each repo's CHANGELOG. Known gaps and by-design differences
+(status at the time of writing; check each repo):
+- A PulseEvent fix (`ev_waiters`, pulse tokens in `win32_compat.c`) exists in one port only.
+- Some engine code is title-specific by design: the W-buffer/AO linear mode, the fog unit, InsertCallback hold and the
+  viewport constants 58/59 (older XDK only) came from one older-XDK title.
+
+## 2. Bring-up order for a new Xbox game
+
+1. **Disc:** extract the XISO (`mac/xiso.py`; extract-xiso ignored `-d` once, check where it extracted), note the
+   `default.xbe` SHA-1, title id, XDK version, entry point and `.text` size. Different dumps differ in media-patched
+   `.text` bytes, so plan a section-digest check (`mac/xbe_check.py`), not a whole-file hash.
+2. **Copy the closest port's tree** (same XDK era if possible), remove the other game's hooks from `recomp_manual.c`, and
+   give optional title hooks weak no-op *definitions* (Mach-O can't link an undefined weak reference).
+3. **XDK glue by signature:** the runtime hooks a few XDK library functions by address (memmove, `D3D_BlockOnTime`,
+   vblank ISR, PGRAPH ISR/handler, D3D DPC, DSOUND DSP post, AC'97 reset, D3D device pointer, XInput entry points). Find
+   them with `tools/sigmatch.py` (capstone; masks 4-byte imm/disp and relative branches) against a port where they are
+   known; confirm with two references. When the XDK differs, match by prologue pattern and disassemble side by side
+   (`tools/xdis.py <xbe> <va> [n]`). XDK builds seen so far: 5028, 5558, 5659, 5849 (several titles share 5849 and the
+   same glue matches by signature).
+4. **Lift and link** (`engine/tools/regen.sh`; `LIFT_ONLY=1` to only lift; the repo's `.venv/bin` first in `PATH` for
+   capstone). Lift takes about 1 minute.
+5. **Seed missing functions** until the logs and the stub audit are clean (section 3).
+6. **Boot blockers one at a time**, then renderer gaps (section 6), then input (section 7), then play tests.
+
+How it went in finished ports (calibration):
+- **NFS Underground:** the Apple host + Metal delta of the NFSU2 upstream applied straight onto the NFSU1 upstream (same
+  backend interface); the lift took 82 s (12,899 functions, 52 C files) and the first build booted and raced at 60 fps.
+  Everything in the other game's `recomp_manual.c`/`main.c` that writes its addresses (frame clock, draw distance, LOD, HUD)
+  needed new reverse engineering.
+- **HP1 Sorcerer's Stone:** lift 59 s, linked first try after two weak no-op definitions; then about twenty bring-up bugs,
+  each a black screen or a hang, in a public-recomp-guided order. XDK glue matched by masked signatures from two ports.
+- **Chamber of Secrets:** seven play tests to release; each found about one class (80-bit float lift, border colour,
+  empty stub on a shared exit).
+- **PAL references for an NTSC disc:** in HP1 the library sections after `.text` were NTSC = PAL + 0x20 and `.text`
+  functions shifted by -0x5E0 to +0x8E0: map with the reference's rules or by matching bytes.
+
+## 3. Missing and broken functions: seeds and stubs (the most common bug class)
+
+The static pass misses functions that follow a jump table, follow data or padding, are reached only through a data table
+or a DPC object, or are tail-jump targets. A missed function shows up in one of two ways:
+
+- **`[ICALL] Failed to resolve VA 0x...`** in the log (an indirect call into code the dispatch table lacks). Grep every
+  run's log for it and seed each address in `engine/config/seed_functions.json`.
+- **An empty stub in `gen/recomp_stubs_unresolved.c`** (a direct call or jump target the lifter didn't lift). These are
+  silent and far worse: a stub on a shared function exit (`pop esi; pop ebp; pop edi; ret`) returns with esp 12 bytes
+  short and wrong registers, and the caller crashes or freezes much later (a door crash in Chamber of Secrets). A stub on
+  a real function makes a feature silently do nothing (its save scrolls).
+
+**Audit after every lift:** `tools/stubcheck.py` classes each stub as BOUNDARY / code / mid-insn / data; `relift.sh`
+fails while a stub sits on real code. The first audit round (2026-11-24) added 47, 38, 79 and 272 seeds in the four ports of that time (Chamber of Secrets, HP1,
+NFSU1, NFSU2).
+
+**Do NOT seed every BOUNDARY stub.** A BOUNDARY stub is often a jump into the *interior* of a function (a loop head after
+a `lea esp,[esp]` pad, a shared exit). Seeding it splits that function; the first half's jumps into the second half
+become new stubs, and a stub standing in for `ret N` code returns with esp wrong. In Goblet of Fire, 118 of 123 audit
+seeds split a body; one left esp 16 bytes off and a saved register became an event-handler pointer `0xFFFFFFFD`. The
+fixes (all in the shared engine):
+- `engine/xboxrecomp/tools/disasm/functions.py` `_pass_cond_branch_orphans`: a **jcc** into another function's body
+  becomes an alias entry, as the tail-jump pass already did for jmp (test `tools/disasm/test_cond_branch_alias.py`).
+- `tools/disasm/disasm.py`: a trusted (observed) seed whose address an earlier pass had already decoded was rejected as
+  "mid-instruction" (`decode_at` answers 0 there).
+- `tools/stubcheck.py` counts "ret N" stubs and classes jumps from an alias back into its own function as "alias".
+- **Do not mass-delete old seeds.** An audit of three older ports found 52, 38 and 28 body-splitting seeds, yet a relift
+  without them raised real-code stubs (2 to 12, 0 to 16, 1 to 9: the splits stood in for missing alias handling). Drop a seed only when the relift
+  shows its stub is not real code. New seeds should be starts only.
+- Seed only real function **starts**: after `int3`/`nop` padding, after `ret`/`ret N`, data-referenced or
+  immediate-referenced (`immscan.py`), or observed at runtime (`tools/seed_icalls.sh`).
+- Beware false function starts on switch-table data that decodes as `mov edi, edi`.
+
+More rules:
+- **`stubcheck.py` must cover the right ranges.** A hard-coded `.text` end silently skipped code in another port. It must
+  cover `.text` **plus the XDK code sections** (D3D, D3DX, XGRPH, DSOUND, XPP) and treat bytes past a section's raw size
+  as data. Check the range in every port's copy.
+- **A seed must be an instruction start** (or a data-referenced function start). A seed in the middle of an instruction
+  (found once by an int3-gap scan, inside a `push imm32`) cuts a function in two and breaks its jump tables.
+- Useful scans: 16-aligned starts after `int3`/`nop` padding or after `ret`/`jmp` with real prologues; every
+  `.data`/`.rdata` dword that points into `.text` at an unknown, prologue-like start.
+- **Functions referenced only by an immediate** (`mov eax, imm32; mov [table], eax` in static initializers, `push imm32`
+  callbacks) are invisible to both the call graph and the data-pointer scan. They show up as silent `[ICALL] Failed to
+  resolve VA` loops when their state runs (Prisoner of Azkaban: a search loop never ended, 2,464 misses, 8 such
+  functions). Run `tools/immscan.py <repo>` on every new lift and check each hit with `seedcheck.py` before seeding.
+  Remaining hits can be data (int3 runs inside immediates, strings, SEH labels).
+- Final audit: dispatch count == `functions.json`; no table jump left except data function tables.
+- When a public recomp of the same game exists, compare its seed and function lists first (`icall_seeds.json`,
+  `ntsc_functions.json`), mapping PAL and NTSC addresses when needed.
+- Tools: `tools/seedcheck.py` (prev byte, enclosing function, first instructions), `tools/addseed.py`, `tools/relift.sh`,
+  `tools/stubcheck.py`, `tools/sigmatch.py`, `tools/xdis.py` (availability varies by port).
+- Some lifted functions branch on their caller's flags; patch them after every lift (`engine/tools/patch_gen.py` in
+  Chamber of Secrets, shipped in its kit).
+
+## 4. Lifter bugs found so far (check every new title for the same class)
+
+- **x87 m80 (tbyte) `fld`/`fstp`** were lifted as 4-byte floats / no-ops. `asin(±1)` loaded π/2 as about 0 (the player
+  turned 90 degrees on straight stick input). Fixed with `recomp_ld_f80` / `recomp_st_f80`. **Grep generated code for
+every memory operand size each x87 op gets:** an unhandled size falls through silently.
+- **`lahf` after x87 compares** stayed a comment (AH stale): `fucompi; lahf; test ah,0x44; jp` decided "draw or black".
+  x87 compares now set ZF/PF/CF (unordered) and SF = 0.
+- **Kernel import scan** read code bytes before the thunk table as imports (ordinals around 10^9). Accept only ordinals
+  below 512.
+- Games set the x87 control word to `0x23F` (precision control bits 8-9 = 10b = 53-bit double precision, exceptions
+  masked, round to nearest). Observed: values like a normalised stick land on exactly ±1, which exposes edge cases.
+- Not yet ported from a public Windows recomp: `RECOMP_FP_PC` precision control and SSE compare predicates.
+
+**Differential testing** (`tools/difftest.py`, `HPCOS_DIFF_DIR` / `HPCOS_DIFF_AT`, names from Chamber of Secrets): dump
+registers, x87 and guest memory before and after one lifted call, run the original x86 in Unicorn from the "pre" dump
+and compare with the lifted "post". It found the m80 bug in one run. Use it before reading lifted code by hand.
+
+## 5. Kernel / XAPI pitfalls
+
+- **Per-thread KTHREAD and thread ids:** XAPI keys per-thread tables by `GetCurrentThreadId()` (`fs:[0x28]` → KTHREAD +
+  0x12C). Each thread needs its own KTHREAD copy with its own id (main 0x100).
+- **I/O completes instantly here** but takes milliseconds on the DVD. Guest code that is racy only in theory becomes
+  racy in practice: a file cache worker reaped a request before the main thread hooked its callback, and loader callbacks
+  set "state" before storing "data". Fix by restoring the console's ordering (hold the worker while a request is being
+  set up; rewrite callbacks store-first), not by more locking. **"State flag then data" in guest code is a race on this
+  runtime.**
+- **NtSetEvent** lets a woken waiter take the guest lock first (`gil_wake_handoff`, the console's pre-emption).
+- **Handles:** held during reads, writes and waits; close once; a read on a handle closed within 2 s returns
+  END_OF_FILE (a skipped movie's reader thread otherwise shows "disc is dirty").
+- **Timers:** signal inside the lock, before the DPC (a lost wake-up otherwise).
+- **`NtSetTimerEx` was an empty stub** in the vendored kernel, and the compat `SetWaitableTimer` ignored the period. A
+  100 Hz tick thread (XAPI waitable timer, re-armed -10 ms after each wake) never ticked: the movie clock stood still,
+  every logo movie waited for a timeout, and the title came after about 60 s. Fixed in `kernel_bridge.c` and
+  `win32_compat.c` (periodic timers, `NtCreateTimer`'s NotificationTimer/SynchronizationTimer type). Turning a kernel
+  feature on runs code that never ran: expect missed seeds next.
+- **A skipped unresolved ICALL can unbalance the stack:** `recomp_icall_skip_esp` only knows `add esp, N` at the return
+  address; a caller that pops its arguments later (`pop ecx; pop ecx`) is left with esp 8 high, and a saved register one
+  or two frames up is wrong. Treat an `[ICALL] Failed` just before a crash as the lead.
+- **No screenshots with the display asleep:** `CAMetalLayer nextDrawable` returns nil, so `present()` returned before the
+  overlay's shot. `present()` composes into an offscreen texture when `NFSU2_OVERLAY_SHOT` is set.
+- **First frames in the top-left when going full screen:** `present()` read `drawableSize` before `nextDrawable`, and SDL
+  resizes the layer on the main thread meanwhile. Lay the frame out in the drawable texture's own size (only visible on a
+  real display).
+- **Movies that freeze and jump:** the renderer's texture hash samples 256 dwords; a CPU-written linear texture (a VP6
+  frame, 512x512) changed between the samples for up to a second in dark scenes. Hash linear textures in full. Check
+  with screenshots every 0.2 s against the movie decoded by ffmpeg, not by eye.
+- **"Stuck at 30 fps" can be the GPU:** log flips a second (a per-game `*_FLIP_LOG=1` switch) with the player's settings
+  before looking for a frame cap. One title flipped 60/s at 3x and 43/s at 4x + Ambient Occlusion on an M1 Max; uneven
+  60/30 pacing felt like 30 fps and input lag.
+- **Physical addresses:** `MmGetPhysicalAddress` returns heap VAs unchanged; a device that takes physical addresses (APU,
+  GPU) must not read the contiguous arena at that number. The GPU had the rule (`dma_resolve`); the APU needed it too
+  (heap addresses tagged with bit 26 for DSOUND callers). **Every device that takes physical addresses needs it.**
+- **Busy-wait stopwatches:** games hold some screens a minimum time on a TSC stopwatch (storage checks of 500/750 ms).
+  The emulated TSC runs at the console rate, so the console pauses too: not a bug (can be offered as a tweak).
+- **XInput:** some titles never call XInputOpen on the emulated USB pad; replace XInitDevices / XInputOpen / Close /
+  GetCapabilities / GetState / SetState with a direct design fed from `usb_gamepad_report`. SetState completes at once.
+
+## 6. Renderer (NV2A on Metal)
+
+The NFS titles draw with vertex programs and almost no fixed-function state; the Harry Potter titles used much more.
+Check these for any new title (a one-time `[metal]` log line reports border addressing, W-buffer depth and fog use):
+
+- **Fixed-function lighting** (CPU `lit_color` per vertex, `RECOMP_FF_LIGHT=0` off), including **emission from the vertex
+  colour** for pre-lit rooms (`SET_COLOR_MATERIAL`).
+- **Texgen** (eye/object-linear) and the **texture matrix** in the fixed-function vertex shader; projective lookups with
+  q <= 0 must sample outside the texture (else mirrored shadow wedges behind the projector). Reflection, normal and
+  sphere maps (0x8512, 0x8511, 0x2402) are generated too (`RECOMP_MTL_TEXGEN_MAPS=0` off).
+- **Texture border colour:** Metal samplers have only black/white borders. One title's shadow map uses grey `0x808080`.
+  Fix: clamp-to-edge sampler, and the fragment shader returns `SET_TEXTURE_BORDER_COLOR` outside [0,1] (`nv2a_samp()`).
+- **W-buffer:** `SET_CONTROL0` bit 16 (Z_PERSPECTIVE) means depth is w. Storing z/w makes distant decals z-fight, and
+  post effects reading depth must treat it as linear. Check `control0` in the first draw logs (`0x0011xxxx`).
+- **Fog unit** (xemu's formula). Linear fog with params 1, 1 (factor = coordinate) is already right; other titles need
+  the full unit.
+- **Viewport constants:** `SET_VIEWPORT_SCALE` / `OFFSET` also load transform constants 58/59. XDK 5028 sets them only
+  through those methods (newer XDKs also write the constants). **Check that a mirror actually runs: log it.**
+- **No-alpha formats** sampled from render targets read alpha 1; 16-bit clear colours are packed (R5G6B5).
+- **Surfaces:** a narrower UI clip must reuse the frame's surface, not create a new cleared one (black menus); surfaces
+  at reused addresses whose guest bytes changed are stale.
+- **Feedback copies:** make no copy for a stage the combiners never read (`nv2a_psh_reads_tex`): one title went from 24
+  to 60 fps.
+- **Movies through the video overlay (PVIDEO):** older titles play XMV through `UpdateOverlay` / `EnableOverlay`; draw
+  them as a movie layer at present.
+- **InsertCallback (XDK 5028):** callback and argument go through two clear-value registers that PGRAPH latches; hold
+  them until the trap is taken (without it: a crash in about 1 of 6 boots under load, the pair overwritten by a later Z
+  clear before the deferred DPC read it).
+- **Compile shaders with MSL 3.0** (`MTLCompileOptions.languageVersion`; `RECOMP_MTL_LANG=<major>.<minor>` overrides, `0`
+  = OS default). The OS default (4.1 on macOS 27) makes each fragment shader compile in about 540 ms against about 43 ms
+  at 3.0, because of the texture `sample()` templates. The on-disk program/pipeline cache already removes the stalls on
+  later runs. Check that the log says `shader language 3.0`.
+- **NV2A executor, immediate mode** (`kernel/nv2a_pb_exec.c`): (a) inline and `SET_VERTEX` batches must be transformed
+  in fixed-function mode (they were drawn as pixel coordinates); (b) `SET_VERTEX_DATA4F` slot 3 sets the diffuse colour;
+  (c) keep 1-vertex point and 2-vertex line batches. Symptoms without it: projected shadows on walls and ceilings,
+  missing lock-on ring, light-shaft quads as vertical smears. `RECOMP_INLINE_FF=0` restores the old rule.
+- **Depth: clamp per pixel, never per vertex.** The old `clamp(z, 0, w)` in the vertex shader tilted every triangle with
+  a vertex in front of the near plane (near is 10 units in one title: clip z reaches -1.7e8), so coplanar decals vanished
+  behind the floor **along a straight triangle edge**, flickering with the camera's sway. Pass z unclamped; Metal's
+  `MTLDepthClipModeClamp` clamps per pixel (`RECOMP_MTL_ZCLAMP_PIXEL=0` old, `=0ab` alternates every 2 s for A/B). With
+  it: **near-plane pixel cull** when `SET_ZMIN_MAX_CONTROL` says CULL: pixels outside the clip range are dropped as on the
+  NV2A (a mesh around the camera was drawn as a flat screen-filling surface; `RECOMP_MTL_ZCULL=0`; skipped for W-buffer
+  draws).
+- **Small NV2A semantics** (from an xemu audit, each with a switch): stencil op 0 is ZERO, not KEEP
+  (`RECOMP_MTL_STENCIL_ZERO=0`); the alpha test compares `round(a*255)` (`RECOMP_ATEST_ROUND=0`); fixed-function
+  lighting must **not** flip normals that face away from the eye (a hack inherited from an upstream; `RECOMP_FF_FLIP_NORMALS=1`
+  brings it back).
+- **Texture change detection:** P8 textures (1 byte a texel) must hash every byte: the sampled hash counted 4 bytes a
+  texel and missed a subtitle rewritten in place on a text canvas. **Polygon offset slope** scales with render target px /
+  game px (`RECOMP_MTL_ZSLOPE=0`).
+- **Still different from the NV2A** (known gaps): no per-light specular in fixed-function lighting (V1 is a constant), LOD
+  bias / min-LOD / nearest-mip filters dropped, depth written with the depth test off, alpha kill / colour key, spot
+  cones, several unused texture formats. The combiners match xemu for everything the ported games use. For a new title,
+  repeat the audit's method: measure which states it uses (draw logs, pipeline cache), then compare only those against
+  xemu's source.
+- **Ambient occlusion units:** the AO pass assumes near 0.5 / far 10000 (NFS). A title with near 10 / far about 10010
+  (about 62 units a metre) needs `NFSU2_AO_NEAR` / `NFSU2_AO_FAR` per game; correct units darken the picture, so it is a
+  taste call.
+- Post effects keyed on "3D scene" draw counts need per-game thresholds (`NFSU2_POST_MIN_DRAWS`).
+
+## 7. Input
+
+- **LB = White, RB = Black** (as xemu does); keyboard Q = White, E = Black.
+- **Stick range compensation:** a fixed 0.65 range made a 65 % push read as full (92 % of moving stick readings at full in
+  one log, the walk band squeezed into a small part of the travel). Use a per-direction learned range (8 directions, min
+  0.60; `stick_range_at` in `stick_deadzone.h`; `RECOMP_STICK_RANGE=<fraction>` fixes it, `1` turns it off). First in one port; the backport to the older Xbox
+  ports was in progress at the time of writing (check each repo).
+- Controller events latch presses until the next read, and a press is held for at least 2 game reads
+  (`RECOMP_PAD_MIN_READS`): 17 ms taps were lost.
+- Radial stick dead zone (`engine/xboxrecomp/src/input/stick_deadzone.h`, about 11 %, rescaled to keep full range) on the
+  SDL controller read; scripted input bypasses it.
+- **Only the event-pumping (main) thread may enumerate, open or close pads.** sdl2-compat rebuilds one unlocked global pad
+  list; a game-thread rescan double-freed it when a pad went to sleep (SIGABRT seen only in a clean-install run).
+  `xbox_input_rescan()` runs on the main thread; stress with `NFSU2_PAD_HOTPLUG_TEST=<ms>`.
+
+## 8. Tools and switches
+
+Engine names keep the `NFSU2_` / `RECOMP_` prefix in every port.
+
+| Switch / tool | What |
+|---|---|
+| `tools/play_dev.sh` | dev build in a window, log in the terminal and `build/play/last.log`, own HOME in `build/play` |
+| `tools/run_test.sh <name> <secs> <shots>` | own HOME + APFS game clone in `build/t/<name>`, overlay shots |
+| `tools/smoke.sh` | 75 s boot, START presses, last frame not black |
+| `RECOMP_PAD_SCRIPT` | scripted pad, `<ms>:<button>:<hold>`; sticks `lsl lsr lsu lsd rsl rsr rsu rsd` (they also drive title menus) |
+| `RECOMP_PAD_PRESS=0x10,2500,200` | repeated press (smoke test) |
+| `RECOMP_GL_DUMP=<prefix>,<n>` | frame dumps (`RECOMP_FB_DUMP` is black under Metal); sparse only, 11 to 20 MB each at 3-4x |
+| `RECOMP_GL_DUMP_SURF=<va>,...` | dump render targets (shadow maps) |
+| `RECOMP_DRAW_LOG=<frame>` | a frame's draws and clears: stages, address modes, texgen, lighting, border colour |
+| `RECOMP_DRAW_TRACE=<first>,<n>` (+`_VERTS=1`) | one line per draw; "1-2 draws with vertices (0,0,0)" = the game drew nothing |
+| `RECOMP_MTL_SKIP=a-b` | drop draws to bisect |
+| `RECOMP_STAGE_TRACE`, `RECOMP_LIGHT_TRACE`, `RECOMP_TEX_DUMP`, `RECOMP_VS_DUMP`, `RECOMP_DL_CONST` | texture binds, light setup, decoded textures, generated MSL, a draw's constants |
+| `RECOMP_WATCHDOG_SECS=<s>` | the main thread's guest stack mid-run (find the wait loop) |
+| `RECOMP_EVT_TRACE` | every NtSetEvent / wait |
+| `RECOMP_AUDIO_DUMP=<file>,<start>,<secs>`, `RECOMP_APU_VOICE_LOG` | exact output PCM; per-voice samples |
+| `RECOMP_PATH_STACK=<substring>` | call chain of a file open |
+| `RECOMP_SPLIT_WHO` | return-address histogram of render-pass splits |
+| `NFSU2_OVERLAY_SCRIPT`, `NFSU2_OVERLAY_SHOT` | drive the overlay, screenshot the drawable (works with the menu closed) |
+| `NFSU2_PAD_HOTPLUG_TEST=<ms>` | virtual pad attached/detached that often |
+| `RECOMP_BLIT_LOG=1`, `RECOMP_SUBCH_TRACE=<n>` | `[blit]` per 2D blit; the first n 2D-class methods |
+| `RECOMP_WATCHDOG_KEEP=1`, `RECOMP_MTL_UPLOAD_CB=1`, `NFSU2_BLUR_OFF=1` | keep running after the watchdog; upload path test; motion-blur skip |
+| F12 in the window | main thread's guest stack + next frame's draws as `[dl]` lines |
+| wild-call log | prints the guest return address, registers and the last 16 indirect targets: names the culprit |
+
+Which scripts exist varies by port; copy them from the nearest one.
+
+## 9. Pitfalls (each cost a run)
+
+- `RECOMP_FB_DUMP` is black under Metal (reads guest memory); use `RECOMP_GL_DUMP`.
+- zsh doesn't word-split `$VAR` commands; `$t:a` in a script loop is a modifier (write `${t}`); `env -i` PATH lacks
+  `/usr/sbin` (sysctl).
+- Files written by some tools aren't executable (installer app "Permission denied"): `chmod +x`.
+- Empty disc files collide by SHA-1 with empty `__init__.py` (no-game-code test).
+- Lifted chunks have only about 250 functions each: thresholds in tests must be low.
+- `git apply` aborts everything on a binary hunk without `--binary`.
+- Pattern-renaming `NFSU2_` to another prefix hit CMake's `-DNFSU2_GEN_DIR`: only regen's and the installer's variables are
+  per game; engine env vars keep `NFSU2_*`.
+- A record patch containing Dear ImGui is 3.6 MB (publish check: 2 MB): leave vendored third-party code out of the record.
+- SDL's app menu already has a dead Settings... item: take it over (`apple_menu.m`).
+- Stale upstream clones kept for reference can hold older code: grep `engine/` only.
+- Frame dumps fill the disk fast; a full disk makes later dumps black and truncated. Delete `build/t/*` and
+  `build/cleaninst` after use.
+- Running 6 instances in parallel is a good way to shake out races (and slows each one).
+
+## 10. Release model
+
+Installer kit, no game code in the DMG ([../release-and-installer.md](../release-and-installer.md)): the kit holds the
+lifter, engine objects or sources and dependencies built for macOS 15; the player picks their disc image; the installer
+checks it by section digest, lifts it, compiles with the Command Line Tools clang and assembles the app. Xbox-specific
+notes:
+
+- The check is a digest of `default.xbe` sections (`mac/xbe_check.py`), because dumps differ in media-patched bytes.
+- The lift takes about a minute and the generated chunks are small (about 250 functions each), so the installer model
+  fits well.
+- The audio relink of the xemu APU (LGPL) happens on the player's Mac; keep the object files and link list in the kit.
+- `tests/dmg_no_game_code.sh` proves the DMG has no game code. Keep its thresholds low (small chunks) and mind the
+  empty-file SHA-1 collision above.
