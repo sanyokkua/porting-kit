@@ -1,0 +1,26 @@
+@GAME_TITLE@ for Mac
+Copyright (C) @YEAR@ @AUTHOR@ and contributors
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
+published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version
+(GPL-3.0-or-later). The full text of version 3 is in COPYING. It is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details.
+
+TODO(port): the credit paragraph, one per upstream the port is built on, as the real ports have it: who made the runtime and
+the recompiler this tree comes from, with links; "Their files keep their authorship. <folder> is their tree with the patches
+in docs/upstream-patches/ applied, and this project's later changes are in its git history. Anyone reusing this project's
+code: keep this credit, and the links to their projects, with it."
+
+The installer model (a kit that builds the game on the player's Mac from their own disc), the kit, build and icon scripts
+adapt those of NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT,
+LICENSES/MIT-NFSU2Deadware.txt). The settings menu follows the design of SpeedBreaker's by project(u) (GPL-3.0-or-later) and
+draws with Dear ImGui (MIT, LICENSES/MIT-imgui.txt) in Roboto Medium (Apache-2.0, LICENSES/Apache-2.0-Roboto.txt).
+Third-party libraries: THIRD_PARTY_NOTICES.md.
+
+TODO(port): if the kit carries LGPL libraries (FFmpeg, libmspack, xemu's parts...), say they are linked on the player's Mac
+and where their complete source is published (tools/make_source_archive.sh makes it, next to each release's DMG).
+
+No game code or data is part of this project or its releases: the game is built on the player's Mac from their own disc image
+of the @PLATFORM_NAME@ game. TODO(port): the trademarks of the game's franchise and publisher. @PLATFORM_TRADEMARK@. This is an
+unofficial fan project, not affiliated with or endorsed by the game's developers or publishers or by @PLATFORM_COMPANY@.

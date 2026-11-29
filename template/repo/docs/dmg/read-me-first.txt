@@ -1,0 +1,17 @@
+@GAME_TITLE@ for Mac
+====================
+
+You need: an Apple Silicon Mac (M1 or newer) with macOS 15 or later, free disk space (TODO(port): how much), and your own
+disc image (.iso) of @GAME_TITLE@ for the @PLATFORM_NAME@ (TODO(port): region).
+
+1. Drag "@GAME_TITLE@ Installer" to Applications and open it.
+   The first time, macOS blocks it (it isn't signed by Apple): open System Settings > Privacy & Security,
+   scroll down and click "Open Anyway" next to the installer, then confirm.
+2. If macOS asks for Apple's Command Line Tools, click Install. The installer waits and goes on by itself.
+3. Choose your disc image. The installer copies and checks the game's files to
+   ~/Library/Application Support/@GAME_TITLE@, translates the game's program and compiles it on your Mac
+   (once; how long it takes: TODO(port)).
+4. "@GAME_TITLE@" is put in Applications and opens. Play it from there from now on.
+   Settings menu: Back + Start on a controller, F1 (fn+F1 on a MacBook) or Cmd+,.
+
+This DMG holds no game code and no game data. Details, credits and the source: https://github.com/@GITHUB_USER@/@REPO@

@@ -1,0 +1,38 @@
+# Game data and generated code are NEVER committed: players supply their own disc, and the installer builds the rest.
+# Based on the PS2 ports (nfs-hp2-ps2-port and the HP1 PS2 port, unpublished).
+/upstream/
+/engine/work/
+/game/
+/.venv/
+/logs/
+/build/
+/mirror/
+/reference/
+/saves/
+/mc0/
+private/
+# the disc and what comes out of it
+*.iso
+*.ISO
+*.elf
+*.ELF
+*.bin
+*.BIN
+# the recompiler's output
+/generated/
+# TODO(port): add this game's archive and movie extensions
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+# frame dumps and captured shaders (game data)
+*.ppm
+*.pfm
+*.dmg
+*.tar.xz
+*.dSYM/
+xcuserdata/
+*.xiso
+*.bmp
+*bug-report-*.zip
+

@@ -1,0 +1,45 @@
+# Game data is NEVER committed. Players supply their own disc.
+# Based on the Xbox 360 ports (hp7-dh-part2-x360-port and its series).
+/game
+/game-*
+private/
+*.iso
+*.ISO
+*.xex
+*.XEX
+*.xexp
+*.xcp
+*.bin
+*.BIN
+*.pdb
+# TODO(port): add this game's archives and movies (.big .rpk .sdt .mus .vp6 .wmv .xmv ...)
+
+# Generated recompiler output (from the player's own default.xex)
+/ppc
+/ppc-*
+# Build output and packages
+/build/
+/build-*/
+out/
+.cache/
+# Third-party tool builds (scripts/setup_tools.sh); tools/'s own scripts are ours
+/tools/*
+!/tools/kit.py
+!/tools/make_dmg.sh
+!/tools/publish_check.sh
+!/tools/make_source_archive.sh
+!/tools/smoke.sh
+!/tools/play_dev.sh
+.DS_Store
+__pycache__/
+*.pyc
+*.log
+# frame dumps and captured shaders (game data)
+*.ppm
+*.pfm
+*.dmg
+*.tar.xz
+*.dSYM/
+xcuserdata/
+
+bug-report-*.zip

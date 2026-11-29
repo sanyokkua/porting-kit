@@ -1,0 +1,37 @@
+# Game data is NEVER committed. Players supply their own disc.
+# Generic start for a console the kit has no platform file for yet: add this platform's formats.
+/game
+/game-*
+private/
+*.iso
+*.ISO
+*.img
+*.chd
+*.bin
+*.BIN
+*.elf
+*.ELF
+# TODO(port): the console's executable format, archives and movies
+
+# Generated recompiler output (from the player's own executable)
+# TODO(port): the recompiler's output folder, e.g. /gen or /ppc
+/gen/
+# Build output and packages
+/build/
+/build-*/
+out/
+.cache/
+*.dmg
+*.tar.xz
+*.dSYM/
+xcuserdata/
+# Logs, frame dumps, bug reports (they hold game pictures)
+*.log
+*.ppm
+*.pfm
+*.bmp
+bug-report-*.zip
+# macOS / Python
+.DS_Store
+__pycache__/
+*.pyc
