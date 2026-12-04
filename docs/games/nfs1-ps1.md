@@ -76,8 +76,19 @@ byte-identical shots, mean absolute difference per channel (0-255) at menu frame
 | Advanced | Fast Loading | race load 14 s -> 10 s, 0 disc errors | proven |
 | Advanced | Logs | not checked | not tried |
 
-Removed: Internal Resolution 8x. Planned: a 60 fps (interpolated) option, only after a replay shows equal lap times and
-car positions against Original.
+| Graphics | Frame Rate (Original 33 / 60 interpolated) | 60 pictures per 60 fields (Original 33-34); RAM after sim steps 300-2100 of an 8-car race identical outside the render's copies | proven (single view) |
+
+Removed: Internal Resolution 8x.
+
+## 60 fps by interpolation (2026-12-04)
+
+The sim stays at its fixed 33.3 Hz step. Hooks on the step (0x80017ff4) snapshot what the render reads (per car:
+position, 24-bit angles, steer, matrix, body roll/pitch, bounce; camera position and angles); the render hook
+(0x80048574) renders once per emulated field until the next step is due, each time writing the blend of the last two
+snapshots (alpha from the step's tick), rendering, and restoring the true values. Render-rate HUD counters are saved
+and restored around extra renders. The game's render does its own buffer swap and flip and never waits for vblank,
+which is what makes extra renders possible. Extra renders need emulated time: at real GPU speed only about 50 of 60
+fields got a picture, so the GPU draws 2x faster (and renders count a quarter of their CPU cycles) while it is on.
 
 ## Verified
 
@@ -91,7 +102,7 @@ car positions against Original.
 
 - Installer, DMG and release: not started (2026-12-04).
 - GPU (Vulkan) renderer: licence of Beetle's `rhi/` files must be confirmed first ([platform notes](../platforms/ps1.md) section 4).
-- 60 fps interpolated option.
+- 60 fps: split screen, chase view, traffic/cops and replays not checked.
 - Widescreen: chase view, split screen and other tracks not checked; cockpit, mirror, dashboard and HUD stay 2D stretched.
 - Why `CdlGetlocL` is called on a paused drive (real-drive behaviour unverified).
 - 10 audio drops and a black screen in the first second of a windowed start.
