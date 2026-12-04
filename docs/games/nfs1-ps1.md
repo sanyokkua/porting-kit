@@ -7,8 +7,8 @@
 | Region / edition | USA, SLUS-00204 (Original and Greatest Hits), Redump disc 14125 |
 | Built on | no game-specific upstream; own recompiler and runtime on Beetle PSX hardware and a PCSX-ReARMed-derived HLE BIOS (pins in the port's `docs/upstream-patches/`) |
 | Public repo | `nfs-classics-ps1-ports` (a multi-game PS1 repo; this is its first game, folder `games/nfs1/`) |
-| Latest release | none; version 0.0.1, in progress (2026-12-04) |
-| Port type | static recompile of the one PS-X EXE (1,835 functions); installer model not built yet |
+| Latest release | none; version 0.0.1, release candidate, not published (2026-12-04) |
+| Port type | static recompile of the one PS-X EXE (1,837 functions, 0 interpreted); one multi-game installer DMG (5.2 MB) |
 
 ## Disc and executable facts
 
@@ -22,9 +22,10 @@
 
 ## Recompile
 
-Config `games/nfs1/recomp.json`: one extra seed (`8008f174`), two hooks. First full run (2026-12-04): 1,835 functions,
+Config `games/nfs1/recomp.json`: one extra seed (`8008f174`), hooks. First full run (2026-12-04): 1,835 functions,
 141,841 instructions, 33 jump tables, 0 problems, 0.8 s; compile 5 files at -O1, 6.2 s. Dropped seeds: two as data
-(`80010b60`, `800c0034`), one unsupported (`80010160`, runs in the interpreter). Indirect jumps: 44 BIOS stubs, 1 computed
+(`80010b60`, `800c0034`). After the second round of recompiler fixes (same day): 1,837 functions, 34 jump tables,
+`80010160` recompiled, 0 functions interpreted in a race. Indirect jumps: 44 BIOS stubs, 1 computed
 tail jump, the rest jump tables. Spike (recompiled vs interpreter): 1,373 identical, 0 different.
 
 ## Hooks and addresses
@@ -34,10 +35,13 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 ## What works (2026-12-04, play-tests by the repo owner and headless runs)
 
 - Boot, menus, loading, races (cockpit view driven by script and by hand), sound, movies' path not separately verified.
-  The memory-card file system works through the HLE BIOS (unverified beyond boot use: no save/load round trip recorded).
+  Memory card: Save Records then, in a second boot, Load Records ("RECORDS LOADED"); a blank card says "RECORDS NOT
+  FOUND" (headless, 2026-12-04).
 - 33.3 game frames/s at exact speed (the default, "Original"); about 119 fps headless at 4x internal resolution.
 - Menu input latency: 33-58 ms press to present plus a 1-image queue.
-- 100 s race: 0 audio underruns.
+- 110 s race at 4x + 60 fps + 16:9, full screen 3456x2168, built by the installer from the DMG: 0 audio underruns, 0
+  drops (M1 Pro). Headless race at 4x + 60 fps: 169 fps with Beetle's GPU thread (65 without).
+- Installer: clean install from the DMG in a throwaway HOME, 10.6 s; Rebuild without the disc keeps the card.
 
 ## Problems found and fixes
 
@@ -51,10 +55,16 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 | Press-to-picture 50-75 ms | frame handed over after pacing | hand over first, 2-image swapchain |
 | Audio queue overflow (5 drops in 75 s) | pacing at 59.94 Hz | pace by 566,121 cycles per field |
 | Dithering Off ignored at start | row applied only when changed in the menu | apply at start (`NFSC_DITHER`) |
-| `interpreting 80010160` logged dozens of times | branch with `jr ra` in the delay slot | logged once per address; recompiling it is open |
+| `interpreting 80010160` logged dozens of times | branch with `jr ra` in the delay slot | recompiled as an immediate return |
+| Five functions interpreted (`800aac34`, `800aac90`, `800ab0e8`, `800ab850`, `800ab9b8`) | jump-table base loaded through a move | the recompiler follows the base through `addu` |
 | 16:9: cars off the road or in the air at a distance, an oil derrick cut in half, roadside sliding when turning (owner's play-test) | the GTE widescreen hack narrowed only RotTransPers objects; track, terrain and sprites are projected on the CPU | camera-space X x 3/4 in `0x80045cc0`, `0x800458ac`, `0x800453fc` (engine page) |
 | 60 fps: near road and roadside objects jump, "disassemble" when approached | the track slice (car +0x48, camera +0x3C) was not interpolated: old position drawn on the new slice's road | slice from the nearer step; blend test 108 -> 0 geometry mismatches in 300 fields |
 | A tear line in moving pictures | the game flips mid-field (also on hardware); a deferred flip showed half-drawn pictures | the field is read again at its end from the buffer shown last: 1 image per game picture |
+| 60 fps: the player's car blinks, most in the near chase view (owner's recording) | car `+0x3A0` (distance along the slice, places the camera) not interpolated with the slice | blended too; car-less pictures 13/100 -> 0/400 |
+| 9 underruns in 2 min at 4x + 60 fps; FPS counter 41-53 | Beetle's GPU thread compiled out; App Nap | `HAVE_THREADS` + band lanes; latency-critical activity: 0 underruns |
+| 10 audio drops and a black screen at a windowed start | 58 fields end in a burst after the 1 s CD spin-up; pacing by the CPU clock | pace by each field's end: 0 drops |
+| "RECORDS SAVED", but the card file unchanged | HLE BIOS writes did not raise Beetle's card dirty count; the unforced save skipped them | forced save, flush on quit |
+| Saved Internal Resolution 4x ignored until changed in the menu (owner) | read before `settings.ini` was loaded: every start ran at 1x | read when the game thread starts |
 
 ## Settings overlay rows (settings audit, 2026-12-04)
 
@@ -63,22 +73,22 @@ byte-identical shots, mean absolute difference per channel (0-255) at menu frame
 
 | Page | Row | Proof | Status |
 |---|---|---|---|
-| Display | Display (window/full screen) | not checked | not tried |
+| Display | Display (window/full screen) | full screen at start: swapchain the screen's size | proven |
 | Display | Aspect Ratio (4:3, stretch, integer) | 2000x1120 window: 1493x1120, 2000x1120, 1280x960 (4 x 240) | proven |
 | Display | Filter (nearest, bilinear, sharp bilinear) | sharp vs bilinear 0.30 menu, 5.07 race | proven |
 | Display | Sharpening | High 0.23 menu, 0.75 race | proven |
 | Display | Bloom (3 levels) | 3.68 / 6.61 / 10.29 in the race | proven |
 | Display | Color (Vivid) | 3.98 menu, 4.77 race | proven |
 | Display | CRT Effect | 10.31 / 14.90 race | proven |
-| Display | VSync | latency measured with it on; off not measured | partial |
+| Display | VSync | off: immediate-mode swapchain (log); press to present 48-59 ms vs 33-58 on | proven |
 | Display | Show FPS | 34 in a race, matching the 33.3 Hz sim | proven |
-| Audio | Master Volume | not measured | not tried |
+| Audio | Master Volume | audio tap: RMS 4826 at 100 %, 2413 at 50 % | proven |
 | Graphics | Internal Resolution (1x, 2x, 4x) | 4x vs 1x race 7.60, menu 0.32; 1 underrun at 4x with four instances; 119 fps headless | proven |
 | Graphics | Dithering | off: race 1.49, menu 0.0 | proven |
 | Graphics | Widescreen (races only) | menu 0.0; every 3D primitive of a race field changes (GPU packet diff), HUD does not; road, cars, shadow and scenery line up; sim state equal | proven (chase and cockpit views); HUD and dashboard stretched |
 | Graphics | Frame Rate (Original 33 / 60 interpolated) | 60 pictures per 60 fields (Original 33-34); RAM after sim steps 300-2100 of an 8-car race identical outside the render's copies | proven (single view) |
 | Advanced | Fast Loading | race load 14 s -> 10 s, 0 disc errors | proven |
-| Advanced | Logs | not checked | not tried |
+| Advanced | Logs | opens the logs folder in Finder | proven |
 
 Removed: Internal Resolution 8x.
 
@@ -103,16 +113,14 @@ fields got a picture, so the GPU draws 2x faster (and renders count a quarter of
 
 ## Open
 
-- Installer, DMG and release: not started (2026-12-04).
-- GPU (Vulkan) renderer: licence of Beetle's `rhi/` files must be confirmed first ([platform notes](../platforms/ps1.md) section 4).
+- Release: the DMG needs SDL3 built for macOS 15 (Homebrew's needs the build Mac's macOS); no app icon yet; the
+  installer's dialogs not clicked through by hand (2026-12-04).
+- GPU renderer: being tried after these items (SwanStation's hardware renderer on MoltenVK and on KosmicKrisp); the
+  licence of Beetle's `rhi/` files is unconfirmed ([platform notes](../platforms/ps1.md) section 4).
 - 60 fps: split screen, traffic/cops and replays not checked.
 - Widescreen: split screen and other tracks not checked; cockpit, mirror frame, dashboard and HUD stay 2D stretched.
 - The owner's other reports, judged original PS1 behaviour, not changed: affine texture warp, vertex jitter, objects
   switching level of detail as they come closer, polygons cut at the near plane. A GPU renderer with PGXP would address
   the first two.
-- Why `CdlGetlocL` is called on a paused drive (real-drive behaviour unverified).
-- 10 audio drops and a black screen in the first second of a windowed start.
-- Display (window/full screen), Master Volume and Logs rows not yet checked; VSync off not measured.
-- Link-cable 2P, memory-card save round trip and movies not verified in this port.
-- Recompiling the `0x80010160` pattern.
+- Link-cable 2P and movies not verified in this port.
 - Other discs of the family (NFS II, III, High Stakes, Porsche Unleashed) need overlays and CD-DA in the runtime (survey only).

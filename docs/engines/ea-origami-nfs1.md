@@ -101,9 +101,11 @@ The race is a **fixed-step simulation on a timer**. It is not uncapped and its s
 | `0x8001819c` | race loop: GTE widescreen hack inside it | proven |
 | `0x80045cc0`, `0x800458ac`, `0x800453fc` | camera-space X x 3/4 for the CPU projectors (widescreen) | proven (chase and cockpit views, time trial and 8-car start) |
 | `0x80017ff4`, `0x80048574` | sim step snapshot and per-field blended renders (60 fps) | proven (single view) |
-| `0x80010160` | hand-written ctype routine (branch with `jr ra` in the delay slot): runs in the interpreter | works, not recompiled |
+| `0x80010160` | hand-written ctype routine (branch with `jr ra` in the delay slot) | recompiled (immediate return), `cpu_diff` 0 differences |
 
 ## Lessons for the next game on this engine (none exists)
 
 1. Measure the loop before designing a frame-rate option: the "uncapped" claim in a review was wrong.
 2. Find the loader wait and the race function first; two hooks gave Fast Loading and Widescreen.
+3. 60 fps: the chase camera is placed from the car's distance along its slice (car `+0x3A0`, 16.16, wraps at a slice
+   change) as well as the slice index; both must be interpolated together or the car leaves the view for one picture.

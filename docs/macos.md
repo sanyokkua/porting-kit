@@ -29,6 +29,11 @@ dyld SIGKILL. The installer also re-signs the linked program it drops into the a
 - The game's own `main` is renamed and runs on a **pthread with a 64 MB stack**. Deep recursion in recompiled code
   needs it.
 - Only the main thread may enumerate, open or close gamepads.
+- **App Nap and timer coalescing** can delay a paced game thread enough for an occasional audio underrun in a long
+  windowed run. Hold `[[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiated |
+  NSActivityLatencyCritical reason:]` for the app's life (callable from C++ through `objc_msgSend`; link `objc` and
+  Foundation) and run the game thread at `QOS_CLASS_USER_INTERACTIVE`. Measured in the PS1 NFS1 port (2026-12-04): a
+  120 s race with 0 underruns after it, 1 before in a comparable run.
 
 ## Memory ordering
 

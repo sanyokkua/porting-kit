@@ -43,9 +43,12 @@ Model, as built and measured on one executable (1,835 functions, 141,841 instruc
 - **Cycles:** +1 per instruction, flushed at block ends. **`PSX_POLL()` on backward branches** (`PSX_POLL_AT(addr)` in
   the generated code) runs events and IRQs; without it a busy-wait loop never sees its interrupt.
 - **Config** (`games/<id>/recomp.json`): `seeds`, `not_functions`, `jump_tables`, `funcs_per_file`, `hooks`.
-- A hand-written routine with a branch whose delay slot is `jr ra` and whose taken target is another `jr ra` is left to
-  the interpreter (`psx_dispatch` falls back to it for any address with no compiled function); it is logged once per
-  address. Recompiling that pattern is open.
+- **Jump tables whose base passes through moves** (`addu D,idx,B; addu E,D,zero; lw rX,0(E)`): follow the base register
+  through `addu`, or the function falls to the interpreter (5 NFS1 functions did; fixed 2026-12-04, 34 tables).
+- **A branch whose delay slot is `jr ra` and whose taken target is another `jr ra`** (a hand-written ctype routine in
+  NFS1): emitted as an immediate return with the slot dropped. On the R3000 the caller's instruction at `ra` would run
+  twice; this matches the interpreter (once), and `cpu_diff` shows 0 differences. Any address with no compiled function
+  still falls back to the interpreter (`psx_dispatch`), logged once per address; count those in a race: it must be 0.
 - Compile: 5 files, clang -O1, 6.2 s on 10 cores. Generated code builds at `-O1 -w`.
 
 ### Hooks: `rec_<addr>` and `f_<addr>`
@@ -97,10 +100,14 @@ Vendored as plain files at their upstream paths at a pinned commit (71 files, no
 Vulkan renderers, PGXP, Video CD, CHD/PBP/CCD readers, threaded CD reader, save states and cheats are not taken. Our code
 replaces them: `hw.c` (event order and memory decode rewritten for 64-bit CPU cycles, IRQ line, DMA halt), `beetle_env.c`
 (fixed options, software-renderer-only hooks, PGXP off, no VCD, stdio for card files), `cd_image.c` (`.cue`/`.bin`, raw
-2352-byte tracks, synchronous reads, sub-Q synthesised). Single-threaded (`HAVE_THREADS` unset), `-fwrapv`. The full file
+2352-byte tracks, synchronous reads, sub-Q synthesised). `-fwrapv`. **Build with `HAVE_THREADS`** (and libretro-common's
+`rthreads`, MIT): without it Beetle's GPU thread compiles to its inline variant and the software renderer runs on the game
+thread. With it and `GPU_ThreadSelect(-1)` once per frame (band lanes on the performance cores) an NFS1 race at 4x +
+60 fps went 65 -> 169 fps headless (M1 Pro), and the audio underruns stopped. The full file
 list with hashes is in the port's `docs/upstream-patches/beetle-psx.md`; keep that file for every vendored set.
 
-- **GPU:** the software renderer, with an internal resolution factor (1x, 2x, 4x; see section 8 for 8x). One thread.
+- **GPU:** the software renderer, with an internal resolution factor (1x, 2x, 4x; see section 8 for 8x), on its own
+  thread with band lanes (above).
 - **SPU, CD/XA, MDEC, timers, DMA, IRQ, SIO:** as Beetle. Movies are STR files (Form-1 MDEC video, Form-2 XA audio).
 - **GTE:** Beetle's, including its **widescreen hack** (RTPS/RTPT screen X = OFX + IR1 * (H/SZ) * 0.75, integer Q16).
   It reaches only what goes through RTPS/RTPT. Count the game's GTE command sites before relying on it: NFS1 has 4 and
@@ -126,12 +133,17 @@ list with hashes is in the port's `docs/upstream-patches/beetle-psx.md`; keep th
 
 ## 5. Timing and pacing
 
-- **Pace the host by emulated CPU cycles, not by the display refresh.** One NTSC progressive field is **566,121 cycles**
+- **Pace the host by emulated time, not by the display refresh.** One NTSC progressive field is **566,121 cycles**
   at 33.8688 MHz (59.826 Hz, measured headless at boot and in a race). Pacing at 59.94 Hz ran 0.19 % fast and the audio
-  queue overflowed (5 drops in 75 s). A frame is due when its cycles have passed.
-- **Audio:** ignore the queue before the first frame (the 1 s CD spin-up runs unpaced); a full queue is cut back to the
-  target in one go. Result in a 120 s windowed run into a race: 0 underruns, 0 drops after the first second (10 drops in
-  the first second, with a black screen: not fixed).
+  queue overflowed (5 drops in 75 s).
+- **Pace by the cycle at which each field ended, not by the CPU's clock.** At boot the CPU clock jumps 1 s (the CD
+  spin-up wait) and about 58 fields end in a burst; pacing by the CPU clock let them through at once (10 audio drops and a
+  black screen at a windowed start). The hardware layer records `ts_base + ts` at each field's end; the host paces by it:
+  0 drops.
+- **Audio:** ignore the queue before the first frame; a full queue is cut back to the target in one go.
+- **macOS App Nap and timer coalescing** cost an occasional underrun in a long windowed run. Hold an NSProcessInfo
+  activity (user-initiated | latency-critical) for the app's life and run the game thread at user-interactive QoS
+  ([../macos.md](../macos.md)). 120 s race at 4x + 60 fps, 3456x2100: 0 underruns, 0 drops, 0 fields later than 40 ms.
 - **Count game frames as GP1(05h) display-area flips, not 60 Hz fields:** a 33 fps game must show 33-34, not 59.9.
 - **Hand the frame to the display before pacing it:** pacing first held a frame up to a field. With the frame first and a
   2-image vsync swapchain, press-to-present went from 50-75 ms (plus a 3-image queue) to 33-58 ms (plus a 1-image queue).
@@ -174,19 +186,22 @@ All measured 2026-12-04 on an M1 Pro unless noted.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Disc errors, `CdlGetlocL` finds the drive paused (error 80h), retries; boot fails | CD read speed above 2x: 5 errors at 3x, 7 at 4x, boot fails at 8x; 0 at 2x. A global speed-up is worse than a per-load one. Why GetlocL runs on a paused drive is not verified against a real drive | speed up only inside the loader function (a hook) and only to 2x: race load 14 s -> 10 s |
+| Disc errors, `CdlGetlocL` finds the drive paused (error 80h), retries; boot fails | CD read speed above 2x: 5 errors at 3x, 7 at 4x, boot fails at 8x; 0 at 2x. GetlocL fails while the drive has no valid header (seeking after Setloc + ReadN); at 3x+ a sector of the old read arrives after the game started its next seek, and the game's per-sector callback calls GetlocL. A real drive is never faster than 2x, so hardware never shows it | speed up only inside the loader function (a hook) and only to 2x: race load 14 s -> 10 s |
+| Memory-card saves lost: the game says "saved", the card file never changes | the HLE BIOS writes the card image in place; Beetle's `FrontIO_SaveMemcardToPath(..., false)` writes only when the device's own dirty count rose, which BIOS writes never raise | mark BIOS writes and force the save; flush the card when the game quits. Prove with a round trip: save, a second boot, load ("RECORDS LOADED"), and a blank card ("NOT FOUND") |
+| Audio underruns at 4x; the FPS counter dips to 41-53 | Beetle's GPU thread compiled out (`HAVE_THREADS` unset) | build with threads and band lanes (section 4) |
 | About 390 audio underruns in a race, the game runs slow | internal resolution 8x with the software renderer (34 fps headless, needs 59.8) | remove 8x until a GPU renderer exists; a saved 8 falls back to 2x |
 | Audio queue overflows over time | pacing at 59.94 Hz; the console field is 59.826 Hz | pace by cycles (section 5) |
 | Audio garbage or drops in the first seconds | queue filled while the 1 s CD spin-up runs unpaced | ignore audio before the first frame |
 | Black and stray-pixel strips at the sides | whole scanout line shown, overscan included | crop to the GP1(06h) display range |
 | FPS counter shows 59.9 for a 33 fps game | it counted fields | count GP1(05h) flips |
-| A saved setting is ignored at start | the row applied only when changed in the menu | apply every saved setting at start ([../pitfalls.md](../pitfalls.md), "Host and build") |
+| A saved setting is ignored at start | the row applied only when changed in the menu; or the host read the setting's variable before the overlay loaded `settings.ini` (Internal Resolution: every start ran at 1x) | apply every saved setting at start, and read what the rows set only after the settings are loaded ([../pitfalls.md](../pitfalls.md), "Host and build") |
 | A press shows a frame late | frame handed over after pacing; 3-image vsync queue | hand over before pacing, 2 swapchain images |
-| 100+ identical log lines `interpreting <addr>` | a branch-with-`jr ra`-in-the-delay-slot routine left to the interpreter | log once per address |
+| 100+ identical log lines `interpreting <addr>` | a function the recompiler left to the interpreter (jump table through a move, branch with `jr ra` in its slot) | log once per address, then recompile it (section 2) |
 | Memory-card code hangs or fails | HLE BIOS lacked card events | cover `bu` functions and card events (section 3) |
 | Cars off the road, objects cut in half, roadside sliding in 16:9 | GTE widescreen hack only; the engine projects the track on the CPU | scale camera-space X by 3/4 in the CPU projection paths too; prove with a GPU packet diff (every 3D primitive must change, HUD not) |
 | A tear line in every moving race picture | the game flips mid-field (it does on hardware too) | re-read the field at its end from the buffer shown last; 810 -> 502 distinct images for 502 pictures |
 | 60 fps: near road and roadside jump every few fields | an index the render reads (track slice) was not in the interpolation snapshot | blend test: at alpha 0 and 1 every picture must equal an Original one; take indices from the nearer step |
+| 60 fps: the player's car blinks (missing in some pictures), most in the near chase view | the camera is placed from a value that wraps with the index (distance along the slice): the index came from the nearer step, the distance was not blended | snapshot and blend every value the camera reads, with the last step's advance across the wrap; count car-less pictures in a scripted race (13 of 100 -> 0 of 400) |
 | Recompiled and interpreted CPU differ in a test | random pointers wrapping through the 2 MB RAM mirror onto code | a test artefact: keep pointers inside RAM, or ignore these cases |
 
 ## 9. Test hooks and methods
@@ -233,5 +248,13 @@ Methods that worked:
 The same installer-kit model as the other platforms ([../release-and-installer.md](../release-and-installer.md)): the DMG
 holds the recompiler, the runtime as objects or sources and the dependencies, never game code; the player picks the
 disc image, the installer checks the boot executable by SHA-1, generates, compiles with the Command Line Tools clang and
-assembles the app. Not built yet for the PS1 port (2026-12-04). Keep Beetle's and PCSX-ReARMed's licence texts and the
-"no game files" notice in the kit.
+assembles the app. Keep Beetle's and PCSX-ReARMed's licence texts and the "no game files" notice in the kit.
+
+Built for NFS1 (2026-12-04): the kit is **static libraries** (CPU, BIOS, Beetle glue, Beetle, host with overlay; Release,
+macOS 15, `-ffile-prefix-map`, `strip -S`), the Python recompiler (stdlib, Apple's `/usr/bin/python3`), each game's
+`disc.json`, `recomp.json`, `hooks.c` and `main.c`, the headers, SDL3 and MoltenVK. One installer serves every game of the
+repo: the disc says which. DMG 5.2 MB; install 10.6 s on an M1 Pro. The no-game-code test's name check is
+`(f|rec)_80xxxxxx` (the recompiler's function names; the hooks file names 14) and the code windows skip the 2 KB PS-X
+EXE header; it fails on a DMG with recompiled code under another name and on one with the executable renamed. SDL3 from
+Homebrew targets the build Mac's macOS (minos 27.2 here): build it from source for macOS 15; MoltenVK 1.4.2 from
+Homebrew targets 12.0.

@@ -137,6 +137,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **A setting applied only when changed in the menu is ignored at the next start.** The saved value is loaded but the
   game or renderer was already started with its default (Dithering Off was ignored this way). For every row: apply the
   saved value at start and check it in a run that starts from the saved ini.
+- **Read what a row sets only after the settings file is loaded.** NFS1 PS1 read `NFSC_UPSCALE` while parsing arguments,
+  before the overlay loaded `settings.ini` and set it: every start ran at 1x with 4x saved, and changing the row in the
+  menu "fixed" it (2026-12-04). Log the value actually used at start ("internal resolution 4x").
+- **A save the game reports done may not be on disk.** Check the save file after the game says "saved", then load it in a
+  second boot, and flush pending saves when the game quits (NFS1 PS1: BIOS card writes were never written).
 - **Pacing by the display's refresh rate drifts from the emulated clock** (59.94 Hz against a 59.826 Hz console field:
   0.19 % fast, the audio queue overflowed). Pace by the emulated cycles.
 - **Speeding up an emulated drive breaks games that poll it** (reads at 3x or more made a status call find the drive
