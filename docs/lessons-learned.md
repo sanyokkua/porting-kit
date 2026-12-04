@@ -42,4 +42,15 @@ One line each; the detail lives in the page linked.
 23. Use the runtime's own frame dumps, not desktop capture: [macos.md](macos.md#diagnostics).
 24. Write the lesson down in the same session: [process.md](process.md#after-each-session).
 
+**From the first PS1 port**
+25. Measure a game's loop before designing a frame-rate option; "uncapped" in a review was a fixed-step timer:
+    [platforms/ps1.md](platforms/ps1.md#5-timing-and-pacing).
+26. Prove a picture effect on the same game frame; two equal runs must be byte-identical first:
+    [testing-and-debugging.md](testing-and-debugging.md#same-frame-ab-of-a-setting-or-effect).
+27. Gate a GTE or projection hack to the gameplay function with a recompiler hook, and prove it changes no game state
+    with RAM dumps: [testing-and-debugging.md](testing-and-debugging.md#ram-diff-to-prove-a-hack-leaves-gameplay-alone).
+28. A setting applied only when changed in the menu is lost at the next start: [pitfalls.md](pitfalls.md#host-and-build).
+29. Pace the host by the emulated clock's cycles, not the display's refresh rate:
+    [platforms/ps1.md](platforms/ps1.md#5-timing-and-pacing).
+
 Symptom lookup: [top-issues.md](top-issues.md).

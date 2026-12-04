@@ -1,7 +1,7 @@
 # Pitfalls
 
 Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md](top-issues.md). Methods:
-[testing-and-debugging.md](testing-and-debugging.md). Platform-specific traps: [platforms/ps2.md](platforms/ps2.md), [xbox.md](platforms/xbox.md), [xbox360.md](platforms/xbox360.md).
+[testing-and-debugging.md](testing-and-debugging.md). Platform-specific traps: [platforms/ps1.md](platforms/ps1.md), [platforms/ps2.md](platforms/ps2.md), [xbox.md](platforms/xbox.md), [xbox360.md](platforms/xbox360.md).
 
 ## Code coverage (recompilers miss code)
 
@@ -134,6 +134,13 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - A frame counter must count game frames (vsync wait), not window refreshes.
 - Headless runs must not open a window (a sleeping display crashes some window libraries).
 - Quit must save (an upstream `_exit` skipped the save that a window close performed).
+- **A setting applied only when changed in the menu is ignored at the next start.** The saved value is loaded but the
+  game or renderer was already started with its default (Dithering Off was ignored this way). For every row: apply the
+  saved value at start and check it in a run that starts from the saved ini.
+- **Pacing by the display's refresh rate drifts from the emulated clock** (59.94 Hz against a 59.826 Hz console field:
+  0.19 % fast, the audio queue overflowed). Pace by the emulated cycles.
+- **Speeding up an emulated drive breaks games that poll it** (reads at 3x or more made a status call find the drive
+  paused). Speed it up only inside the loader and only as far as proven; see [platforms/ps1.md](platforms/ps1.md).
 
 ## Git and repo hygiene
 

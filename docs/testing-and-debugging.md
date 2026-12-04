@@ -72,6 +72,21 @@ For flicker and cuts, two separate runs never line up camera positions. Build a 
 a log condition holds (for example a triangle with a vertex in the near slab is on screen). It shows the defect and the
 fix in one image. Keep the patch as evidence, do not commit it.
 
+## Same-frame A/B of a setting or effect
+
+For a picture row (filter, bloom, widescreen, resolution): shoot the same game frame (a frame number, a scripted pad, a
+fixed window size, a throwaway HOME) with the row on and off. **First run twice with equal settings: the two shots must
+be byte-identical**; if not, the run is not deterministic and no difference means anything. Then the difference is the
+row alone; record the mean absolute difference per channel (0-255) at a menu frame, a loading screen and a race frame,
+and look at the picture. A row whose effect cannot be seen or measured does not ship.
+
+## RAM diff to prove a hack leaves gameplay alone
+
+A projection or GTE hack (widescreen) must not change game state. Gate it to the gameplay function with a recompiler
+hook so menus keep their layout, then dump RAM at fixed frames of the same scripted drive with the hack on and off.
+Only the render buffers (GPU packet lists: vertex positions, packet links) may differ; car, AI and timer state must be
+equal. Report the number of differing words and their address ranges.
+
 ## A/B with one binary each
 
 Let the test script take the binary from an env variable (for example `GAME_BIN=<path>`), same script, same HOME, old
