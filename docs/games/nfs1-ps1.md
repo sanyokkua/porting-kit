@@ -52,6 +52,9 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 | Audio queue overflow (5 drops in 75 s) | pacing at 59.94 Hz | pace by 566,121 cycles per field |
 | Dithering Off ignored at start | row applied only when changed in the menu | apply at start (`NFSC_DITHER`) |
 | `interpreting 80010160` logged dozens of times | branch with `jr ra` in the delay slot | logged once per address; recompiling it is open |
+| 16:9: cars off the road or in the air at a distance, an oil derrick cut in half, roadside sliding when turning (owner's play-test) | the GTE widescreen hack narrowed only RotTransPers objects; track, terrain and sprites are projected on the CPU | camera-space X x 3/4 in `0x80045cc0`, `0x800458ac`, `0x800453fc` (engine page) |
+| 60 fps: near road and roadside objects jump, "disassemble" when approached | the track slice (car +0x48, camera +0x3C) was not interpolated: old position drawn on the new slice's road | slice from the nearer step; blend test 108 -> 0 geometry mismatches in 300 fields |
+| A tear line in moving pictures | the game flips mid-field (also on hardware); a deferred flip showed half-drawn pictures | the field is read again at its end from the buffer shown last: 1 image per game picture |
 
 ## Settings overlay rows (settings audit, 2026-12-04)
 
@@ -72,11 +75,10 @@ byte-identical shots, mean absolute difference per channel (0-255) at menu frame
 | Audio | Master Volume | not measured | not tried |
 | Graphics | Internal Resolution (1x, 2x, 4x) | 4x vs 1x race 7.60, menu 0.32; 1 underrun at 4x with four instances; 119 fps headless | proven |
 | Graphics | Dithering | off: race 1.49, menu 0.0 | proven |
-| Graphics | Widescreen (races only) | menu 0.0; race wider; RAM equal outside GPU packet buffers | proven for cockpit view; HUD and dashboard stretched |
+| Graphics | Widescreen (races only) | menu 0.0; every 3D primitive of a race field changes (GPU packet diff), HUD does not; road, cars, shadow and scenery line up; sim state equal | proven (chase and cockpit views); HUD and dashboard stretched |
+| Graphics | Frame Rate (Original 33 / 60 interpolated) | 60 pictures per 60 fields (Original 33-34); RAM after sim steps 300-2100 of an 8-car race identical outside the render's copies | proven (single view) |
 | Advanced | Fast Loading | race load 14 s -> 10 s, 0 disc errors | proven |
 | Advanced | Logs | not checked | not tried |
-
-| Graphics | Frame Rate (Original 33 / 60 interpolated) | 60 pictures per 60 fields (Original 33-34); RAM after sim steps 300-2100 of an 8-car race identical outside the render's copies | proven (single view) |
 
 Removed: Internal Resolution 8x.
 
@@ -94,16 +96,20 @@ fields got a picture, so the GPU draws 2x faster (and renders count a quarter of
 
 - Recompiled code equals the interpreter on 1,373 functions from random state.
 - Post effects: two equal runs byte-identical, so each difference is the effect; 0 underruns in 85 s runs with each on.
-- Widescreen does not change gameplay: RAM at frames 5000, 6000 and 7500 of a driven race (43,383 words change between
-  5000 and 7500) differs between hack on and off in the same 1,212 words every time, all in GPU packet buffers
-  (`0x8011d000`-`0x8011ffff`, `0x8016b000`-`0x80173fff`; 0x2C textured quads, vertex X/Y and packet links).
+- Widescreen does not change gameplay: RAM after sim steps 600, 750 and 880 with it on and off: car struct, RNG and
+  step counter identical; only vertex records, packet buffers, the shadow's screen corners, the near-plane slope and
+  stack differ.
+- 60 fps blend test (`NFSC_FPS60_ALPHA`): at alpha 1, 335 of 335 pictures equal Original ones (with and without 16:9).
 
 ## Open
 
 - Installer, DMG and release: not started (2026-12-04).
 - GPU (Vulkan) renderer: licence of Beetle's `rhi/` files must be confirmed first ([platform notes](../platforms/ps1.md) section 4).
-- 60 fps: split screen, chase view, traffic/cops and replays not checked.
-- Widescreen: chase view, split screen and other tracks not checked; cockpit, mirror, dashboard and HUD stay 2D stretched.
+- 60 fps: split screen, traffic/cops and replays not checked.
+- Widescreen: split screen and other tracks not checked; cockpit, mirror frame, dashboard and HUD stay 2D stretched.
+- The owner's other reports, judged original PS1 behaviour, not changed: affine texture warp, vertex jitter, objects
+  switching level of detail as they come closer, polygons cut at the near plane. A GPU renderer with PGXP would address
+  the first two.
 - Why `CdlGetlocL` is called on a paused drive (real-drive behaviour unverified).
 - 10 audio drops and a black screen in the first second of a windowed start.
 - Display (window/full screen), Master Volume and Logs rows not yet checked; VSync off not measured.

@@ -58,8 +58,10 @@ The race is a **fixed-step simulation on a timer**. It is not uncapped and its s
   GPU speed.
 - Profile (200 vblanks of a race): render 46 M cycles, sim step 2.1 M; about 40 % of the CPU in use.
 - On a 60 Hz display the 33.3 fps shows as an uneven 2,2,2,2,1-vblank pattern.
-- **Consequences:** a 30 fps lock slows the game 10 %. A true 60 fps needs a rescaled sim (60 Hz step) or interpolated
-  render states between sim steps (not built; it ships only if a replay shows equal lap times and car positions).
+- **Consequences:** a 30 fps lock slows the game 10 %. 60 fps is done by rendering blended car and camera state once per
+  field between sim steps (see the game page). The render reads each car's and the camera's track slice (car +0x48,
+  camera +0x3C) to pick the road pieces round it: a blend must take the slice from the nearer step, or the near road
+  and roadside jump.
 - Input facts for scripts: Square (`0x8000`) accelerates, Triangle (`0x1000`) changes the view, R1 (`0x0800`) shifts up
   from neutral. The game answers a press in 2 fields (headless); screen changes are its own 25-field animation.
 
@@ -69,17 +71,36 @@ The race is a **fixed-step simulation on a timer**. It is not uncapped and its s
   one file read and spins on a flag (`0x800dbea8`) set by a callback (`0x8001427c`). That is the hook point for a faster
   drive (2x only, see [../platforms/ps1.md](../platforms/ps1.md) section 8).
 
-## Projection and widescreen
+## Projection and widescreen (measured 2026-12-04)
 
-- Menus, loading screens and the car showroom are 4:3 layouts; the race function (`0x8001819c`) is the place to enable a
-  GTE projection hack for the 3D view only. The cockpit frame, mirror, dashboard and HUD are 2D and stay stretched.
+- **The engine projects most of the world on the CPU.** The whole executable has 4 GTE command sites, all in library
+  wrappers: RotTransPers (RTPS, `0x80094920`, `0x800951d0`), an MVMVA wrapper (`0x80095250`) and NCLIP. Cars, gantries
+  and signs go through RotTransPers. Track, terrain and roadside sprites are transformed to camera space with MVMVA
+  (`0x80045cc0`: matrix = 5th argument, 3x3 16.16 stored by columns; translation = 4th argument) and projected on the
+  CPU by `0x80045568`: screen X = `*0x800dbec0` + (x * recip(z)) >> s, Y = `*0x800dbec4` - ..., reciprocal table at
+  `*0x800dbdf4`, near plane `*0x800dbe80`, 32-byte vertex records (camera x/y/z at +0x0C/+0x10/+0x14,
+  screen x/y shorts at +0x18/+0x1A). Other CPU projectors read the same centre: `0x800458ac` (one point: car shadow),
+  `0x80045ab8`, `0x8003ef2c`, `0x8004512c`, `0x80045294`. `0x800453fc` leaves a camera-space slope dx/dz at
+  `0x800f8658` for moving points behind the near plane onto it. Camera view matrices: camera struct +0x9C and +0xD8,
+  translations +0xC0, +0xCC, +0xFC.
+- **Consequence for widescreen:** a GTE widescreen hack alone narrows only the RotTransPers objects; the rest is
+  stretched, so cars float off the road and composite objects split. Scaling camera-space X by 3/4 in the CPU paths
+  (matrix X row and X translation for `0x80045cc0`, the point for `0x800458ac`, the slope after `0x800453fc`) matches the
+  GTE hack; the game's own clipping then draws the wider view.
+- Menus, loading screens and the car showroom are 4:3 layouts; the race function (`0x8001819c`) bounds the 3D view.
+  The cockpit frame, mirror frame, dashboard and HUD are 2D and stay stretched.
+- **Display flips:** the race render flips (GP1(05h)) as soon as a picture is done, without waiting for vblank, and at
+  once starts the next picture in the other buffer. On hardware this tears; deferring the flip to vblank shows a
+  half-drawn picture instead.
 
 ## Hooks used by the port
 
 | Address | What | Status |
 |---|---|---|
 | `0x800142a8` | file loader: faster CD inside it | proven |
-| `0x8001819c` | race loop: GTE widescreen hack inside it | proven (cockpit view) |
+| `0x8001819c` | race loop: GTE widescreen hack inside it | proven |
+| `0x80045cc0`, `0x800458ac`, `0x800453fc` | camera-space X x 3/4 for the CPU projectors (widescreen) | proven (chase and cockpit views, time trial and 8-car start) |
+| `0x80017ff4`, `0x80048574` | sim step snapshot and per-field blended renders (60 fps) | proven (single view) |
 | `0x80010160` | hand-written ctype routine (branch with `jr ra` in the delay slot): runs in the interpreter | works, not recompiled |
 
 ## Lessons for the next game on this engine (none exists)

@@ -103,6 +103,13 @@ list with hashes is in the port's `docs/upstream-patches/beetle-psx.md`; keep th
 - **GPU:** the software renderer, with an internal resolution factor (1x, 2x, 4x; see section 8 for 8x). One thread.
 - **SPU, CD/XA, MDEC, timers, DMA, IRQ, SIO:** as Beetle. Movies are STR files (Form-1 MDEC video, Form-2 XA audio).
 - **GTE:** Beetle's, including its **widescreen hack** (RTPS/RTPT screen X = OFX + IR1 * (H/SZ) * 0.75, integer Q16).
+  It reaches only what goes through RTPS/RTPT. Count the game's GTE command sites before relying on it: NFS1 has 4 and
+  projects its track on the CPU, so the hack alone stretched the road while narrowing the cars
+  ([../engines/ea-origami-nfs1.md](../engines/ea-origami-nfs1.md), "Projection and widescreen").
+- **Whole pictures (port patch):** a game that flips (GP1(05h)) mid-field tears, because the software scanout reads VRAM
+  line by line. Deferring the flip to vblank is wrong when the game starts the next picture in the old buffer at once.
+  The port re-reads a field with a flip at its end from the buffer shown last (`GPU_PortRescanDisplay`): one distinct
+  image per game picture, measured.
 - **One local patch in the vendored files** (an `#include <stdio.h>`), marked in the file; a getter
   `GPU_get_display_hrange` for the GP1(06h) display range was added.
 - **Licences:** read each file's header. Of the 71 files, 16 say GPL-2.0-or-later, 15 are MIT (libretro-common), 39 carry no
@@ -177,6 +184,9 @@ All measured 2026-12-04 on an M1 Pro unless noted.
 | A press shows a frame late | frame handed over after pacing; 3-image vsync queue | hand over before pacing, 2 swapchain images |
 | 100+ identical log lines `interpreting <addr>` | a branch-with-`jr ra`-in-the-delay-slot routine left to the interpreter | log once per address |
 | Memory-card code hangs or fails | HLE BIOS lacked card events | cover `bu` functions and card events (section 3) |
+| Cars off the road, objects cut in half, roadside sliding in 16:9 | GTE widescreen hack only; the engine projects the track on the CPU | scale camera-space X by 3/4 in the CPU projection paths too; prove with a GPU packet diff (every 3D primitive must change, HUD not) |
+| A tear line in every moving race picture | the game flips mid-field (it does on hardware too) | re-read the field at its end from the buffer shown last; 810 -> 502 distinct images for 502 pictures |
+| 60 fps: near road and roadside jump every few fields | an index the render reads (track slice) was not in the interpolation snapshot | blend test: at alpha 0 and 1 every picture must equal an Original one; take indices from the nearer step |
 | Recompiled and interpreted CPU differ in a test | random pointers wrapping through the 2 MB RAM mirror onto code | a test artefact: keep pointers inside RAM, or ignore these cases |
 
 ## 9. Test hooks and methods
@@ -194,7 +204,10 @@ Names are per port (`NFSC_*` here); a new port keeps the same shapes with its ow
 | `NFSC_WATCH=addr` | name the function that changed a word (profiling build `-DPSX_PROFILE`) |
 | `NFSC_FLIPS=1` | count game frames (GP1(05h) flips) |
 | `NFSC_LATENCY` | press-to-present latency test |
-| `NFSC_WIDESCREEN=1`, `NFSC_FAST_LOAD=<factor>`, `NFSC_DITHER` | force a setting before the menu runs |
+| `NFSC_WIDESCREEN=1`, `NFSC_FAST_LOAD=<factor>`, `NFSC_DITHER`, `NFSC_FPS60=1` | force a setting before the menu runs |
+| `NFSC_FPS60_ALPHA=<0..1>` | render every interpolated picture at that blend factor (blend test) |
+| `NFSC_STEPDUMP=<steps>:<dir>` | RAM right after chosen sim steps (state compare between settings at equal steps) |
+| `NFSC_TEARING=1` | show the original mid-field flips (no whole-picture readout) |
 | `--profile FROM TO` (headless) | call counts with inclusive cycles and stack samples keyed by the last backward branch (`PSX_POLL_AT`) |
 | `NFSC_OVERLAY_SCRIPT`, `NFSC_OVERLAY_SHOT` | overlay script and shots ([../settings-overlay.md](../settings-overlay.md)) |
 
@@ -206,6 +219,12 @@ Methods that worked:
 - **RAM-dump diff to prove a GTE/projection hack leaves gameplay alone:** dump RAM at fixed frames of a driven race with
   the hack on and off; the dumps may differ only in GPU packet buffers (vertex X/Y and packet links), never in car or AI
   state. Measured: 1,212 words differ, all in two packet-buffer ranges.
+- **Interpolation blend test:** force the blend factor (`NFSC_FPS60_ALPHA`). At 1 every interpolated picture must be
+  byte-identical to a picture of the original frame rate, at 0 to the picture of the step before; any other picture
+  names a render input missing from the snapshot (HUD digits and blink counters aside). It found the track-slice bug.
+- **GPU packet diff:** log the GPU DMA linked-list packets of one field (address, words) for two settings; identical
+  3D primitives show what a projection hack does not reach. Then `NFSC_WATCH` on a packet word names the writer, and
+  its inputs lead to the projector.
 - **Profile before optimising:** a 200-vblank profile of a race showed render at 46 M cycles and the sim step at 2.1 M.
 - **A headless build** with frame dumps, a scripted pad and a frame hash is the base of every gate.
 

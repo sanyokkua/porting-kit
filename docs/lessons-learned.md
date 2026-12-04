@@ -52,5 +52,12 @@ One line each; the detail lives in the page linked.
 28. A setting applied only when changed in the menu is lost at the next start: [pitfalls.md](pitfalls.md#host-and-build).
 29. Pace the host by the emulated clock's cycles, not the display's refresh rate:
     [platforms/ps1.md](platforms/ps1.md#5-timing-and-pacing).
+30. A GTE widescreen hack reaches only RTPS/RTPT; count the game's GTE sites and diff the GPU packets with the hack on
+    and off before calling widescreen done (NFS1 projects its track on the CPU):
+    [platforms/ps1.md](platforms/ps1.md#4-hardware-beetle-psx).
+31. Prove frame interpolation with a forced blend factor: at 1 (and 0) every picture must equal an original-rate
+    picture; the rest names a missing render input: [platforms/ps1.md](platforms/ps1.md#9-test-hooks-and-methods).
+32. A "proven" row can still be wrong where the proof did not look: the first widescreen proof checked gameplay state
+    and the cockpit view, not whether the road and the cars were narrowed alike. Prove the visual claim itself.
 
 Symptom lookup: [top-issues.md](top-issues.md).
