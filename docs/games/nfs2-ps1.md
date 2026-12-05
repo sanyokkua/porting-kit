@@ -41,10 +41,14 @@
   showed two steps of motion in about four fields a second (owner: "not smooth"). Now one picture per field with the cars
   and camera blended between two steps (section "Play-test round 1"). RAM at simulation steps 300 to 3,000: every word a
   step writes is equal to Original except stack words.
-- **16:9:** the GTE widescreen hack leaves the sides empty because the game culls in camera space against 4:3. Instead
-  SetRotMatrix `0x80095e78` and SetTransMatrix `0x80095ea8` are hooked to scale matrix row 0 and TRX by 3/4 while racing.
-  The CPU projector `0x800a87a8` (x·H/z plus centre; near-plane clip corners at z = 600 and the sky ring) is narrowed
-  too: without it, wedges of the clear colour showed at the edges next to the car and the sky was projected for 4:3.
+- **16:9:** the GTE widescreen hack leaves the sides empty because the game culls in camera space against 4:3. Round 1
+  scaled row 0 of every GTE matrix (SetRotMatrix `0x80095e78`, SetTransMatrix `0x80095ea8`) and the CPU projector's
+  input `0x800a87a8`; it still missed buildings at the sides and a patch of the middle distance, because the game picks
+  track sections and objects with the camera matrix before any GTE work. Round 2: the render hook `0x80073574` scales
+  the X row of the camera matrix `0x800bc324..2c` (3x3, 16.16) by 3/4 for the race picture only and restores it after;
+  every later path (section choice, culling, GTE, CPU projector, sky ring) then sees the wider view. Same frame 16:9 vs
+  4:3: everything in the 4:3 picture is in the 16:9 one, plus wider sides. The rear-view mirror becomes the 4:3 view
+  stretched.
 - Projection distance H at `0x800d59f4` (set through SetGeomScreen `0x80095ec8`). The CPU projector is not hooked for
   PGXP.
 
@@ -65,6 +69,17 @@ words a step changed (RAM before and after it) that the render read are the stat
 `0x678` from `0x8019a218`): position `+0x10..+0x18`, matrix `+0x38..+0x58`, last step's matrix `+0xfc..+0x11c` and a
 few track words; camera position `0x800bc30c`, matrix `0x800bc324`. Six packed words at `0x800bc3a0` look like a GTE
 matrix but change in jumps every few steps: blending them made the camera jump.
+
+## Play-test round 2 (2026-12-05)
+
+DMG 0.0.3; owner's settings as round 1 but JINC2 instead of xBR, integer scale, VSync on, 120 Hz ProMotion.
+
+| Report | Cause | Fix and evidence |
+|---|---|---|
+| Buildings missing at the 16:9 sides, a hole in the middle distance | the game picks sections and objects with its camera matrix before GTE work | scale the camera matrix X row for the picture (section "Timing, 60 fps and 16:9"); frames 5200 and 7200: everything in the 4:3 frame is in the 16:9 one |
+| Stutter all through the race | (1) a picture started late finished in the next field, which got none; (2) 59.83 Hz clock pacing against 120 Hz refreshes; (3) GPU load | place pictures by finishing field (four-refresh holds 99 -> 1); start fields on display refreshes with timed presents ([../platforms/ps1.md](../platforms/ps1.md) 5). New pictures two refreshes apart, on screen: 2x 85 % -> 100 %, owner's settings 61 % -> 81 % |
+| Hang when changing to 8x + xBR + MSAA in a race | lock-order inversion between the presenter's queue lock and the renderer's config lock | apply outside the config lock; scripted changes with a slowed apply hung before, finish after (NFS1 too) |
+| Fps drop in crash smoke | GPU fill rate at 4x + MSAA 4x + full-screen post | unchanged by design (pictures left out, sound intact): 3 one-second windows at 34-37 pictures; the same run at 2x has none below 55 |
 
 ## Settings, gate, release
 

@@ -72,7 +72,7 @@ One line each; the detail lives in the page linked.
     a second, owner: "less smooth than NFS1"): draw one picture per field with blended state in both cases.
 37. Widescreen by scaling the camera's X row (rotation row 0 and TRX by 3/4) where the game hands matrices to the GTE
     widens the game's own culling too; a post-projection X scale leaves the sides empty in games that cull in camera
-    space against 4:3.
+    space against 4:3. Better still, scale the game's own camera matrix (lesson 41).
 38. A disc survey's prediction for a sibling game is a guess: NFS II was said to need CD-DA and has none, and needed an
     overlay instead. Survey each disc before planning its runtime work.
 39. Find interpolation state with a read-trace (the RAM a picture reads that a step changed), not by guessing; then
@@ -80,5 +80,22 @@ One line each; the detail lives in the page linked.
 40. When the host GPU cannot keep up with a setting, let the game leave out pictures rather than let the emulation wait
     for the GPU: lost pictures are visible, lost time is heard (audio underruns) and felt (slow motion). Decide "behind"
     from what the emulation actually lost (late fields, long waits), not from a fence query.
+41. Widen the view where the game builds its camera, not where it hands matrices to the GTE: games pick track sections
+    and objects with the camera matrix before any GTE work. NFS II: GTE-matrix and CPU-projector hooks still lost side
+    buildings and a patch of the middle distance; scaling the camera matrix's X row for the picture (and restoring it)
+    fixed every path at once. Check a 16:9 frame against the same 4:3 frame: everything in the 4:3 one must be there.
+42. Settings applied from the presenter while it holds the queue lock, and a game thread that holds the config lock while
+    taking the queue lock, deadlock (NFS II, hardware renderer, quick changes to 8x/xBR/MSAA in a race). Copy the config
+    under its lock, release it, then apply. Reproduce with a scripted change list and an artificially slow apply.
+43. "Even" is measured on the screen, not in the game: count refreshes between actually shown new pictures
+    (`VK_GOOGLE_display_timing` past presentation times on MoltenVK). A 59.83 Hz clock paced against a 120 Hz screen
+    left 15 % of pictures on screen for one or three refreshes; starting each field on a display refresh and giving each
+    picture its refresh as `desiredPresentTime` made it 100 % at moderate settings. Let the sound speed follow its queue
+    (0.29 % faster at 60.00 Hz).
+44. Number display refreshes by the display link's host time divided by the period, not by `videoTime /
+    videoRefreshPeriod`: on a ProMotion display the latter ran up to 4.5 % faster than real time (123.5 a second), the
+    locked game with it, and the sound queue overflowed.
+45. A picture of a 60 fps mode belongs to the field it finishes in: one started late in a field and finished in the next
+    leaves that next field without a picture (a four-refresh hold at 120 Hz). Place pictures by start + measured cost.
 
 Symptom lookup: [top-issues.md](top-issues.md).

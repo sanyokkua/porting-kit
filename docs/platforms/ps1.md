@@ -176,6 +176,12 @@ Built for NFS1 and shared by every game of the repo (the rows live in the host, 
   clamped to 4x), Dithering, Precise Vertices, Texture Filtering (nearest/bilinear/JINC2/xBR), Anti-Aliasing (2/4).
   The FPS counter is drawn by the presenter, not burnt into the game picture (the hardware picture never passes
   through the CPU).
+- **Settings from the overlay must not deadlock with the renderer.** The presenter applies overlay rows while holding
+  the shared queue lock; the game thread held the config lock while `UpdateSettings` took the queue lock: quick changes
+  to 8x / xBR / MSAA 4x in a race hung both threads (NFS II round 2). The field end now copies the pending config under
+  its lock, releases it, then applies. Test: `NFSC_TEST_SET="frame:key=value,...;+ms:..."` applies rows by settings.ini
+  key from the presenter at a frame and then after wall-clock offsets; `NFSC_TEST_CFG_SLOW_MS` slows each apply. Before:
+  hung (killed by timeout) with a 300 ms apply and changes 100 ms apart; after: two runs finished, applies 59-552 ms.
 
 ## 5. Timing and pacing
 
@@ -186,6 +192,19 @@ Built for NFS1 and shared by every game of the repo (the rows live in the host, 
   spin-up wait) and about 58 fields end in a burst; pacing by the CPU clock let them through at once (10 audio drops and a
   black screen at a windowed start). The hardware layer records `ts_base + ts` at each field's end; the host paces by it:
   0 drops.
+- **Display lock with VSync on (2026-12-05, NFS II round 2).** Paced by the 59.83 Hz clock against a 120 Hz screen,
+  15 % of new pictures stayed on screen for one or three refreshes (measured on screen, below). When the refresh
+  period is a whole fraction of a field within 1 % (60 or 120 Hz), the game thread starts each field on a refresh
+  (k = 1 or 2 refreshes per field), the presenter presents only new pictures at k = 2, and each carries
+  `VK_GOOGLE_display_timing` `desiredPresentTime` = the display time of its field's start refresh + k. The game then
+  runs 0.29 % fast (60.00 Hz); the sound follows with `SDL_SetAudioStreamFrequencyRatio` (1 + 0.05 x queue error,
+  clamped to ±2 %). Refreshes come from CVDisplayLink, numbered by output host time / period (not `videoTime /
+  videoRefreshPeriod`, which counted 123.5 a second on a ProMotion panel). Off with VSync off, fast-forward, no tick for
+  100 ms, or `NFSC_NO_DISPLAY_LOCK=1`. NFS II race, 2x: 100 % of new pictures two refreshes apart (85 % by clock), 0
+  sound drops; 4x + xBR + MSAA 4x + full-screen post: 81 % (61 % by clock), the rest GPU load.
+- **Measure smoothness on the screen:** `vkGetPastPresentationTimingGOOGLE` (MoltenVK) gives each present's actual time;
+  count refreshes between consecutive new pictures (`NFSC_TRACE_PRESENT`: `vkpresent id N new 0|1`, `shown id N at ms`).
+  Flip counts and frame hashes sampled in the game miss presentation-phase jitter.
 - **Audio:** ignore the queue before the first frame; a full queue is cut back to the target in one go.
 - **macOS App Nap and timer coalescing** cost an occasional underrun in a long windowed run. Hold an NSProcessInfo
   activity (user-initiated | latency-critical) for the app's life and run the game thread at user-interactive QoS
