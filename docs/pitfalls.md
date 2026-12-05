@@ -1,7 +1,7 @@
 # Pitfalls
 
 Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md](top-issues.md). Methods:
-[testing-and-debugging.md](testing-and-debugging.md). Platform-specific traps: [platforms/ps2.md](platforms/ps2.md), [xbox.md](platforms/xbox.md), [xbox360.md](platforms/xbox360.md).
+[testing-and-debugging.md](testing-and-debugging.md). Platform-specific traps: [platforms/ps1.md](platforms/ps1.md), [platforms/ps2.md](platforms/ps2.md), [xbox.md](platforms/xbox.md), [xbox360.md](platforms/xbox360.md).
 
 ## Code coverage (recompilers miss code)
 
@@ -94,6 +94,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - GLSL push constants: a `vec2` is 8-byte aligned; use two floats if the C++ struct packs them.
 - Post effects keyed on a "3D scene" draw count need per-game thresholds.
 - Picture defaults: copy the reference emulator's presentation, not a software renderer's (no field bob, anti-blur).
+- Two renderers on one VkDevice and queue: every submit, present and idle wait goes under one lock, including the
+  vendored renderer's own (patch it).
+- Apply renderer settings at a frame boundary with no render pass open; a live filter change mid-frame crashed
+  MoltenVK. A renderer that re-reads VRAM on a resolution change needs the exact VRAM handed to it.
+- Free a vendored renderer's global Vulkan objects (context, shader cache) explicitly before `vkDestroyInstance`;
+  static destructors run later and crash on every quit.
 
 ## Input
 
@@ -134,6 +140,18 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - A frame counter must count game frames (vsync wait), not window refreshes.
 - Headless runs must not open a window (a sleeping display crashes some window libraries).
 - Quit must save (an upstream `_exit` skipped the save that a window close performed).
+- **A setting applied only when changed in the menu is ignored at the next start.** The saved value is loaded but the
+  game or renderer was already started with its default (Dithering Off was ignored this way). For every row: apply the
+  saved value at start and check it in a run that starts from the saved ini.
+- **Read what a row sets only after the settings file is loaded.** NFS1 PS1 read `NFSC_UPSCALE` while parsing arguments,
+  before the overlay loaded `settings.ini` and set it: every start ran at 1x with 4x saved, and changing the row in the
+  menu "fixed" it (2026-12-04). Log the value actually used at start ("internal resolution 4x").
+- **A save the game reports done may not be on disk.** Check the save file after the game says "saved", then load it in a
+  second boot, and flush pending saves when the game quits (NFS1 PS1: BIOS card writes were never written).
+- **Pacing by the display's refresh rate drifts from the emulated clock** (59.94 Hz against a 59.826 Hz console field:
+  0.19 % fast, the audio queue overflowed). Pace by the emulated cycles.
+- **Speeding up an emulated drive breaks games that poll it** (reads at 3x or more made a status call find the drive
+  paused). Speed it up only inside the loader and only as far as proven; see [platforms/ps1.md](platforms/ps1.md).
 
 ## Git and repo hygiene
 

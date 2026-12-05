@@ -42,4 +42,28 @@ One line each; the detail lives in the page linked.
 23. Use the runtime's own frame dumps, not desktop capture: [macos.md](macos.md#diagnostics).
 24. Write the lesson down in the same session: [process.md](process.md#after-each-session).
 
+**From the first PS1 port**
+25. Measure a game's loop before designing a frame-rate option; "uncapped" in a review was a fixed-step timer:
+    [platforms/ps1.md](platforms/ps1.md#5-timing-and-pacing).
+26. Prove a picture effect on the same game frame; two equal runs must be byte-identical first:
+    [testing-and-debugging.md](testing-and-debugging.md#same-frame-ab-of-a-setting-or-effect).
+27. Gate a GTE or projection hack to the gameplay function with a recompiler hook, and prove it changes no game state
+    with RAM dumps: [testing-and-debugging.md](testing-and-debugging.md#ram-diff-to-prove-a-hack-leaves-gameplay-alone).
+28. A setting applied only when changed in the menu is lost at the next start: [pitfalls.md](pitfalls.md#host-and-build).
+29. Pace the host by the emulated clock's cycles, not the display's refresh rate:
+    [platforms/ps1.md](platforms/ps1.md#5-timing-and-pacing).
+30. A GTE widescreen hack reaches only RTPS/RTPT; count the game's GTE sites and diff the GPU packets with the hack on
+    and off before calling widescreen done (NFS1 projects its track on the CPU):
+    [platforms/ps1.md](platforms/ps1.md#4-hardware-beetle-psx).
+31. Prove frame interpolation with a forced blend factor: at 1 (and 0) every picture must equal an original-rate
+    picture; the rest names a missing render input: [platforms/ps1.md](platforms/ps1.md#9-test-hooks-and-methods).
+32. A "proven" row can still be wrong where the proof did not look: the first widescreen proof checked gameplay state
+    and the cockpit view, not whether the road and the cars were narrowed alike. Prove the visual claim itself.
+33. A hardware renderer can run beside the software one as a "shadow GPU": the reference keeps timing and VRAM, the
+    shadow draws. Determinism and old tests stay valid, and the software picture is the A/B reference:
+    [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
+34. In a recompiled game, key precise-vertex (PGXP) data by the value written into the primitive, and feed it from the
+    game's own CPU projection functions as well as the GTE: [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
+35. Make the smoke gate check the exit code: a crash on every quit hid behind a clean "leaving: 0 underruns" log line.
+
 Symptom lookup: [top-issues.md](top-issues.md).

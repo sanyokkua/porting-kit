@@ -1,6 +1,6 @@
 # Porting docs: console games to native Apple Silicon macOS
 
-Knowledge from 14 ports (PS2, original Xbox, Xbox 360) made by static recompilation. Generic guidance first, then
+Knowledge from 15 ports (PS1, PS2, original Xbox, Xbox 360) made by static recompilation. Generic guidance first, then
 platform, engine and game facts.
 
 ## Read in this order
@@ -10,8 +10,8 @@ platform, engine and game facts.
    For an unknown platform or engine, then: [preparation.md](preparation.md) (research before code),
    [reverse-engineering.md](reverse-engineering.md) (tools, finding code), [recompiler-and-runtime.md](recompiler-and-runtime.md)
    (concepts every recomp shares).
-3. The platform of the game: [platforms/ps2.md](platforms/ps2.md), [platforms/xbox.md](platforms/xbox.md),
-   [platforms/xbox360.md](platforms/xbox360.md).
+3. The platform of the game: [platforms/ps1.md](platforms/ps1.md), [platforms/ps2.md](platforms/ps2.md),
+   [platforms/xbox.md](platforms/xbox.md), [platforms/xbox360.md](platforms/xbox360.md).
 4. The engine, if a port of it exists: [engines/](#engines).
 5. The closest finished game: [games/README.md](games/README.md).
 6. Before you build the repo: [project-structure.md](project-structure.md), [macos.md](macos.md),
@@ -34,7 +34,7 @@ through these docs, phase by phase, with the output each phase must leave.
 | [preparation.md](preparation.md) | phases 0-1: identify platform/engine, hunt references and symbols, go/no-go, the research dossier |
 | [reverse-engineering.md](reverse-engineering.md) | Ghidra loaders, signatures, emulator debuggers, finding variables, used and unused code |
 | [recompiler-and-runtime.md](recompiler-and-runtime.md) | recompiler/runtime split, memory, control flow, FP, config, hooks, GPU strategies, new-CPU checklist |
-| [project-structure.md](project-structure.md) | port repo layout, what to commit/ignore, vendoring, naming, README structure |
+| [project-structure.md](project-structure.md) | port repo layout, what to commit/ignore, vendoring, naming, README structure, several games in one repo |
 | [macos.md](macos.md) | Command Line Tools, SDK, deps, signing, threads, memory order, Metal/MoltenVK, shell traps |
 | [settings-overlay.md](settings-overlay.md) | the shared settings menu: code, rows, what to include and skip, testing |
 | [release-and-installer.md](release-and-installer.md) | DMG + kit model, installer flow, disc checks, release checklist, notes style |
@@ -53,6 +53,7 @@ through these docs, phase by phase, with the output each phase must leave.
 ### Engines
 
 - [nfs-blackbox.md](engines/nfs-blackbox.md): NFS by EA Black Box (Hot Pursuit 2 → Undercover)
+- [ea-origami-nfs1.md](engines/ea-origami-nfs1.md): Need for Speed 1 (EA ORIGAMI), PS1
 - [warthog-hp1.md](engines/warthog-hp1.md): Harry Potter 1 (Warthog), PS2 and Xbox
 - [eurocom-hp2.md](engines/eurocom-hp2.md): Harry Potter 2 (Eurocom), Xbox
 - [ea-uk-tb-hp3.md](engines/ea-uk-tb-hp3.md): Harry Potter 3 (EA UK in-house engine; Tb = audio library), Xbox

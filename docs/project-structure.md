@@ -244,3 +244,34 @@ porting-kit/
 4. Build and test from a scratch working directory; use a throwaway `HOME`.
 5. When you learn something general (a pitfall, a platform fact, a better check), write it back into this kit's `docs/`
    ([pitfalls.md](pitfalls.md), [platforms/](platforms/), [games/README.md](games/README.md)), not only into the port.
+
+## 10. Several games in one repo (PS1 route)
+
+When games share a recompiler and a runtime (the PS1 route: one R3000A recompiler, one hardware runtime), one repo can
+hold several. The first one is a PS1 repo with its first game; the layout below is what it uses.
+
+```text
+<port>/
+  recomp/                  the shared recompiler
+  runtime/                 the shared runtime (CPU, HLE BIOS, hardware, host)
+  games/<id>/              one folder per game: recomp.json (seeds, hooks), hooks.c, main.c, disc.json (title,
+                           serial, boot executable name, SHA-1)
+  docs/RESEARCH-<id>.md    research dossier per game (phases 0-1)
+  docs/PORTING-<id>.md     port log per game
+  docs/settings-audit.md   one table per game (a game's rows differ)
+```
+
+- **One build is one game:** `cmake -DGAME=<id> -DEXE=<boot executable from the player's disc>`; the generated C goes to
+  the build folder and is never committed. Name the CMake variables with the repo's prefix.
+- **One installer, many discs:** the installer hashes the boot executable (SHA-1) of the chosen disc image and matches it
+  against every `games/<id>/disc.json`; the match picks the game folder to generate and build. An unknown hash is refused
+  with the list of supported discs.
+- **Shared code changes need every game's gate:** a runtime fix is checked in each game that has a smoke or determinism
+  gate before it is committed ([../AGENTS.md](../AGENTS.md) "engine/runtime fixes ... are checked in the other ports").
+- **Player folder and app name:** one app and one player folder per game, or one for the repo with a folder per game;
+  decide before the first release and say it in the README "Your files". (Open in the first PS1 port: the installer is not
+  built yet, 2026-12-04.)
+- Put hooks and per-game facts in the game's folder, never in `runtime/`; the runtime exposes small setters
+  (`hw_set_widescreen`, `hw_set_cd_speed`) that hooks call ([platforms/ps1.md](platforms/ps1.md)).
+- Changelog: one `CHANGELOG-<game>.md` per game, or one shared file with a section per game.
+
