@@ -44,6 +44,8 @@ Model, as built and measured on one executable (1,835 functions, 141,841 instruc
 - **Cycles:** +1 per instruction, flushed at block ends. **`PSX_POLL()` on backward branches** (`PSX_POLL_AT(addr)` in
   the generated code) runs events and IRQs; without it a busy-wait loop never sees its interrupt.
 - **Config** (`games/<id>/recomp.json`): `seeds`, `not_functions`, `jump_tables`, `funcs_per_file`, `hooks`.
+- **Jump tables whose base is either `addu` operand** (`addu t0,t0,v0` with the table in `v0`, NFS II): follow both
+  operands, not only `rs`.
 - **Jump tables whose base passes through moves** (`addu D,idx,B; addu E,D,zero; lw rX,0(E)`): follow the base register
   through `addu`, or the function falls to the interpreter (5 NFS1 functions did; fixed 2026-12-04, 34 tables).
 - **A branch whose delay slot is `jr ra` and whose taken target is another `jr ra`** (a hand-written ctype routine in
@@ -89,6 +91,8 @@ thread, root-counter, Exec/Load and GPU DMA functions (add on demand). Changes t
 - **Memory cards are images** the hardware layer attaches; an empty slot gives timeout events. `buopen` with FCREAT looks
   for free directory frames and writes the full 32-bit size; `realloc` follows the kernel (copy, then free).
 - Pads: the vblank read takes buttons from the host.
+- - NFS II added A0 string/memory/stdio (`strlen`, `strcmp`, `memcpy`, `printf`, ...), `setjmp`, B0 `puts`, `GetC0Table`,
+  `GetB0Table` and the card file calls `rename`/`delete`/`undelete`: a second game on the same SDK family needed 22 more.
 - Calls the game made that PCSX lacks: `exit`, `_ioabort` (ignored), `AddDrv`/`DelDrv` (no-ops, return values unverified).
   Unimplemented calls log `bios: unimplemented A0:xx` once and return 0.
 
@@ -209,8 +213,12 @@ PS1 games share the recompiler and the runtime, so one repo can hold several: `r
 `games/<id>/` per game (`recomp.json`, `hooks.c`, `main.c`, `disc.json`), docs per game (`RESEARCH-<id>.md`,
 `PORTING-<id>.md`), one build per game (`-DNFSC_GAME=<id> -DNFSC_EXE=<path>`). The installer recognises the disc by the
 SHA-1 of the boot executable listed in `disc.json`. See [../project-structure.md](../project-structure.md) section 10.
-Runtime features a later game may need and this one did not (from the survey of the other discs of the family, not
-built): overlays (a 30 KB loader that loads the real code from files), CD-DA audio tracks.
+Code overlays are built (2026-12-05, NFS II): `recomp.json` `"overlays": [{"file", "base"}]` patches each overlay into
+the image before functions are found (only an all-zero region may take one); the installer extracts each overlay listed
+in `disc.json` with its SHA-1 next to `game.exe`. Find an overlay's base from its own `jal` targets: at the right base
+nearly all internal calls land on function starts (NFS II: 1,561 of 1,563; the next best base 232). CD-DA: not needed
+by NFS II after all (one data track; music streams from data files), still not built. A later game's other needs come
+from its own disc survey, not from the family's.
 
 ## 8. Pitfalls with numbers
 

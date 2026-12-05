@@ -65,5 +65,13 @@ One line each; the detail lives in the page linked.
 34. In a recompiled game, key precise-vertex (PGXP) data by the value written into the primitive, and feed it from the
     game's own CPU projection functions as well as the GTE: [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
 35. Make the smoke gate check the exit code: a crash on every quit hid behind a clean "leaving: 0 underruns" log line.
+36. Before planning 60 fps, find what drives the simulation. A game whose steps run on a timer tick (NFS II) gets more
+    pictures from a faster emulated CPU and GPU inside the race loop alone; a game whose steps follow the pictures (NFS1)
+    needs interpolation. Prove either with RAM compares at equal simulation steps.
+37. Widescreen by scaling the camera's X row (rotation row 0 and TRX by 3/4) where the game hands matrices to the GTE
+    widens the game's own culling too; a post-projection X scale leaves the sides empty in games that cull in camera
+    space against 4:3.
+38. A disc survey's prediction for a sibling game is a guess: NFS II was said to need CD-DA and has none, and needed an
+    overlay instead. Survey each disc before planning its runtime work.
 
 Symptom lookup: [top-issues.md](top-issues.md).
