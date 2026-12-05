@@ -60,6 +60,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Renderer
 
+- PS1 widescreen by the GTE hack (screen X times 3/4) leaves both sides empty when the game culls in camera space
+  against its 4:3 view (NFS II): scale the camera matrix's X row instead. Even then, check the edges next to the car:
+  a game can drop near track pieces it never had to show at 4:3.
 - Log rare GPU features once per run ([top-issues.md](top-issues.md) has the symptoms).
 - Fixed-function lighting, texgen with texture matrices, reflection/normal/sphere maps; projective lookups with q at
   or below 0 must be culled (mirrored shadow wedges).
@@ -116,6 +119,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Host and build
 
+- A windowed run and a headless run of the same pad script drift apart when only one has a memory card: the
+  card check at boot cost NFS II about 400 frames. Give both the same card setup, or the gate shoots a menu.
+- The host changes directory to the player folder: pass absolute disc and exe paths in tests.
 - SDL3 owns the main thread (AppKit); the game runs on a pthread with a 64 MB stack.
 - Use Command Line Tools tools for anything the player's Mac runs: system Python, clang with
   `-isysroot $(xcrun --show-sdk-path)`. See [macos.md](macos.md).
@@ -152,6 +158,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   0.19 % fast, the audio queue overflowed). Pace by the emulated cycles.
 - **Speeding up an emulated drive breaks games that poll it** (reads at 3x or more made a status call find the drive
   paused). Speed it up only inside the loader and only as far as proven; see [platforms/ps1.md](platforms/ps1.md).
+
+- A framework the runtime starts to use must also go on the installer's own link line (it links the player's game
+  outside CMake): NFS II 0.0.4's first DMG passed every gate and the no-game-code test, and its clean install failed to
+  link (`CVDisplayLink*` undefined, `-framework CoreVideo` missing). Do the clean install for every DMG.
 
 ## Git and repo hygiene
 

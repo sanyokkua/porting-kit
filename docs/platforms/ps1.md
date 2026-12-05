@@ -44,6 +44,8 @@ Model, as built and measured on one executable (1,835 functions, 141,841 instruc
 - **Cycles:** +1 per instruction, flushed at block ends. **`PSX_POLL()` on backward branches** (`PSX_POLL_AT(addr)` in
   the generated code) runs events and IRQs; without it a busy-wait loop never sees its interrupt.
 - **Config** (`games/<id>/recomp.json`): `seeds`, `not_functions`, `jump_tables`, `funcs_per_file`, `hooks`.
+- **Jump tables whose base is either `addu` operand** (`addu t0,t0,v0` with the table in `v0`, NFS II): follow both
+  operands, not only `rs`.
 - **Jump tables whose base passes through moves** (`addu D,idx,B; addu E,D,zero; lw rX,0(E)`): follow the base register
   through `addu`, or the function falls to the interpreter (5 NFS1 functions did; fixed 2026-12-04, 34 tables).
 - **A branch whose delay slot is `jr ra` and whose taken target is another `jr ra`** (a hand-written ctype routine in
@@ -89,6 +91,8 @@ thread, root-counter, Exec/Load and GPU DMA functions (add on demand). Changes t
 - **Memory cards are images** the hardware layer attaches; an empty slot gives timeout events. `buopen` with FCREAT looks
   for free directory frames and writes the full 32-bit size; `realloc` follows the kernel (copy, then free).
 - Pads: the vblank read takes buttons from the host.
+- NFS II added A0 string/memory/stdio (`strlen`, `strcmp`, `memcpy`, `printf`, ...), `setjmp`, B0 `puts`, `GetC0Table`,
+  `GetB0Table` and the card file calls `rename`/`delete`/`undelete`: a second game on the same SDK family needed 22 more.
 - Calls the game made that PCSX lacks: `exit`, `_ioabort` (ignored), `AddDrv`/`DelDrv` (no-ops, return values unverified).
   Unimplemented calls log `bios: unimplemented A0:xx` once and return 0.
 
@@ -146,6 +150,16 @@ Built for NFS1 and shared by every game of the repo (the rows live in the host, 
   (render pass open). SwanStation re-reads VRAM when its resolution changes: give it Beetle's exact 1x VRAM
   (`ReadVRAM`), or textures vanish.
 - **Crop** `DisplayCropMode::Borders` gives the same picture as the software path (frame-for-frame match at 1x).
+- **Flush the batch before showing the field.** SwanStation collects primitives into a batch and draws it when it is full
+  or the VRAM state changes; DuckStation flushes at vblank, the libretro glue does not. Call `FlushRender()` before
+  `UpdateDisplay()` at each field end, or the last primitives of a picture (often its text) are missing or blink (NFS II
+  car showcase; VRAM, textures and CLUT were identical to the software renderer, only the shown picture lacked them).
+- **GPU slower than the display.** With an expensive setting (4x + xBR + MSAA 4x on an M1 Pro: 22.7 ms per field in a
+  race) the game thread waits on SwanStation's command buffer fence, the emulation falls behind and the sound breaks up.
+  Use 3 command buffers (the GPU may run two fields behind before the game waits), and let a game that can leave out a
+  picture do so when the host is late (field ended more than 4 ms after its time) or the field-end submit waited more
+  than 10 ms (`hw_running_late`). NFS II, owner's settings: underruns 185 -> 15. Do not ask the fence instead: MoltenVK
+  signals completion late, and at 2x (normal field-end waits 2-8 ms) one picture in seven was left out.
 - **Quit.** Free SwanStation's GPU, shader cache and context explicitly before the presenter destroys the instance
   (after the game thread has stopped). Left to static destructors they ran after `vkDestroyInstance`: a crash on every
   quit (`EXC_BAD_ACCESS` in `MVKQueue::waitIdle` from `~Context`), found by the smoke gate's exit-code check.
@@ -162,6 +176,12 @@ Built for NFS1 and shared by every game of the repo (the rows live in the host, 
   clamped to 4x), Dithering, Precise Vertices, Texture Filtering (nearest/bilinear/JINC2/xBR), Anti-Aliasing (2/4).
   The FPS counter is drawn by the presenter, not burnt into the game picture (the hardware picture never passes
   through the CPU).
+- **Settings from the overlay must not deadlock with the renderer.** The presenter applies overlay rows while holding
+  the shared queue lock; the game thread held the config lock while `UpdateSettings` took the queue lock: quick changes
+  to 8x / xBR / MSAA 4x in a race hung both threads (NFS II round 2). The field end now copies the pending config under
+  its lock, releases it, then applies. Test: `NFSC_TEST_SET="frame:key=value,...;+ms:..."` applies rows by settings.ini
+  key from the presenter at a frame and then after wall-clock offsets; `NFSC_TEST_CFG_SLOW_MS` slows each apply. Before:
+  hung (killed by timeout) with a 300 ms apply and changes 100 ms apart; after: two runs finished, applies 59-552 ms.
 
 ## 5. Timing and pacing
 
@@ -172,6 +192,19 @@ Built for NFS1 and shared by every game of the repo (the rows live in the host, 
   spin-up wait) and about 58 fields end in a burst; pacing by the CPU clock let them through at once (10 audio drops and a
   black screen at a windowed start). The hardware layer records `ts_base + ts` at each field's end; the host paces by it:
   0 drops.
+- **Display lock with VSync on (2026-12-05, NFS II round 2).** Paced by the 59.83 Hz clock against a 120 Hz screen,
+  15 % of new pictures stayed on screen for one or three refreshes (measured on screen, below). When the refresh
+  period is a whole fraction of a field within 1 % (60 or 120 Hz), the game thread starts each field on a refresh
+  (k = 1 or 2 refreshes per field), the presenter presents only new pictures at k = 2, and each carries
+  `VK_GOOGLE_display_timing` `desiredPresentTime` = the display time of its field's start refresh + k. The game then
+  runs 0.29 % fast (60.00 Hz); the sound follows with `SDL_SetAudioStreamFrequencyRatio` (1 + 0.05 x queue error,
+  clamped to ±2 %). Refreshes come from CVDisplayLink, numbered by output host time / period (not `videoTime /
+  videoRefreshPeriod`, which counted 123.5 a second on a ProMotion panel). Off with VSync off, fast-forward, no tick for
+  100 ms, or `NFSC_NO_DISPLAY_LOCK=1`. NFS II race, 2x: 100 % of new pictures two refreshes apart (85 % by clock), 0
+  sound drops; 4x + xBR + MSAA 4x + full-screen post: 81 % (61 % by clock), the rest GPU load.
+- **Measure smoothness on the screen:** `vkGetPastPresentationTimingGOOGLE` (MoltenVK) gives each present's actual time;
+  count refreshes between consecutive new pictures (`NFSC_TRACE_PRESENT`: `vkpresent id N new 0|1`, `shown id N at ms`).
+  Flip counts and frame hashes sampled in the game miss presentation-phase jitter.
 - **Audio:** ignore the queue before the first frame; a full queue is cut back to the target in one go.
 - **macOS App Nap and timer coalescing** cost an occasional underrun in a long windowed run. Hold an NSProcessInfo
   activity (user-initiated | latency-critical) for the app's life and run the game thread at user-interactive QoS
@@ -209,8 +242,12 @@ PS1 games share the recompiler and the runtime, so one repo can hold several: `r
 `games/<id>/` per game (`recomp.json`, `hooks.c`, `main.c`, `disc.json`), docs per game (`RESEARCH-<id>.md`,
 `PORTING-<id>.md`), one build per game (`-DNFSC_GAME=<id> -DNFSC_EXE=<path>`). The installer recognises the disc by the
 SHA-1 of the boot executable listed in `disc.json`. See [../project-structure.md](../project-structure.md) section 10.
-Runtime features a later game may need and this one did not (from the survey of the other discs of the family, not
-built): overlays (a 30 KB loader that loads the real code from files), CD-DA audio tracks.
+Code overlays are built (2026-12-05, NFS II): `recomp.json` `"overlays": [{"file", "base"}]` patches each overlay into
+the image before functions are found (only an all-zero region may take one); the installer extracts each overlay listed
+in `disc.json` with its SHA-1 next to `game.exe`. Find an overlay's base from its own `jal` targets: at the right base
+nearly all internal calls land on function starts (NFS II: 1,561 of 1,563; the next best base 232). CD-DA: not needed
+by NFS II after all (one data track; music streams from data files), still not built. A later game's other needs come
+from its own disc survey, not from the family's.
 
 ## 8. Pitfalls with numbers
 
@@ -234,6 +271,10 @@ All measured 2026-12-04 on an M1 Pro unless noted.
 | A tear line in every moving race picture | the game flips mid-field (it does on hardware too) | re-read the field at its end from the buffer shown last; 810 -> 502 distinct images for 502 pictures |
 | 60 fps: near road and roadside jump every few fields | an index the render reads (track slice) was not in the interpolation snapshot | blend test: at alpha 0 and 1 every picture must equal an Original one; take indices from the nearer step |
 | 60 fps: the player's car blinks (missing in some pictures), most in the near chase view | the camera is placed from a value that wraps with the index (distance along the slice): the index came from the nearer step, the distance was not blended | snapshot and blend every value the camera reads, with the last step's advance across the wrap; count car-less pictures in a scripted race (13 of 100 -> 0 of 400) |
+| Hardware renderer only: text in a menu pop-up missing or blinking | SwanStation's last batch of the picture not drawn before the field was shown | `FlushRender()` before `UpdateDisplay()` (4b) |
+| 16:9: wedges of the clear colour at the edges next to the car, sky turning against the world | near-plane clip corners and the sky ring projected on the CPU, outside the GTE matrix narrowing | narrow camera-space X in every CPU projector too; find them by comparing a projector's input with 16:9 on and off (identical = not narrowed) |
+| 60 fps by a faster console still judders (63-65 pictures per second on a 60 Hz screen) | the sim steps outrun the fields (63.8 vs 59.94): about four fields a second show two steps | one picture per field with state blended between steps; the sim position advances by the measured steps per field and is pulled gently towards half a step behind the newest |
+| Frame drops and audio underruns in heavy scenes with the hardware renderer | the host GPU is fill-rate bound and the emulation waits for it | 3 command buffers; leave pictures out when late (4b); measure host time per field (`NFSC_TRACE_LOAD`) per setting |
 | Crash on every quit with the hardware renderer (exit 139) | SwanStation's context and shader cache destroyed by static destructors after the presenter destroyed the VkInstance | free them explicitly, in order, before the instance (4b); check the exit code in the smoke gate |
 | A texture-filter change in a race crashes MoltenVK | renderer settings applied with a render pass open | apply at field end in the reset state (4b) |
 | A fatal message box makes a timed test hang until its timeout | the modal box waits for a click | only log fatal errors in timed runs (`NFSC_EXIT_AFTER`) |
@@ -257,6 +298,10 @@ Names are per port (`NFSC_*` here); a new port keeps the same shapes with its ow
 | `NFSC_WIDESCREEN=1`, `NFSC_FAST_LOAD=<factor>`, `NFSC_DITHER`, `NFSC_FPS60=1` | force a setting before the menu runs |
 | `NFSC_FPS60_ALPHA=<0..1>` | render every interpolated picture at that blend factor (blend test) |
 | `NFSC_STEPDUMP=<steps>:<dir>` | RAM right after chosen sim steps (state compare between settings at equal steps) |
+| `NFSC_RT=<step>` (debug build `-DPSX_READTRACE`) | the RAM words that step changed and the next picture read: the state an interpolated picture must blend |
+| `NFSC_TRACE_LOAD=1` | host time per field outside the pacing wait, every 60 fields (above 16.7 ms the game falls behind) |
+| `NFSC_TRACE_SWAN_WAIT=1`, `NFSC_SWAN_BEHIND_MS=<ms>` | the hardware renderer's field-end wait for the GPU; the "behind" threshold |
+| `NFSC_TRACE_FPS60=1`, `NFSC_NO_GPU_SKIP=1` | NFS II: per picture field, step, sim position, blend factor, pictures left out; never leave one out |
 | `NFSC_TEARING=1` | show the original mid-field flips (no whole-picture readout) |
 | `--profile FROM TO` (headless) | call counts with inclusive cycles and stack samples keyed by the last backward branch (`PSX_POLL_AT`) |
 | `NFSC_OVERLAY_SCRIPT`, `NFSC_OVERLAY_SHOT` | overlay script and shots ([../settings-overlay.md](../settings-overlay.md)) |
@@ -276,6 +321,13 @@ Methods that worked:
   3D primitives show what a projection hack does not reach. Then `NFSC_WATCH` on a packet word names the writer, and
   its inputs lead to the projector.
 - **Profile before optimising:** a 200-vblank profile of a race showed render at 46 M cycles and the sim step at 2.1 M.
+- **Read-trace for interpolation state:** instead of guessing which RAM a picture depends on, build with a read map
+  (every RAM read of the render sets a bit) and list the words a step changed that the render read. It found the car and
+  camera blocks of NFS II in one run and showed which words change in jumps (not to be blended).
+- **Judder as a number:** log the shown camera position per field and count fields whose move differs more than 30 %
+  from the mean of its neighbours (NFS II: 186 of 1,099 with a picture per step, 11 with blended pictures).
+- **Settings load matrix:** the same scripted windowed race with one setting changed at a time, host time per field and
+  underruns for each; it showed the cost was the texture filter (xBR) at 4x, not post-processing.
 - **A headless build** with frame dumps, a scripted pad and a frame hash is the base of every gate.
 
 ## 10. Release model
