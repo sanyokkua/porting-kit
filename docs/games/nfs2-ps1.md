@@ -81,6 +81,14 @@ DMG 0.0.3; owner's settings as round 1 but JINC2 instead of xBR, integer scale, 
 | Hang when changing to 8x + xBR + MSAA in a race | lock-order inversion between the presenter's queue lock and the renderer's config lock | apply outside the config lock; scripted changes with a slowed apply hung before, finish after (NFS1 too) |
 | Fps drop in crash smoke | GPU fill rate at 4x + MSAA 4x + full-screen post | unchanged by design (pictures left out, sound intact): 3 one-second windows at 34-37 pictures; the same run at 2x has none below 55 |
 
+## Play-test round 3 (2026-12-05)
+
+"Moves back, then sharply forward" in 60 fps races at every setting (NFS1 smooth); the FPS counter showed 64. Cause: the
+round 2 placement by predicted finish field (above): about 64 pictures in 60 fields, the sim position clamped to the
+newest step, 856 of 1,256 pictures unblended, up to 2.1 steps of motion in one field. Fix: a picture that will not
+finish in this field waits for the next one in emulated time; position counted by placed fields. After: 1 picture in
+each of 1,200 race fields, 1.018-1.089 steps per field, 8 unblended, race RAM equal to Original at steps 400/700/1,000.
+
 ## Settings, gate, release
 
 Every settings row proven by same-frame A/B shots (port's `docs/settings-audit.md`). Gate per game

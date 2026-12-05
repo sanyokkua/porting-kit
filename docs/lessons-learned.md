@@ -97,5 +97,15 @@ One line each; the detail lives in the page linked.
     locked game with it, and the sound queue overflowed.
 45. A picture of a 60 fps mode belongs to the field it finishes in: one started late in a field and finished in the next
     leaves that next field without a picture (a four-refresh hold at 120 Hz). Place pictures by start + measured cost.
+46. Lesson 45 was half right (NFS II round 3): placing a picture by a *predicted* finish field let a cheap picture finish
+    a field early (two pictures in one field, none in the next), and advancing the sim position by fields counted from
+    where pictures really finished made it run ahead and stick to the newest step: 856 of 1,256 pictures unblended, a
+    two-step jump four times a second, "moves back, then sharply forward". Make placement exact instead: if a picture
+    will not finish in this field, wait in emulated time for the next one (as NFS1's render does), and advance the
+    position by placed fields. Log per shown field: the sim position step (even, never backwards), alpha (0-1), how many
+    pictures were held at the newest step; one flip per field.
+47. Screen-recording frame-difference metrics ("closer to N-2 than N-1") depend on scene content and capture rate: a
+    scripted car scraping a wall scores like a juddering one, and a doubled step barely registers. Use them to compare
+    the same scene only; prove smoothness from the game's own per-field output (dump every field) and state logs.
 
 Symptom lookup: [top-issues.md](top-issues.md).
