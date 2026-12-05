@@ -25,10 +25,14 @@ executable only.
 | Address | What | Used for |
 |---|---|---|
 | `0x80077c18` | race loop: fixed steps until processed tick `0x800e5d38` reaches timer tick `0x800f0180`, then one render `0x80073574`; drops ticks when more than 16 behind | 60 fps (faster CPU/GPU inside it), race-only settings |
-| `0x80077848` | one simulation step | state compares (`NFSC_STEPDUMP`) |
+| `0x80077848` | one simulation step | state compares (`NFSC_STEPDUMP`); 60 fps snapshots |
+| `0x80073574` | the race picture | 60 fps: one per field, blended state written around it |
 | `0x80095e78` / `0x80095ea8` | SetRotMatrix / SetTransMatrix (all 3D goes through them, from `0x8008b2a0`) | 16:9 by scaling row 0 and TRX by 3/4 |
 | `0x80095ec8` | SetGeomScreen; H kept at `0x800d59f4` | |
-| `0x800a87a8` | CPU projector x·H/z + centre | not hooked |
+| `0x800a87a8` | CPU projector x·H/z + centre (from `0x80062ce8`: near-plane clip corners at z = 600, sky ring) | 16:9: input X times 3/4 |
 
-Timing: the simulation runs on timer ticks (about 64 Hz), so the picture rate can rise without changing the race;
-NFS1's ORIGAMI engine ties steps to pictures (33 Hz) and needed interpolation instead.
+Timing: the simulation runs on timer ticks (63.8 steps per second, two per tick of `0x800f0180`), so the picture rate
+can rise without changing the race. A picture per step still judders on a 59.94 Hz display (steps outrun fields: about
+four fields a second show two steps), so 60 fps blends cars and camera between steps once per field, as NFS1 does.
+Car blocks: 8 of `0x678` from `0x8019a218` (position `+0x10`, matrix `+0x38`); camera at `0x800bc30c` (position) and
+`0x800bc324` (matrix, 16.16).
