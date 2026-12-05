@@ -42,6 +42,11 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 - 110 s race at 4x + 60 fps + 16:9, full screen 3456x2168, built by the installer from the DMG: 0 audio underruns, 0
   drops (M1 Pro). Headless race at 4x + 60 fps: 169 fps with Beetle's GPU thread (65 without).
 - Installer: clean install from the DMG in a throwaway HOME, 10.6 s; Rebuild without the disc keeps the card.
+- Hardware renderer (2026-12-05, default): frames match the software renderer at 1x; 100 s race user CPU 18 s at 4x
+  (software 58 s), 25 s at 8x + 60 fps + 16:9 at 61 fps, 0 underruns. Release 0.0.1 DMG: clean install 9 s, the
+  disc's title picture as the app icon, race and quit (exit 0).
+- The gate (`ctest`, 179 s): determinism (two headless runs of a scripted race start equal), window smoke on both
+  renderers (race start not black, at most 2 underruns, exit 0), BIOS and hardware unit tests.
 
 ## Problems found and fixes
 
@@ -64,6 +69,9 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 | 9 underruns in 2 min at 4x + 60 fps; FPS counter 41-53 | Beetle's GPU thread compiled out; App Nap | `HAVE_THREADS` + band lanes; latency-critical activity: 0 underruns |
 | 10 audio drops and a black screen at a windowed start | 58 fields end in a burst after the 1 s CD spin-up; pacing by the CPU clock | pace by each field's end: 0 drops |
 | "RECORDS SAVED", but the card file unchanged | HLE BIOS writes did not raise Beetle's card dirty count; the unforced save skipped them | forced save, flush on quit |
+| Texture warp on the road and cars; shaking vertices | integer screen coordinates; the track projected on the CPU, so GTE-only PGXP misses it | PGXP keyed by screen word, fed from the GTE and from hooks on six CPU projectors (engine page): warp gone on road and car |
+| A live texture-filter change crashed (MoltenVK) | renderer settings applied mid-frame | applied at field end |
+| Exit 139 on every quit with the hardware renderer | SwanStation's context freed by static destructors after the instance | explicit `swan_shutdown()` before the instance |
 | Saved Internal Resolution 4x ignored until changed in the menu (owner) | read before `settings.ini` was loaded: every start ran at 1x | read when the game thread starts |
 
 ## Settings overlay rows (settings audit, 2026-12-04)
@@ -83,14 +91,18 @@ byte-identical shots, mean absolute difference per channel (0-255) at menu frame
 | Display | VSync | off: immediate-mode swapchain (log); press to present 48-59 ms vs 33-58 on | proven |
 | Display | Show FPS | 34 in a race, matching the 33.3 Hz sim | proven |
 | Audio | Master Volume | audio tap: RMS 4826 at 100 %, 2413 at 50 % | proven |
-| Graphics | Internal Resolution (1x, 2x, 4x) | 4x vs 1x race 7.60, menu 0.32; 1 underrun at 4x with four instances; 119 fps headless | proven |
+| Graphics | Renderer (hardware / software) | frame-for-frame match at 1x; CPU 18 s vs 58 s per 100 s race at 4x | proven (switch through the menu's restart not run) |
+| Graphics | Internal Resolution (1x, 2x, 4x, 8x hardware) | hardware 8x vs 4x race 2.35; software 4x vs 1x race 7.60; live sweep in a race, no crash | proven |
 | Graphics | Dithering | off: race 1.49, menu 0.0 | proven |
+| Graphics | Precise Vertices (hardware) | off vs on race 6.50 / 5.61, menu 0.00 | proven (shake reduction not measured) |
+| Graphics | Texture Filtering (hardware) | bilinear 2.35, xBR 7.09 race | proven |
+| Graphics | Anti-Aliasing (hardware) | 4x: 6.63 race | proven |
 | Graphics | Widescreen (races only) | menu 0.0; every 3D primitive of a race field changes (GPU packet diff), HUD does not; road, cars, shadow and scenery line up; sim state equal | proven (chase and cockpit views); HUD and dashboard stretched |
 | Graphics | Frame Rate (Original 33 / 60 interpolated) | 60 pictures per 60 fields (Original 33-34); RAM after sim steps 300-2100 of an 8-car race identical outside the render's copies | proven (single view) |
 | Advanced | Fast Loading | race load 14 s -> 10 s, 0 disc errors | proven |
 | Advanced | Logs | opens the logs folder in Finder | proven |
 
-Removed: Internal Resolution 8x.
+Removed: Internal Resolution 8x for the software renderer.
 
 ## 60 fps by interpolation (2026-12-04)
 
@@ -113,14 +125,11 @@ fields got a picture, so the GPU draws 2x faster (and renders count a quarter of
 
 ## Open
 
-- Release: the DMG needs SDL3 built for macOS 15 (Homebrew's needs the build Mac's macOS); no app icon yet; the
-  installer's dialogs not clicked through by hand (2026-12-04).
-- GPU renderer: being tried after these items (SwanStation's hardware renderer on MoltenVK and on KosmicKrisp); the
-  licence of Beetle's `rhi/` files is unconfirmed ([platform notes](../platforms/ps1.md) section 4).
+- Release 0.0.1 built, not published; the installer's dialogs not clicked through by hand.
+- Hardware renderer: split screen not checked; a thin seam on a guard rail with precise vertices.
 - 60 fps: split screen, traffic/cops and replays not checked.
 - Widescreen: split screen and other tracks not checked; cockpit, mirror frame, dashboard and HUD stay 2D stretched.
-- The owner's other reports, judged original PS1 behaviour, not changed: affine texture warp, vertex jitter, objects
-  switching level of detail as they come closer, polygons cut at the near plane. A GPU renderer with PGXP would address
-  the first two.
+- The owner's other reports, judged original PS1 behaviour, not changed: objects switching level of detail as they
+  come closer, polygons cut at the near plane. (Texture warp and vertex jitter: precise vertices, above.)
 - Link-cable 2P and movies not verified in this port.
 - Other discs of the family (NFS II, III, High Stakes, Porsche Unleashed) need overlays and CD-DA in the runtime (survey only).

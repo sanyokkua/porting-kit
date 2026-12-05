@@ -94,6 +94,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - GLSL push constants: a `vec2` is 8-byte aligned; use two floats if the C++ struct packs them.
 - Post effects keyed on a "3D scene" draw count need per-game thresholds.
 - Picture defaults: copy the reference emulator's presentation, not a software renderer's (no field bob, anti-blur).
+- Two renderers on one VkDevice and queue: every submit, present and idle wait goes under one lock, including the
+  vendored renderer's own (patch it).
+- Apply renderer settings at a frame boundary with no render pass open; a live filter change mid-frame crashed
+  MoltenVK. A renderer that re-reads VRAM on a resolution change needs the exact VRAM handed to it.
+- Free a vendored renderer's global Vulkan objects (context, shader cache) explicitly before `vkDestroyInstance`;
+  static destructors run later and crash on every quit.
 
 ## Input
 

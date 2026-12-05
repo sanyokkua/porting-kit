@@ -8,7 +8,7 @@ the game calls through the A0/B0/C0 tables and syscalls; games link the PsyQ SDK
 
 Status: one port so far, Need for Speed (PS1, SLUS-00204): [../games/nfs1-ps1.md](../games/nfs1-ps1.md) on the engine
 [../engines/ea-origami-nfs1.md](../engines/ea-origami-nfs1.md). Everything below was learned there; marked
-"unverified" where it was not proven. In progress, not released (2026-12-04). Related:
+"unverified" where it was not proven. Release 0.0.1 built 2026-12-05 (not published). Related:
 [../recompiler-and-runtime.md](../recompiler-and-runtime.md), [../testing-and-debugging.md](../testing-and-debugging.md),
 [../pitfalls.md](../pitfalls.md), [../settings-overlay.md](../settings-overlay.md),
 [../release-and-installer.md](../release-and-installer.md), [../licensing-and-credits.md](../licensing-and-credits.md).
@@ -24,6 +24,7 @@ Noncommercial (psxrecomp and a per-game kit built on it) or emit C# (RecompOne, 
 | CPU runtime | `psx_rec.h` (state, memory with mirrors and scratchpad, unaligned access), `psx_cpu.c` (COP0, interrupt entry at poll points, `psx_dispatch`, `psx_call`, exe loading), `psx_interp.c` (a pure interpreter: fallback and test oracle) | GPL-3.0-or-later |
 | HLE BIOS | the kernel emulated at high level, so no Sony BIOS image is needed; derived from PCSX-ReARMed's `psxbios.c` | GPL-2.0-or-later file inside a GPL-3.0-or-later runtime |
 | Hardware | Beetle PSX (Mednafen PSX module), vendored per file: GPU software renderer, SPU, CD-ROM controller, MDEC, timers, DMA, IRQ, SIO (pads, cards), GTE. Own glue replaces its frontend and CPU (`hw.c`, `beetle_env.c`, `cd_image.c`) | GPL-2.0-or-later files only; libretro-common headers MIT |
+| Hardware renderer | SwanStation's `GPU_HW_Vulkan` (libretro fork of DuckStation from before its licence change) as a shadow GPU: Beetle keeps timing and VRAM, SwanStation draws the shown picture at up to 8x with PGXP, texture filters and MSAA. Glue `runtime/render/swan/` (section 4b) | GPL-3.0; its Vulkan helpers (from Dolphin) GPL-2.0-or-later; one MIT header |
 | Host | SDL3 window, input and audio; a Vulkan presenter on MoltenVK with post passes; the Dear ImGui overlay | GPL-3.0-or-later (shaders are own code) |
 
 A second PS1 game reuses all of this; only `games/<id>/` differs (section 7).
@@ -107,7 +108,8 @@ thread. With it and `GPU_ThreadSelect(-1)` once per frame (band lanes on the per
 list with hashes is in the port's `docs/upstream-patches/beetle-psx.md`; keep that file for every vendored set.
 
 - **GPU:** the software renderer, with an internal resolution factor (1x, 2x, 4x; see section 8 for 8x), on its own
-  thread with band lanes (above).
+  thread with band lanes (above). It is the console's reference picture; the shown picture is normally SwanStation's
+  (4b).
 - **SPU, CD/XA, MDEC, timers, DMA, IRQ, SIO:** as Beetle. Movies are STR files (Form-1 MDEC video, Form-2 XA audio).
 - **GTE:** Beetle's, including its **widescreen hack** (RTPS/RTPT screen X = OFX + IR1 * (H/SZ) * 0.75, integer Q16).
   It reaches only what goes through RTPS/RTPT. Count the game's GTE command sites before relying on it: NFS1 has 4 and
@@ -123,13 +125,43 @@ list with hashes is in the port's `docs/upstream-patches/beetle-psx.md`; keep th
   header (their only statement is the repo's `COPYING`, GPL v2 text without an "only" clause). Unverified with the
   authors. Never take DuckStation (CC BY-NC-ND 4.0) code, and never psxrecomp (PolyForm Noncommercial): read them as
   black boxes only ([../licensing-and-credits.md](../licensing-and-credits.md)).
-- **Upstream Beetle's hardware renderer (not used yet, research 2026-12-04):** upstream master moved its GL/Vulkan
-  renderers into `rhi/`; `rhi_lib_vulkan.c` (parallel-psx folded in, about 25k lines, MIT per its SPDX header) speaks the
-  same `rhi_intf.h` hooks the port already has (byte-identical header). It would need a libretro-Vulkan shim over our
-  presenter (device features, queue lock, sync index, `set_image`) and libretro-common pieces; estimate 2-4 weeks. Risks:
-  the other `rhi/*` files have no licence header and the repo `COPYING` is GPL v2, so they **may be GPL-2-only, which cannot
-  join GPL-3.0-or-later code: confirm before importing**; MoltenVK lacks `shaderStorageImageMultisample` (no MSAA); an
-  open M1 crash report upstream (libretro/beetle-psx-libretro#878) has no cause.
+- **Upstream Beetle's hardware renderer (`rhi/`, researched 2026-12-04, not used):** the other `rhi/*` files have no
+  licence header under a GPL v2 `COPYING` (possibly GPL-2-only), and MoltenVK lacks `shaderStorageImageMultisample`.
+  SwanStation was taken instead (4b).
+
+## 4b. Hardware renderer: SwanStation as a shadow GPU (2026-12-05)
+
+Built for NFS1 and shared by every game of the repo (the rows live in the host, not in `games/<id>/`).
+
+- **Shape.** A hook in Beetle's `GPU_Write` and `GPU_WriteDMA` passes every GP0/GP1 word (with the RAM address for
+  DMA) to SwanStation's `GPU_HW_Vulkan`. Beetle keeps everything the game can observe: timing, interrupts, GPUSTAT,
+  VRAM reads at 1x. SwanStation only draws. Nothing in the game's behaviour depends on the renderer, so the
+  determinism gate and the software renderer stay valid references.
+- **One device, one queue.** SwanStation's `Vulkan::Context::CreateFromExistingInstance` makes the VkDevice on the
+  presenter's instance (without ownership); both sides submit to the same queue under one mutex (SwanStation's submit
+  and idle wait are patched to take it; the presenter's submit, present and overlay take it). The picture of each field
+  is copied into one of three hand-off images; the presenter samples the newest (`SHADER_READ_ONLY_OPTIMAL`).
+- **Settings at field end.** Changes are queued from any thread and applied after the field's commands, between
+  `ResetGraphicsAPIState` and `RestoreGraphicsAPIState`. Applied mid-frame, a texture-filter change crashed MoltenVK
+  (render pass open). SwanStation re-reads VRAM when its resolution changes: give it Beetle's exact 1x VRAM
+  (`ReadVRAM`), or textures vanish.
+- **Crop** `DisplayCropMode::Borders` gives the same picture as the software path (frame-for-frame match at 1x).
+- **Quit.** Free SwanStation's GPU, shader cache and context explicitly before the presenter destroys the instance
+  (after the game thread has stopped). Left to static destructors they ran after `vkDestroyInstance`: a crash on every
+  quit (`EXC_BAD_ACCESS` in `MVKQueue::waitIdle` from `~Context`), found by the smoke gate's exit-code check.
+- **Cost** (100 s race, user CPU, M1 Pro): software 4x 58 s; hardware 4x 18 s, 8x 21 s, 8x + 60 fps + 16:9 25 s at
+  61 fps; 0 audio underruns. KosmicKrisp (Mesa Vulkan on Metal, macOS 26+) gave the same picture and CPU with a slower
+  start; MoltenVK kept.
+- **PGXP keyed by the screen word.** A recompiled game has no emulated CPU to tag registers, and many PS1 engines
+  project on the CPU (NFS1: six functions, GTE only for cars). Record precise values in a table keyed by the 32-bit
+  word that goes into the primitive (`y << 16 | x`), from the GTE (Beetle's PGXP values via a hook) and from hooks on
+  the game's CPU projectors that redo the maths in floats. Entries live 3 fields; a newer field overwrites; two values
+  for one word in one field mark it ambiguous. NFS1: about 66k found, 10k not (2D HUD), 8k ambiguous per 60 fields;
+  affine texture warp on road and car gone.
+- **Rows** (host, Graphics page): Renderer (hardware default, next start), Internal Resolution 1/2/4/8 (software
+  clamped to 4x), Dithering, Precise Vertices, Texture Filtering (nearest/bilinear/JINC2/xBR), Anti-Aliasing (2/4).
+  The FPS counter is drawn by the presenter, not burnt into the game picture (the hardware picture never passes
+  through the CPU).
 
 ## 5. Timing and pacing
 
@@ -189,7 +221,7 @@ All measured 2026-12-04 on an M1 Pro unless noted.
 | Disc errors, `CdlGetlocL` finds the drive paused (error 80h), retries; boot fails | CD read speed above 2x: 5 errors at 3x, 7 at 4x, boot fails at 8x; 0 at 2x. GetlocL fails while the drive has no valid header (seeking after Setloc + ReadN); at 3x+ a sector of the old read arrives after the game started its next seek, and the game's per-sector callback calls GetlocL. A real drive is never faster than 2x, so hardware never shows it | speed up only inside the loader function (a hook) and only to 2x: race load 14 s -> 10 s |
 | Memory-card saves lost: the game says "saved", the card file never changes | the HLE BIOS writes the card image in place; Beetle's `FrontIO_SaveMemcardToPath(..., false)` writes only when the device's own dirty count rose, which BIOS writes never raise | mark BIOS writes and force the save; flush the card when the game quits. Prove with a round trip: save, a second boot, load ("RECORDS LOADED"), and a blank card ("NOT FOUND") |
 | Audio underruns at 4x; the FPS counter dips to 41-53 | Beetle's GPU thread compiled out (`HAVE_THREADS` unset) | build with threads and band lanes (section 4) |
-| About 390 audio underruns in a race, the game runs slow | internal resolution 8x with the software renderer (34 fps headless, needs 59.8) | remove 8x until a GPU renderer exists; a saved 8 falls back to 2x |
+| About 390 audio underruns in a race, the game runs slow | internal resolution 8x with the software renderer (34 fps headless, needs 59.8) | 8x only with the hardware renderer (4b); the software renderer clamps to 4x |
 | Audio queue overflows over time | pacing at 59.94 Hz; the console field is 59.826 Hz | pace by cycles (section 5) |
 | Audio garbage or drops in the first seconds | queue filled while the 1 s CD spin-up runs unpaced | ignore audio before the first frame |
 | Black and stray-pixel strips at the sides | whole scanout line shown, overscan included | crop to the GP1(06h) display range |
@@ -202,6 +234,9 @@ All measured 2026-12-04 on an M1 Pro unless noted.
 | A tear line in every moving race picture | the game flips mid-field (it does on hardware too) | re-read the field at its end from the buffer shown last; 810 -> 502 distinct images for 502 pictures |
 | 60 fps: near road and roadside jump every few fields | an index the render reads (track slice) was not in the interpolation snapshot | blend test: at alpha 0 and 1 every picture must equal an Original one; take indices from the nearer step |
 | 60 fps: the player's car blinks (missing in some pictures), most in the near chase view | the camera is placed from a value that wraps with the index (distance along the slice): the index came from the nearer step, the distance was not blended | snapshot and blend every value the camera reads, with the last step's advance across the wrap; count car-less pictures in a scripted race (13 of 100 -> 0 of 400) |
+| Crash on every quit with the hardware renderer (exit 139) | SwanStation's context and shader cache destroyed by static destructors after the presenter destroyed the VkInstance | free them explicitly, in order, before the instance (4b); check the exit code in the smoke gate |
+| A texture-filter change in a race crashes MoltenVK | renderer settings applied with a render pass open | apply at field end in the reset state (4b) |
+| A fatal message box makes a timed test hang until its timeout | the modal box waits for a click | only log fatal errors in timed runs (`NFSC_EXIT_AFTER`) |
 | Recompiled and interpreted CPU differ in a test | random pointers wrapping through the 2 MB RAM mirror onto code | a test artefact: keep pointers inside RAM, or ignore these cases |
 
 ## 9. Test hooks and methods
@@ -258,3 +293,8 @@ repo: the disc says which. DMG 5.2 MB; install 10.6 s on an M1 Pro. The no-game-
 EXE header; it fails on a DMG with recompiled code under another name and on one with the executable renamed. SDL3 from
 Homebrew targets the build Mac's macOS (minos 27.2 here): build it from source for macOS 15; MoltenVK 1.4.2 from
 Homebrew targets 12.0.
+
+Release 0.0.1 build (2026-12-05): the kit also carries `libswan_render.a`; DMG 6.0 MB; install 9 s. The app icon is made
+at install from the player's disc: NFS1's title picture is an EA PSH file (`SHPP`, 8-bit entries with a BGR555
+palette); `tools/disc_icon.py` decodes one entry, crops it square (per game in `disc.json` "icon"), `sips` and
+`iconutil` make the `.icns`. The no-game-code test fails on any `.icns` in the DMG.

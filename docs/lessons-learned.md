@@ -59,5 +59,11 @@ One line each; the detail lives in the page linked.
     picture; the rest names a missing render input: [platforms/ps1.md](platforms/ps1.md#9-test-hooks-and-methods).
 32. A "proven" row can still be wrong where the proof did not look: the first widescreen proof checked gameplay state
     and the cockpit view, not whether the road and the cars were narrowed alike. Prove the visual claim itself.
+33. A hardware renderer can run beside the software one as a "shadow GPU": the reference keeps timing and VRAM, the
+    shadow draws. Determinism and old tests stay valid, and the software picture is the A/B reference:
+    [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
+34. In a recompiled game, key precise-vertex (PGXP) data by the value written into the primitive, and feed it from the
+    game's own CPU projection functions as well as the GTE: [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
+35. Make the smoke gate check the exit code: a crash on every quit hid behind a clean "leaving: 0 underruns" log line.
 
 Symptom lookup: [top-issues.md](top-issues.md).
