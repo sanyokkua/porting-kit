@@ -91,7 +91,7 @@ thread, root-counter, Exec/Load and GPU DMA functions (add on demand). Changes t
 - **Memory cards are images** the hardware layer attaches; an empty slot gives timeout events. `buopen` with FCREAT looks
   for free directory frames and writes the full 32-bit size; `realloc` follows the kernel (copy, then free).
 - Pads: the vblank read takes buttons from the host.
-- - NFS II added A0 string/memory/stdio (`strlen`, `strcmp`, `memcpy`, `printf`, ...), `setjmp`, B0 `puts`, `GetC0Table`,
+- NFS II added A0 string/memory/stdio (`strlen`, `strcmp`, `memcpy`, `printf`, ...), `setjmp`, B0 `puts`, `GetC0Table`,
   `GetB0Table` and the card file calls `rename`/`delete`/`undelete`: a second game on the same SDK family needed 22 more.
 - Calls the game made that PCSX lacks: `exit`, `_ioabort` (ignored), `AddDrv`/`DelDrv` (no-ops, return values unverified).
   Unimplemented calls log `bios: unimplemented A0:xx` once and return 0.
