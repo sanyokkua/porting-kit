@@ -159,6 +159,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Speeding up an emulated drive breaks games that poll it** (reads at 3x or more made a status call find the drive
   paused). Speed it up only inside the loader and only as far as proven; see [platforms/ps1.md](platforms/ps1.md).
 
+- A framework the runtime starts to use must also go on the installer's own link line (it links the player's game
+  outside CMake): NFS II 0.0.4's first DMG passed every gate and the no-game-code test, and its clean install failed to
+  link (`CVDisplayLink*` undefined, `-framework CoreVideo` missing). Do the clean install for every DMG.
+
 ## Git and repo hygiene
 
 - Commit the pristine upstream import first, then your edits (`git archive` into a scratch dir, add, commit).
