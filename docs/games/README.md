@@ -11,7 +11,8 @@ All repos are under github.com/sanyokkua/.
 
 | Game | Platform | Engine | Public repo | Latest release | Main open items |
 |---|---|---|---|---|---|
-| [NFS 1 (Road & Track Presents)](nfs1-ps1.md) | PS1 | [EA ORIGAMI](../engines/ea-origami-nfs1.md) | nfs-classics-ps1-ports | 0.0.1 built 2026-12-05, not published | split screen and link cable unchecked; NFS II next in the same repo |
+| [NFS 1 (Road & Track Presents)](nfs1-ps1.md) | PS1 | [EA ORIGAMI](../engines/ea-origami-nfs1.md) | nfs-classics-ps1-ports | 0.0.1 built 2026-12-05, not published | split screen and link cable unchecked; NFS II added in 0.0.2 |
+| [NFS II](nfs2-ps1.md) | PS1 | [EA Seattle NFS II](../engines/ea-seattle-nfs2.md) | nfs-classics-ps1-ports | 0.0.2 (with NFS 1) built 2026-12-05, not published | 16:9 edge wedge; not played by hand |
 | [NFS Hot Pursuit 2](nfs-hot-pursuit-2-ps2.md) | PS2 | [Black Box](../engines/nfs-blackbox.md) | nfs-hp2-ps2-port | v0.2.0 (2026-11-19) | 0.3.0 in progress; lighting vs PCSX2 unchecked |
 | [NFS Underground](nfs-underground-xbox.md) | Xbox | Black Box | nfsu-xbox-port | v0.1.4 (2026-11-28) | 120 fps, HUD for 16:10, draw distance |
 | [NFS Underground 2](nfs-underground-2-xbox.md) | Xbox | Black Box | nfsu2-xbox-port | v0.1.5 (2026-11-28) | overlay core/backend split |

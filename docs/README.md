@@ -54,6 +54,7 @@ through these docs, phase by phase, with the output each phase must leave.
 
 - [nfs-blackbox.md](engines/nfs-blackbox.md): NFS by EA Black Box (Hot Pursuit 2 → Undercover)
 - [ea-origami-nfs1.md](engines/ea-origami-nfs1.md): Need for Speed 1 (EA ORIGAMI), PS1
+- [ea-seattle-nfs2.md](engines/ea-seattle-nfs2.md): Need for Speed II (EA Seattle), PS1
 - [warthog-hp1.md](engines/warthog-hp1.md): Harry Potter 1 (Warthog), PS2 and Xbox
 - [eurocom-hp2.md](engines/eurocom-hp2.md): Harry Potter 2 (Eurocom), Xbox
 - [ea-uk-tb-hp3.md](engines/ea-uk-tb-hp3.md): Harry Potter 3 (EA UK in-house engine; Tb = audio library), Xbox
