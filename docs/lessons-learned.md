@@ -364,4 +364,22 @@ One line each; the detail lives in the page linked.
     into the game branches that need it (it drops on rebase once merged); merge each branch after a rebuild and
     `ctest`; remove a worktree only when no agent still reads from it.
 
+124. A repo that ports several games lists each on recomp.fyi with its own manifest: `.recomp.json` for the first game,
+    `.recomp-2.json` … `.recomp-9.json` for the others (schema https://recomp.fyi/schema/v1.json; `game`, `system`,
+    `type` needed; notes under 600 characters, no word about ROMs or disc images). Validate every file against the schema
+    before publishing (2026-12-09, NFS Classics PC and PS1).
+125. Going public from a private development repo: copy the tracked files (`git archive HEAD`) into a new repo with one
+    commit, so no old commit carries notes or files that must not be public; keep the private repo as the archive. Docs
+    that cite commit hashes or "the git history" must then be reworded, and the same check applies to unpushed kit
+    commits (squash them before the push when one of them holds text that must not be published) (2026-12-09).
+126. Before a first public release, grep for template leftovers (`TODO(port)`, `@Game@`) and fill NOTICE (credits,
+    trademarks) by hand: the NFS Classics NOTICE files still held template placeholders after every functional check
+    passed. Test `publish_check.sh` with a planted game file and a planted generated file: it must fail on both.
+127. Build the release DMG from the exact commit that is published: a DMG built before the last amend names an older
+    commit in its SOURCE.txt and ships older docs. Rebuild after every amend, then rerun the no-game-code test with the
+    player folders of a throwaway HOME that installed every game (otherwise its disc-hash checks are skipped).
+128. Right after a repo is switched to public, GitHub can refuse pushes for a moment ("Repository … is disabled") and
+    `gh release create --verify-tag` can miss a tag that was just pushed. Check `gh api repos/<owner>/<repo>` and
+    `git ls-remote --tags`, then retry (2026-12-09).
+
 Symptom lookup: [top-issues.md](top-issues.md).
