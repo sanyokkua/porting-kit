@@ -212,6 +212,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **A save written by a build with a lifter bug can crash the fixed build** (NFS II SE PC: a config file from the buggy
   build led to "no lifted function at 0x10"). Start from a fresh save folder after every lifter change.
 
+- DirectSound emulation: a write cursor only 10 ms ahead of the play cursor with 23 ms host pulls makes a streaming
+  game (one looping buffer, writes just past the write cursor) play its old lap again. Keep the lead above one host
+  pull and ask for a short device period (SDL: `SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES`) (NFS5 PC, 2026-12-09).
+- Emulation buffers sized for the default video mode (a Glide LFB of 2048 x 1024 bytes) overflow at the game's larger
+  screen sizes; size them for the mode the game opens (NFS5 PC at 1600 x 1200, 2026-12-09).
+
 ## Git and repo hygiene
 
 - Commit the pristine upstream import first, then your edits (`git archive` into a scratch dir, add, commit).

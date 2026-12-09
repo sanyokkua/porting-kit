@@ -400,5 +400,18 @@ One line each; the detail lives in the page linked.
 134. Before patching draw or LOD distances, read the game's own detail rows and the defaults it picks per machine class:
     the top choice may already end the pop-in, and the default for a fast PC may not be the top choice (NFS III View
     Distance: Far, not Full, 2026-12-09).
+135. An emulated DirectSound write cursor must stay ahead of the play cursor by more than one host mixer pull. A game
+    that streams into one looping buffer and writes only just past the write cursor is overtaken by a large pull, and
+    the old lap of the ring is played again (heard as echo or a repeating piece). Log, per buffer, how far each Lock
+    reaches past the play cursor and how many stale frames were mixed; then size the device period and the lead from
+    those numbers (NFS5 PC: 23 ms pulls, 10 ms lead, writes 20 ms ahead; fixed with 5.8 ms pulls and period + 15 ms,
+    2026-12-09).
+136. Reproduce an owner's crash with the owner's own settings: copy their save folder into a throwaway HOME. A fixed
+    emulation buffer sized for the default mode (Glide LFB: 2048 x 1024 bytes) only overflows at the large screen size
+    the owner picked (NFS5 PC at 1600 x 1200, 2026-12-09).
+137. Measure input latency from the key to a game word that the key changes (camera mode), then to the picture that
+    carries it and to the screen; a picture-content heuristic (triangle counts) was not reliable. Measure smoothness
+    by logging the game's step counter with every picture shown: steps per second on screen, spacing, steps never
+    shown (NFS5 PC, 2026-12-09).
 
 Symptom lookup: [top-issues.md](top-issues.md).
