@@ -44,6 +44,8 @@ paying for something specific in the runtime or recompiler. Find it with measure
 | **Shader compile time** | 540 ms a fragment shader at the OS-default shader language versus 43 ms at an older language version | Compile with MSL 3.0; on-disk program and pipeline cache | First-run worst frame 5.5 s to 176 ms |
 | **Pipeline waits after a loading screen** | One 9.3 s frame: each new pipeline waited for in full, one at a time (cold MoltenVK, 100-600 ms each) | Bounded wait (50 ms a frame, 100 ms total, rest queued, draws skipped until ready); warm-up list replayed at boot | Worst wait 1521 ms to 51 ms; pop-in gone on a warm cache |
 | **Pipeline cache load on the command thread** | Black screen 12-22 s at boot when the OS shader cache had been evicted | Load the cache on its own thread | Boots without a frame 90 to 0 of 40 |
+| **Software rasterizer at high scale** (NFS II SE PC, Glide) | CPU raster at 3x 16:9: 27.8 fps; 4x: 15.9 | Replay the Glide display list as Vulkan draws on the host thread | 60 fps at 1x-3x, 57.6-59 at 4x 16:9 |
+| **Software 8-bit drawing at high scale** (NFS SE PC, no 3D API) | CPU drawing at 4x: 13-18 ms a picture; at 4x 16:9 the 60 fps mode gave 53 median / 33 low, 120 fps mode 65 / 33.5 | Record every writer of the 3D pass as pixel rows in drawing order; draw them on the GPU into an 8-bit index image, palette and 2D overlay in a compose pass (0.07 ms a frame to record) | 60 fps at 1x-4x (5% low 57.9-59); 120 fps mode 98-100 at 4x; same-frame shots pixel-identical |
 | **GPU-bound at high scale** | Idle 2x: 19-20 ms GPU; scene passes about 8.5 ms | Nothing to fix in the runtime; merging passes gained under 0.3 ms | Documented as the limit |
 
 Notes on that last row: guard stalls at 1.5x/2x can be back-pressure from a GPU that is the limit, not a bug. Rule out
@@ -56,4 +58,5 @@ a cause by trying it (merging passes) before rewriting it.
    ordering and kernel calls.
 3. Sync waits: per-wait wake-ups, lock hand-offs, guard stalls.
 4. Per-frame loads: uploads, scaled resolves, file reads, shader compiles.
-5. Re-measure with the tester's real settings (internal resolution, effects) before trusting the number.
+5. Menus without a frame limit: count swaps per second (NFS II SE PC swapped 300 a second); pace them to the display.
+6. Re-measure with the tester's real settings (internal resolution, effects) before trusting the number.

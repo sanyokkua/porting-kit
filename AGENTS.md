@@ -24,7 +24,9 @@ Other consoles (GameCube, N64, PS3, …) follow the same route: [docs/preparatio
    never committed. See [docs/project-structure.md](docs/project-structure.md).
 4. **Clean ports.** Original assets only; engine fixes and optional tweaks are fine.
 5. **Same UX in every port.** The settings overlay (Dear ImGui; Back+Start, F1, Cmd+,), the player folder
-   `~/Library/Application Support/<Game>/`, logs, the README structure. See
+   `~/Library/Application Support/<Game>/`, logs, the README structure. When the kit's repos port one game on several
+   platforms, `<Game>` (app name and player folder) ends in the platform, `<title> (PC)` / `<title> (PS1)`, and the
+   bundle ids differ. See
    [docs/settings-overlay.md](docs/settings-overlay.md). Exception: ports on the SpeedBreaker Xbox 360 runtime keep its
    own menu (same keys) and `settings.toml`; their folder is `SpeedBreaker <Game>/` for ProStreet and Undercover and
    `<full game title>/` for the Harry Potter Xbox 360 ports ([docs/platforms/xbox360.md](docs/platforms/xbox360.md)).

@@ -23,6 +23,13 @@ kept wrong "fixes" out of the tree. Process: [process.md](process.md).
 - The shared OS shader cache is one cache for all unbundled programs; many agents' runs can evict it, so a "second
   run" is not always warm.
 - Never copy build folders between repos (CMake caches point back at the source).
+- **One git worktree per session or agent**, with its own build folder. A shared change goes on its own branch and is
+  cherry-picked into the game branches that need it; once the shared branch is merged, the copy drops on rebase. Merge
+  each branch after a rebuild and the tests on it. Remove a worktree only when no agent still reads from it (a verify
+  agent ran scripts from other worktrees).
+- **Background subagents may be refused writing report files** (the harness wants findings returned as text). Ask for
+  the report as the final answer; the coordinator saves it. When new sessions cannot be started from an
+  event-triggered turn, run the work as background agents of the coordinator (2026-12-09).
 
 ## Verification
 

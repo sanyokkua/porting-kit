@@ -1,7 +1,7 @@
 # Pitfalls
 
 Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md](top-issues.md). Methods:
-[testing-and-debugging.md](testing-and-debugging.md). Platform-specific traps: [platforms/ps2.md](platforms/ps2.md), [xbox.md](platforms/xbox.md), [xbox360.md](platforms/xbox360.md).
+[testing-and-debugging.md](testing-and-debugging.md). Platform-specific traps: [platforms/ps1.md](platforms/ps1.md), [platforms/ps2.md](platforms/ps2.md), [xbox.md](platforms/xbox.md), [xbox360.md](platforms/xbox360.md).
 
 ## Code coverage (recompilers miss code)
 
@@ -28,6 +28,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   SDK library sections).
 - Functions that read kernel objects directly (thread structures) break with host-object handles: hook the game's
   wrapper.
+- **Capstone (5.0) x86 traps.** It drops an `F2` prefix before `movsd` (Watcom emits `F2 A5` for `rep movsd`: 169
+  copies in NFS II SE PC moved 4 bytes and a track load ended in a divide error), and it gives wrong operands for
+  `fxch st(i)` and the D8/DC/DE register forms of x87 arithmetic (an intro movie decoded to noise). Take repeat prefixes
+  and x87 register operands from the bytes; diff every x87 form against Unicorn.
 
 ## Concurrency and timing
 
@@ -57,9 +61,35 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Settings applied live must also be undone (save the original values).
 - A hold or hack that starves a thread (a file-cache hold starving menu music) must be limited to the thread it targets
   and released at its next call.
+- **A guest lock handed over at every loop back-edge** let two busy threads (a game thread and a sound thread mixing in
+  a loop) swap it at every back-edge; NFS II SE PC raced at a fraction of its speed. Hand it over only when an
+  interrupt-time callback waits or after a time slice (1 ms), and let threads that wait on several objects poll without it.
+- **A game loop that drops simulation steps when its frames are slow** makes upscaling change the race (NFS II SE PC at
+  3x/4x). Draw the frame on a worker thread so the game's swap returns at once; drop a frame that starts with a full clear
+  while the worker is busy. Test it with a car log at every 100th step and race-timed input, at every resolution.
+- **`PulseEvent` as set, sleep, reset** loses the pulse: the woken waiter checks the event after the reset and waits
+  again (NFS III PC's movie thread hung). Hand the pulse to the threads waiting at that moment (all of them for a
+  manual-reset event, one for auto-reset), then leave the event reset.
+- **A world tick on the game's own timer thread** keeps a PC game host-timed even with every random source fixed: the
+  step/tick pairing follows host frame timing (NFS5 PC: step one off at the same tick). A bit-exact gate needs the ticks
+  in lockstep with the frames ([testing-and-debugging.md](testing-and-debugging.md#determinism-gate-for-a-host-timed-game)).
+- **A gate hash over nothing** prints the same value in every run: FNV-1a over an empty range is `811c9dc5`. Check that
+  the hash changes during a race before trusting "equal".
 
 ## Renderer
 
+- PS1 widescreen by the GTE hack (screen X times 3/4) leaves both sides empty when the game culls in camera space
+  against its 4:3 view (NFS II): scale the camera matrix's X row instead. Even then, check the edges next to the car:
+  a game can drop near track pieces it never had to show at 4:3.
+- A game's own widescreen option may letterbox and skip parts of the scene (NFS III PC skips the sky). With the port's
+  16:9 on top the picture gets bars on all four sides: let one switch drive both.
+- A game's letterbox "wide screen" under the port's wide framebuffer may draw a second set of gauges at the sides (NFS5
+  PC): hold its flag off while the port's aspect is wide.
+- **60/120 extra pictures and the game's allocator:** writing back every page an extra picture changed undoes heap pages
+  the game's pool allocator took during the picture (NFS5 PC: divide by zero, 3 of 4 runs). Restore identified records.
+- **A FIFO present that takes the newest picture** loses pictures when two finish in one refresh (PC Glide host at 120:
+  about 120 made, 82-88 shown). Give each picture its own refresh (lesson 43 in
+  [lessons-learned.md](lessons-learned.md)).
 - Log rare GPU features once per run ([top-issues.md](top-issues.md) has the symptoms).
 - Fixed-function lighting, texgen with texture matrices, reflection/normal/sphere maps; projective lookups with q at
   or below 0 must be culled (mirrored shadow wedges).
@@ -94,6 +124,19 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - GLSL push constants: a `vec2` is 8-byte aligned; use two floats if the C++ struct packs them.
 - Post effects keyed on a "3D scene" draw count need per-game thresholds.
 - Picture defaults: copy the reference emulator's presentation, not a software renderer's (no field bob, anti-blur).
+- Two renderers on one VkDevice and queue: every submit, present and idle wait goes under one lock, including the
+  vendored renderer's own (patch it).
+- Apply renderer settings at a frame boundary with no render pass open; a live filter change mid-frame crashed
+  MoltenVK. A renderer that re-reads VRAM on a resolution change needs the exact VRAM handed to it.
+- Free a vendored renderer's global Vulkan objects (context, shader cache) explicitly before `vkDestroyInstance`;
+  static destructors run later and crash on every quit.
+- **Glide 2.x on the CPU, widescreen:** shift only perspective vertices (1/w != 1) and leave 2D (1/w = 1) in the 4:3
+  middle; look for screen-fixed models drawn with perspective vertices (NFS II SE's start lights). Vertex x/y carry the
+  game's snap bias (786432.0); snap to 12.4 fixed point after removing it.
+- **Screen-space drawing inside the 3D pass:** NFS III PC draws its HUD shapes, map route and sky backdrop with
+  perspective vertices while the main view's projection is set, so a projection-centre shift moves them too. Group the
+  pass's triangles by the game's return addresses on the guest stack (a Glide "callers" trace), then draw those callers
+  unshifted (or give the sky a wider rectangle) and end the shift with the view's 3D part.
 
 ## Input
 
@@ -107,9 +150,18 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - SDL device lists from two threads abort (see Concurrency).
 - Scripted input drifts by about 10 s between runs once movies play: let scenes end instead of skipping.
 - A keyboard-script release that lands in a different menu: pin the headless build and settings.
+- Menus that read held keys when a screen opens: a normal press goes through the next screen when screens load
+  instantly. Send Enter/Esc as short taps (NFS SE PC).
+- zsh does not split an unquoted variable into words: `env $ARGS game` passes one argument. List env arguments
+  explicitly (or use an array) in test scripts.
+- **DirectInput 5 games may read joysticks only through buffered data** (`GetDeviceData`) and probe axes and buttons
+  with `GetObjectInfo`: an implementation of `GetDeviceState` alone shows no pad (NFS II SE PC).
 
 ## Host and build
 
+- A windowed run and a headless run of the same pad script drift apart when only one has a memory card: the
+  card check at boot cost NFS II about 400 frames. Give both the same card setup, or the gate shoots a menu.
+- The host changes directory to the player folder: pass absolute disc and exe paths in tests.
 - SDL3 owns the main thread (AppKit); the game runs on a pthread with a 64 MB stack.
 - Use Command Line Tools tools for anything the player's Mac runs: system Python, clang with
   `-isysroot $(xcrun --show-sdk-path)`. See [macos.md](macos.md).
@@ -134,6 +186,24 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - A frame counter must count game frames (vsync wait), not window refreshes.
 - Headless runs must not open a window (a sleeping display crashes some window libraries).
 - Quit must save (an upstream `_exit` skipped the save that a window close performed).
+- **A setting applied only when changed in the menu is ignored at the next start.** The saved value is loaded but the
+  game or renderer was already started with its default (Dithering Off was ignored this way). For every row: apply the
+  saved value at start and check it in a run that starts from the saved ini.
+- **Read what a row sets only after the settings file is loaded.** NFS1 PS1 read `NFSC_UPSCALE` while parsing arguments,
+  before the overlay loaded `settings.ini` and set it: every start ran at 1x with 4x saved, and changing the row in the
+  menu "fixed" it (2026-12-04). Log the value actually used at start ("internal resolution 4x").
+- **A save the game reports done may not be on disk.** Check the save file after the game says "saved", then load it in a
+  second boot, and flush pending saves when the game quits (NFS1 PS1: BIOS card writes were never written).
+- **Pacing by the display's refresh rate drifts from the emulated clock** (59.94 Hz against a 59.826 Hz console field:
+  0.19 % fast, the audio queue overflowed). Pace by the emulated cycles.
+- **Speeding up an emulated drive breaks games that poll it** (reads at 3x or more made a status call find the drive
+  paused). Speed it up only inside the loader and only as far as proven; see [platforms/ps1.md](platforms/ps1.md).
+
+- A framework the runtime starts to use must also go on the installer's own link line (it links the player's game
+  outside CMake): NFS II 0.0.4's first DMG passed every gate and the no-game-code test, and its clean install failed to
+  link (`CVDisplayLink*` undefined, `-framework CoreVideo` missing). Do the clean install for every DMG.
+- **A save written by a build with a lifter bug can crash the fixed build** (NFS II SE PC: a config file from the buggy
+  build led to "no lifted function at 0x10"). Start from a fresh save folder after every lifter change.
 
 ## Git and repo hygiene
 
@@ -165,3 +235,24 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - A debug "capture" key grabs the frame after the key press: useless for one-frame glitches; use logs.
 - For flicker, ask the tester for a screen recording and count 1-2-frame brightness spikes; a dump run is slower and can
   hide timing.
+
+- A tester's screen recording may cover only part of the window: edges that look cut off can be the capture region.
+  Compare with a frame dump before calling it a bug.
+- In windowed scripted runs the real mouse pointer over the window can move a game's menu cursor (hover) and break a
+  key script; run menu scripts headless.
+- ScreenCaptureKit delivers at most about 111 frames a second and drops frames (gaps of 1-4 s) when the machine is busy:
+  it undercounts 120 fps pacing. Use the runtime's present trace as the reference
+  ([testing-and-debugging.md](testing-and-debugging.md#windowed-pacing)).
+
+## Game data written back
+
+- A game run from a writable folder may behave differently from the CD: copy-protection traps write into a data folder
+  and punish success (NFS SE PC cripples the player's car). When a runtime redirects writes of game files into a save
+  folder, keep the folders that are on the disc read-only, and check the race (not only the menus) after any change to
+  file handling.
+- A disc image's folder name says nothing about which game or platform is inside: a folder named for NFS III PC held the
+  PlayStation disc (`SLUS_006.20`). Check the image's top-level files or volume label before a test or an install.
+- An installed PC game may read movies and music from its CD; a copied install folder lacks them and the game silently
+  plays without (NFS5 PC). List the CD-only files per game and have the installer take them from a disc image.
+- Two ports of one game (PC and PS1) with the same app name and player folder replace each other on install. Test
+  installing both side by side ([project-structure.md](project-structure.md)).

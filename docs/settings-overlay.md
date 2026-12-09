@@ -10,6 +10,10 @@ player folder: ProStreet and Undercover keep `~/Library/Application Support/Spee
 360 ports use `~/Library/Application Support/<full game title>/` (`game/`, `save/`, `settings.toml`, `logs/`, `build/`).
 See [platforms/xbox360.md](platforms/xbox360.md). Everything below applies to the other ports.
 
+The overlay's title, the window title, the app and the player folder use one name. When the kit's repos port one game
+on several platforms, that name ends in the platform, `<title> (PC)` / `<title> (PS1)`
+([project-structure.md](project-structure.md), section 4).
+
 Related: [project-structure.md](project-structure.md) (where the files go), [testing-and-debugging.md](testing-and-debugging.md),
 [release-and-installer.md](release-and-installer.md) (screenshots for the README come from the overlay's shot script).
 

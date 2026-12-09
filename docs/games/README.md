@@ -1,16 +1,26 @@
 # Games: status and how to add a page
 
 One page per port, plus [engine pages](../engines/) for what is shared by games on the same engine. Platform notes:
-[PS2](../platforms/ps2.md), [Xbox](../platforms/xbox.md), [Xbox 360](../platforms/xbox360.md). Common problems:
+[PS1](../platforms/ps1.md), [PS2](../platforms/ps2.md), [Xbox](../platforms/xbox.md), [Xbox 360](../platforms/xbox360.md). Common problems:
 [top issues](../top-issues.md). Overlay: [settings overlay](../settings-overlay.md). Packaging:
 [release and installer](../release-and-installer.md).
 
-## Status (2026-11-28)
+## Status (2026-11-28; PS1 rows 2026-12-06)
 
 All repos are under github.com/sanyokkua/.
 
 | Game | Platform | Engine | Public repo | Latest release | Main open items |
 |---|---|---|---|---|---|
+| [NFS 1 (Road & Track Presents)](nfs1-ps1.md) | PS1 | [EA ORIGAMI](../engines/ea-origami-nfs1.md) | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) | 0.0.1 built 2026-12-05, not published | split screen and link cable unchecked; NFS II added in 0.0.2 |
+| [NFS II](nfs2-ps1.md) | PS1 | [EA Seattle NFS II](../engines/ea-seattle-nfs2.md) | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) | 0.0.2 (with NFS 1) built 2026-12-05, not published | 16:9 edge wedge; not played by hand |
+| [NFS III: Hot Pursuit](nfs3-ps1.md) | PS1 | [EA Seattle NFS II](../engines/ea-seattle-nfs2.md) | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) | 0.0.7 (all five PS1 games) built 2026-12-06, not published | not played by hand; split screen unchecked |
+| [NFS High Stakes](nfs4-ps1.md) | PS1 | [EA Seattle NFS II](../engines/ea-seattle-nfs2.md) | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) | 0.0.7 (all five PS1 games) built 2026-12-06, not published | not played by hand; tournament, pursuit, split screen unchecked |
+| [NFS Porsche Unleashed](nfs5-ps1.md) | PS1 | Eden Studios own engine | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) | 0.0.7 (all five PS1 games) built 2026-12-06, not published | 60/120 no longer experimental (race equal to Original headless, 2026-12-09); not played by hand; only Quick Race run |
+| [The Need for Speed SE](nfs1-pc.md) | PC (Win32, DirectDraw 8-bit, software 3D) | NFS1 PC code base (engine not surveyed against the PS1 build) | [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) | none (branch spike/x86-lifter, not published) | not played by hand at 60/120 fps; split screen and all tracks unchecked |
+| [NFS II SE](nfs2-se-pc.md) | PC (Win32, 3Dfx Glide) | [EA Seattle NFS II](../engines/ea-seattle-nfs2.md) | [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) | none (branch feat/nfs2, not merged; GPU drawing on feature/nfs2-video-fixes) | DMG install untested; 120 fps above 2x reaches 90-110 |
+| [NFS III: Hot Pursuit](nfs3-pc.md) | PC (Win32, 3Dfx Glide via THRASH `VOODOO2A.DLL`) | [EA Seattle NFS II](../engines/ea-seattle-nfs2.md) | [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) | none (branch feat/nfs3, not merged) | not played by hand; Hot Pursuit mode, split screen, other tracks unchecked |
+| [NFS High Stakes](nfs4-pc.md) | PC (Win32; supported: VEG's Modern Patch `nfs4.exe`, no copy protection; 3Dfx Glide 3 via THRASH `VOODOO2A.DLL`, drawn on the GPU) | [EA Seattle NFS II](../engines/ea-seattle-nfs2.md) | [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) | none (branch feat/nfs4, not merged) | the CD's copy-protected executable refused; not played by hand; Hot Pursuit modes, split screen, other tracks unchecked |
+| [NFS Porsche Unleashed](nfs5-pc.md) | PC (Win32; supported: EA's 3.5 `Porsche.exe`, no copy protection, the CD's protected executable refused; 3Dfx Glide 3 via THRASH `voodoo2z.dll`) | own Win32 lifter/runtime of the NFS PC ports | [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) | dev DMG built 2026-12-09, not published | 60/120 fps built (test feature, headless proof only); determinism gate bit-exact (2026-12-09); not played by hand |
 | [NFS Hot Pursuit 2](nfs-hot-pursuit-2-ps2.md) | PS2 | [Black Box](../engines/nfs-blackbox.md) | nfs-hp2-ps2-port | v0.2.0 (2026-11-19) | 0.3.0 in progress; lighting vs PCSX2 unchecked |
 | [NFS Underground](nfs-underground-xbox.md) | Xbox | Black Box | nfsu-xbox-port | v0.1.4 (2026-11-28) | 120 fps, HUD for 16:10, draw distance |
 | [NFS Underground 2](nfs-underground-2-xbox.md) | Xbox | Black Box | nfsu2-xbox-port | v0.1.5 (2026-11-28) | overlay core/backend split |

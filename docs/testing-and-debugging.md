@@ -72,6 +72,59 @@ For flicker and cuts, two separate runs never line up camera positions. Build a 
 a log condition holds (for example a triangle with a vertex in the near slab is on screen). It shows the defect and the
 fix in one image. Keep the patch as evidence, do not commit it.
 
+## Same-frame A/B of a setting or effect
+
+For a picture row (filter, bloom, widescreen, resolution): shoot the same game frame (a frame number, a scripted pad, a
+fixed window size, a throwaway HOME) with the row on and off. **First run twice with equal settings: the two shots must
+be byte-identical**; if not, the run is not deterministic and no difference means anything. Then the difference is the
+row alone; record the mean absolute difference per channel (0-255) at a menu frame, a loading screen and a race frame,
+and look at the picture. A row whose effect cannot be seen or measured does not ship.
+
+## RAM diff to prove a hack leaves gameplay alone
+
+A projection or GTE hack (widescreen) must not change game state. Gate it to the gameplay function with a recompiler
+hook so menus keep their layout, then dump RAM at fixed frames of the same scripted drive with the hack on and off.
+Only the render buffers (GPU packet lists: vertex positions, packet links) may differ; car, AI and timer state must be
+equal. Report the number of differing words and their address ranges.
+
+## Determinism gate for a host-timed game
+
+A PC game whose world tick runs on its own timer thread decides on the host how many ticks fall between frames. The
+NFS5 PC gate (2026-12-09) became bit-exact with test-only aids, the game unchanged without them:
+
+- **Lockstep:** the timer thread runs n ticks per race frame at the frame's top, and the frame waits until they have
+  run to their end.
+- **Clock phase:** runs reach the race at any phase of the game's clocks; run them on to the same phase (the tick before
+  a control sample) before the first frame. Aligning at the first step was one step too late.
+- **Randomness:** `srand(time)` from a fixed clock, `GetTickCount` fixed for its known callers, and the C library's
+  `rand` from a test seed during the race set-up (its state depends on menu particles drawn before).
+- **Hash identified state** (each car's position and orientation through the game's car table), never an unchecked
+  range; log it per tick, freeze at a tick and compare every pixel too.
+- Run each pair alone and record the load: runs at load 100-116 lost scripted menu clicks and never reached the race.
+
+Result: 5 of 5 pairs equal in every logged hash and every pixel; one pair each on two other builds of the game equal,
+with the same hash at the same tick.
+
+## Proving a frame-rate mode equal to Original
+
+How NFS5 PS1's 60/120 lost its "experimental" mark (2026-12-09):
+
+1. Dump RAM at equal race steps (not frames) at Original, 60 and 120 over a whole race (here 34,000 race-clock units:
+   the opponents' 3 laps and a 4th).
+2. Leave out the words a picture writes, then classify every remaining differing word.
+3. A control run with only the emulation speed-up and no extra pictures: words it changes with the same values are
+   timing (sound voice allocation, CD/GPU queue positions), not leaks.
+4. For the rest, a read-trace build lists the words the race step reads before writing that differ from Original
+   (the step's inputs), and the words an extra picture writes that the true picture then reads. A temporary write
+   watch names the writer.
+5. Fix each leak, repeat until no word is unclassified; check the cars' matrices at every dump and the lap records'
+   change steps and values.
+
+The leaks found: a field number the pacing noted only at 60/120 (after a switch every step ran one field early), and the
+chase camera running inside each picture (extra pictures moved its follow state and halved its motion, which the step
+reads for the cars' sounds). Restoring only the camera's motion words mid-step was not enough; the whole controller and
+camera struct had to be saved and restored.
+
 ## A/B with one binary each
 
 Let the test script take the binary from an env variable (for example `GAME_BIN=<path>`), same script, same HOME, old
@@ -132,6 +185,21 @@ frames of the same scene.
 - **Movies:** compare screenshots every 0.2 s (md5) against the source decoded by ffmpeg, not by eye.
 - **Audio:** dump exact output PCM and classify 10 ms windows by high-frequency/RMS ratio (music about 0.1-0.3, noise
   about 0.9) to find screeching or a wrong source address.
+
+## Windowed pacing
+
+Method used on 2026-12-09 for ten games (five PC, five PS1) at Original, 60 and 120 in a real window on a 120 Hz screen:
+
+- Script the installed app to a race; record 15 s of its window with ScreenCaptureKit by process id. A shown picture is
+  a complete frame whose hash differs from the one before; late = interval over the target interval plus 8.4 ms (one 120 Hz refresh);
+  hitch = 50 ms or more.
+- ScreenCaptureKit delivers at most about 111 frames a second and drops frames (gaps of 1-4 s) under load, so above
+  about 110 it gives a floor. The runtime's own present trace (each shown picture with its present time) is the
+  reference; the PS1 runtime has one, the PC host only in one game.
+- Log the game's FPS counter beside it: a counter far above the capture (133 vs about 95) means pictures are made and
+  not shown.
+- Record the 1-minute load average with every row. Parallel sessions kept it at 5-115; rows at high load were re-run.
+- Install all the DMGs into one throwaway HOME: that is how the PC/PS1 name clash of one game was found.
 
 ## Keep a "ruled out" list
 

@@ -42,4 +42,326 @@ One line each; the detail lives in the page linked.
 23. Use the runtime's own frame dumps, not desktop capture: [macos.md](macos.md#diagnostics).
 24. Write the lesson down in the same session: [process.md](process.md#after-each-session).
 
+**From the first PS1 port**
+25. Measure a game's loop before designing a frame-rate option; "uncapped" in a review was a fixed-step timer:
+    [platforms/ps1.md](platforms/ps1.md#5-timing-and-pacing).
+26. Prove a picture effect on the same game frame; two equal runs must be byte-identical first:
+    [testing-and-debugging.md](testing-and-debugging.md#same-frame-ab-of-a-setting-or-effect).
+27. Gate a GTE or projection hack to the gameplay function with a recompiler hook, and prove it changes no game state
+    with RAM dumps: [testing-and-debugging.md](testing-and-debugging.md#ram-diff-to-prove-a-hack-leaves-gameplay-alone).
+28. A setting applied only when changed in the menu is lost at the next start: [pitfalls.md](pitfalls.md#host-and-build).
+29. Pace the host by the emulated clock's cycles, not the display's refresh rate:
+    [platforms/ps1.md](platforms/ps1.md#5-timing-and-pacing).
+30. A GTE widescreen hack reaches only RTPS/RTPT; count the game's GTE sites and diff the GPU packets with the hack on
+    and off before calling widescreen done (NFS1 projects its track on the CPU):
+    [platforms/ps1.md](platforms/ps1.md#4-hardware-beetle-psx).
+31. Prove frame interpolation with a forced blend factor: at 1 (and 0) every picture must equal an original-rate
+    picture; the rest names a missing render input: [platforms/ps1.md](platforms/ps1.md#9-test-hooks-and-methods).
+32. A "proven" row can still be wrong where the proof did not look: the first widescreen proof checked gameplay state
+    and the cockpit view, not whether the road and the cars were narrowed alike. Prove the visual claim itself.
+33. A hardware renderer can run beside the software one as a "shadow GPU": the reference keeps timing and VRAM, the
+    shadow draws. Determinism and old tests stay valid, and the software picture is the A/B reference:
+    [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
+34. In a recompiled game, key precise-vertex (PGXP) data by the value written into the primitive, and feed it from the
+    game's own CPU projection functions as well as the GTE: [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
+35. Make the smoke gate check the exit code: a crash on every quit hid behind a clean "leaving: 0 underruns" log line.
+36. Before planning 60 fps, find what drives the simulation. A game whose steps run on a timer tick (NFS II) gets more
+    pictures from a faster emulated CPU and GPU inside the race loop alone; a game whose steps follow the pictures (NFS1)
+    needs interpolation. Prove either with RAM compares at equal simulation steps. Unless the step rate equals the
+    display rate, a picture per step still judders (NFS II: 63.8 steps on 59.94 fields, two steps in one field four times
+    a second, owner: "less smooth than NFS1"): draw one picture per field with blended state in both cases.
+37. Widescreen by scaling the camera's X row (rotation row 0 and TRX by 3/4) where the game hands matrices to the GTE
+    widens the game's own culling too; a post-projection X scale leaves the sides empty in games that cull in camera
+    space against 4:3. Better still, scale the game's own camera matrix (lesson 41).
+38. A disc survey's prediction for a sibling game is a guess: NFS II was said to need CD-DA and has none, and needed an
+    overlay instead. Survey each disc before planning its runtime work.
+39. Find interpolation state with a read-trace (the RAM a picture reads that a step changed), not by guessing; then
+    check each candidate over several steps: words that move in jumps must not be blended.
+40. When the host GPU cannot keep up with a setting, let the game leave out pictures rather than let the emulation wait
+    for the GPU: lost pictures are visible, lost time is heard (audio underruns) and felt (slow motion). Decide "behind"
+    from what the emulation actually lost (late fields, long waits), not from a fence query.
+41. Widen the view where the game builds its camera, not where it hands matrices to the GTE: games pick track sections
+    and objects with the camera matrix before any GTE work. NFS II: GTE-matrix and CPU-projector hooks still lost side
+    buildings and a patch of the middle distance; scaling the camera matrix's X row for the picture (and restoring it)
+    fixed every path at once. Check a 16:9 frame against the same 4:3 frame: everything in the 4:3 one must be there.
+42. Settings applied from the presenter while it holds the queue lock, and a game thread that holds the config lock while
+    taking the queue lock, deadlock (NFS II, hardware renderer, quick changes to 8x/xBR/MSAA in a race). Copy the config
+    under its lock, release it, then apply. Reproduce with a scripted change list and an artificially slow apply.
+43. "Even" is measured on the screen, not in the game: count refreshes between actually shown new pictures
+    (`VK_GOOGLE_display_timing` past presentation times on MoltenVK). A 59.83 Hz clock paced against a 120 Hz screen
+    left 15 % of pictures on screen for one or three refreshes; starting each field on a display refresh and giving each
+    picture its refresh as `desiredPresentTime` made it 100 % at moderate settings. Let the sound speed follow its queue
+    (0.29 % faster at 60.00 Hz).
+44. Number display refreshes by the display link's host time divided by the period, not by `videoTime /
+    videoRefreshPeriod`: on a ProMotion display the latter ran up to 4.5 % faster than real time (123.5 a second), the
+    locked game with it, and the sound queue overflowed.
+45. A picture of a 60 fps mode belongs to the field it finishes in: one started late in a field and finished in the next
+    leaves that next field without a picture (a four-refresh hold at 120 Hz). Place pictures by start + measured cost.
+46. Lesson 45 was half right (NFS II round 3): placing a picture by a *predicted* finish field let a cheap picture finish
+    a field early (two pictures in one field, none in the next), and advancing the sim position by fields counted from
+    where pictures really finished made it run ahead and stick to the newest step: 856 of 1,256 pictures unblended, a
+    two-step jump four times a second, "moves back, then sharply forward". Make placement exact instead: if a picture
+    will not finish in this field, wait in emulated time for the next one (as NFS1's render does), and advance the
+    position by placed fields. Log per shown field: the sim position step (even, never backwards), alpha (0-1), how many
+    pictures were held at the newest step; one flip per field.
+47. Screen-recording frame-difference metrics ("closer to N-2 than N-1") depend on scene content and capture rate: a
+    scripted car scraping a wall scores like a juddering one, and a doubled step barely registers. Use them to compare
+    the same scene only; prove smoothness from the game's own per-field output (dump every field) and state logs.
+48. Blend the whole picture state, not a list of words. NFS II drew each 60 fps picture from the newest step with the
+    camera and cars blended; every other word the steps write stayed one step ahead, and with 64 steps on 60 fields the
+    two disagreed about four times a second ("back and forth", round 4). Learn which RAM words only steps write, set
+    them all to the older step before the picture, blend the listed ones, and give back every word the picture did not
+    write. Place the picture by emulated time (when it is shown minus the step clock), not by a pull toward a target
+    lag: a rate term carries the beat of the two clocks.
+49. Measure the camera the picture really used (log it from the picture hook), not the screen: a frame-difference
+    metric on a recording mixes camera, scene and contact jitter. NFS II's camera turns in 1° steps when the track
+    section changes, in the original game too; at 60 fps that reads as a twitch. Smoothing it for the picture only is an
+    engine tweak the simulation never sees.
+50. "A 30-year-old game can't be slow on this Mac": when pictures are lost, profile the host per field before blaming
+    the game. NFS II used 7 of 16.7 ms; the stalls were the renderer refreshing its VRAM read copy about 20 times a
+    field: [platforms/ps1.md](platforms/ps1.md#4b-hardware-renderer-swanstation-as-a-shadow-gpu-2026-12-05).
+
+51. Find out how the game reads its pad before adding analog input: the three NFS games poll the port, so the BIOS
+    pad path was dead code and the analog record had to go into the emulated controller device. Test each pedal per
+    game with one trigger held: the NeGcon accelerator was II in NFS1 but I in NFS II and NFS III.
+52. Prove a post effect on one deterministic frame, not by eye: render the same race frame with the row off and on and
+    compare (mean absolute difference), plus a repeat run that must give 0. It caught nothing broken this time, but it
+    turns "looks warmer" into a number for the settings audit.
+53. "Every field has a new picture" is not "smooth": measure when pictures reach the screen (VK_GOOGLE_display_timing's
+    actual present times), not when they are made or presented. NFS II's 60 fps jerk at 120 Hz (2026-12-06) had a
+    picture in every field and the present call 22 ms early; the GPU finished a third of them a refresh late. Then
+    bisect the settings (here xBR) before blaming the game.
+
+54. Blending found words: keep a byte that is the same at both steps. Old games pack fields one byte off their words;
+    a word's unchanged low byte is often the top byte of the field before it, and blending the word gives that field
+    huge values in pictures between steps (NFS SE PC: the player's car dropped by the drawing near wall scrapes,
+    2026-12-07). Bisect such glitches with a "found but not written" address range and a fixed alpha, by pictures
+    of one window that repeat exactly.
+55. Between two blended pictures other guest threads run (timer and sound callbacks at the free lock). Writing the
+    step's saved values in the next picture loses their changes: NFS SE PC crashed in 1 of 6 runs on a scheduler table
+    the timer thread had changed. Blend or restore a word only if it still holds the step's value, and never blend any
+    thread's stack (a thread's locals look smooth). Count the skipped words: about 3 per step there.
+56. A one-shot timer re-armed inside its own callback must count from that callback's due time, not from when the
+    late callback ran: NFS SE PC raced 11 % slow (29.7 instead of 33.3 steps/s) until winmm did that.
+57. Make scripted test input follow the game's own clock (a step counter), not the wall clock: then a race repeats
+    exactly, and the car's state every 100 steps proves a frame-rate or resolution mode leaves the simulation alone.
+
+58. An auto-reset event that a thread waits on must hand a SetEvent to that thread at once and stay unsignaled, as on
+    Windows. A runtime that keeps it signaled until the woken thread runs merges two quick signals into one: NFS II SE
+    PC's timer thread lost race-clock ticks whenever timer callbacks came back to back (held during a 60 fps picture),
+    and races ran 6-7 % slow. Count SetEvent calls on an already-set event to find it.
+59. Before calling a car-log difference a divergence, check two things: that the logged word changes at all (NFS SE
+    PC's 60 fps car log read the same constant at every step, so "identical" proved nothing; found 2026-12-07,
+    unfixed), and whether each differing reading equals the reference's previous step. Under heavy load (NFS II SE PC at
+    4x, also in Original) the log point sometimes read the car before its step updated it, and the next steps agreed
+    again: the log's moment differed, not the simulation.
+60. A pause screen is not a still picture (NFS II SE PC's pause camera keeps moving: two shots differ by 14 of 255). For
+    a settings audit, stop the game thread at a fixed race step (a test switch) and compare two shots inside one run,
+    the row changed between them; two shots without a change must differ by 0.00.
+61. When two runs at the same setting give different car hashes, dump memory at the first differing step in both runs and
+    diff the car before suspecting the port. NFS III PC's differences were a random shake (the shared C `rand()`) and
+    the two words computed from it; with those left out, the hash matched at every step in every setting and in the
+    installed app. Prove that the positions match first, then narrow the hash, and name the words in the test's comment.
+62. A frozen-picture settings audit must take its shots after the freeze, at every resolution: at 4x the menus and
+    loading are slower, and a shot at a fixed wall-clock time caught NFS III PC's race 5 s earlier than at 1x. Read the
+    race clock in each shot before comparing pictures across runs.
+
+63. Before adding a port-side widescreen mode, look for the game's own. NFS III PC has a Wide Screen option that
+    letterboxes; the owner turned it on with the port's 16:9 and got bars on all four sides. Make the game's option the
+    switch (run its letterbox code with the flag read as off, let the overlay row read and write the game's flag)
+    instead of two switches that fight.
+64. A recording of real play finds what scripted runs miss: the owner's 5-minute video of NFS III PC showed a settings
+    clash, misplaced pause menus in 16:9 and the frame rate, none of them seen in headless tests. List every glitch with
+    its time before changing anything, and check each one is not the recording itself (a cropped capture region looked
+    like cut-off edges).
+65. Raster worker threads at the highest QoS starve a game thread left at the default: NFS III PC at 4x presented 52.7
+    instead of 60.6 game pictures a second, with 102 ms instead of 46 ms worst gaps (p99). Give the game thread and the
+    guest's own threads the same class as the workers.
+
+66. On MoltenVK, `vkCmdClearAttachments` draws with its own pipeline and leaves the bound pipeline, viewport, vertex
+    buffer and descriptor sets undefined. Re-bind all of them after every clear and reset your state caches. NFS II SE
+    PC lost the HUD, the mirror and the smoke (every draw after the mirror's clear) until that was done.
+67. A software rasterizer that keeps 60 fps at 1x will not at 3x-4x; replaying the old API's draw list on the GPU is
+    the fix, not more raster threads (NFS II SE PC: 27.8 to 60 fps at 3x 16:9). Check the car log is unchanged after.
+68. A d-pad that "presses Enter" in menus is often a d-pad exposed as buttons where the game reads a POV hat. Expose it
+    as the input type the game reads instead of remapping buttons.
+69. Pace menus that have no frame limit: let the swap wait for the presenter (bounded), on in menus, off in races
+    where the game times itself.
+70. Screen-size globals cull drawing. When a game draws into a picture bigger than its own mode, look for the code that
+    drops whole primitives against the old width (literal limits and screen-edge globals), not only for the fillers'
+    clipping. NFS SE PC lost the right part of its sky at 2-4x and 16:9 until both were widened.
+71. Instant screen loads change input. A game that reads held keys when a screen opens relied on slow loading: an
+    ordinary press acted on two screens. Send confirm and back keys as short taps (20-60 ms) rather than slowing loads.
+72. Script key times by a clock that keeps running: a race-step clock stops in pause, so later keys never fire and a
+    button pressed as the pause opens stays held. Use launch time for anything that acts on a pause menu.
+73. Fixed-time menu scripts drift with boot speed (movies, disk cache). Turn the intro movies off in the test config
+    and leave margin between steps; check the run reached the race before reading its numbers.
+74. When a game's original executable is copy-protected, support the unprotected builds players already have (official
+    patches, unpacked copies) and refuse the protected one with a clear message; a public port does not ship protection
+    removal (owner decision, 2026-12-09; NFS High Stakes and Porsche Unleashed PC).
+75. When a 16:9 hook moves a projection centre, screen-space parts placed through that centre move with it, even if
+    their vertex shift is off. Log the order of one frame (views, projections, HUD calls) first; then put the centre
+    back for the HUD instead of hooking its drawers one by one (NFS High Stakes PC: three wrong placements before the
+    trace).
+76. Win32 last-error values leak between calls. A function that succeeds must set the error the real one sets:
+    `CreateMutexA` left an earlier `ERROR_ALREADY_EXISTS` (183), and the game's single-instance check quit every second
+    start without a message. Also watch for parsers that return an uninitialised local: on Windows the stack under it
+    held non-zero data, here zero.
+77. Players bring patched builds (community "modern patches", relinked executables). Support them as variants of the
+    same port instead of refusing them: map the hooked functions by their bytes with relocated and branch operands
+    masked, read the data addresses from relocations at the same places in the matched functions, compare each
+    hooked function's masked body, and keep both builds' addresses in one header chosen at compile time (NFS High
+    Stakes PC: the retail CD and VEG's Modern Patch, one set of game code).
+78. Bash exports no arrays: `export ARR` leaves child shells (xargs `bash -c` jobs) without it. A build that passes
+    per-variant flags to parallel compile jobs must export a plain string; the NFS4 variant failed at the link.
+79. A patched build can choose its defaults from the CPU it detects. VEG's NFS3 Modern Patch rates the machine by cpuid
+    features; the runtime's plain CPU got the lowest class, and the game silently turned off the sky. Pick a top class
+    in a hook, then check what else the class changes (here the screen mode, pinned back to 640 x 480).
+80. Patched code may call functions only through tables inside its code section, which the lifter's scan reads as data.
+    Add them by hand (a `seed` line per function in the hooks file) when a missing-function stop names one.
+81. Time-scripted test races stop being reproducible when the Mac is busy (load average 20-40 from parallel sessions):
+    retail builds left their own baselines too. Compare car logs at normal load, or use runs that do not depend on
+    timing (gas only, the lifter's output, an API trace) and say so.
+
+82. On MoltenVK a fragment shader that writes `gl_SampleMask` on some paths only leaves the mask undefined (zero) on the
+    others, and every fragment of those paths is dropped (the NFS PC Glide path drew one flat colour). Write
+    `gl_SampleMask[0] = -1` at the start of `main`, then narrow it where needed (2026-12-08).
+83. For a remap or input proof under load, log the input the game receives, by race time, and compare those timelines;
+    car logs of two runs of the same binary diverge after the first input when the game samples input on a wall-clock
+    timer (the NFS PC games: 32 Hz). Add a negative control (the remapped key without the map) to show the log can
+    tell the difference (2026-12-08).
+84. Glide games cut out trees and fences mostly with the alpha test on 1-bit-alpha (ARGB1555) textures, not with the
+    chroma key; count both before smoothing edges. Smooth edges: test the bilinear-filtered alpha at 0.5 on magnified
+    textures, and with MSAA turn the result into sample coverage (NFS II SE, NFS III, NFS High Stakes PC, 2026-12-08).
+85. Skipping intro movies by failing the file open works only in games that tolerate a missing movie (NFS III and NFS
+    High Stakes PC go to the menu). NFS SE PC uses its title movie as the CD check and stops on any missing movie; NFS
+    II SE stops with "MOVIE FILE NOT FOUND". Those need a hook on the movie call. Test the skip on every game first.
+86. A post-process lens flare fed by bloom turns a bright daylight sky into grey haze (NFS III PC: mean luma +25). Damp
+    the flare by how much of the picture is bright, so it stays on small lights; check effects on a day and a night
+    track for crushed blacks, grey blacks and washed-out colour before shipping a preset (2026-12-08).
+87. Headless test runs must read the settings rows from the environment too, or a test variable such as
+    `NFSPC_RUMBLE=0` is silently ignored and the test proves nothing; look for the row's effect in the log.
+88. Test the installed app on the player's own folder, not only the dev build on a prepared copy. VEG's NFS3 Modern Patch
+    needs an empty `fedata\save` folder that the installer (files only) did not copy; making it exposed two runtime
+    bugs (`CreateDirectoryA` with a trailing backslash reported failure; a folder made in the save folder was not found
+    under the game's own current folder `C:\NFS\`). The dev copy had the empty folder, so every dev run passed.
+
+89. Compare race state between display modes at equal simulation steps, not at equal frames: the race timer at a
+    given frame differs between frame-rate and widescreen modes in some games (NFS II, High Stakes and Porsche
+    Unleashed on PS1), so a frame compare reports differences the mode did not cause. Dump RAM after step N
+    (`NFSC_STEPDUMP`) and compare the car records.
+90. A "the game ignores this controller" result is only as good as the input path behind it: on the PS1 runtime the
+    DualShock sticks were sent swapped, and the earlier rejections of the analog pad in three games came from that.
+    Check the bytes the game receives (its pad buffer) before concluding.
+91. A skip button pressed for 2 fields may be too short: some games need the button held for 4 (NFS II on PS1). Measure
+    the shortest hold that works in each game before choosing one rhythm for all.
+92. A renderer change that flushes a batch must do it before the vertex space for the next command is mapped; flushing
+    after unmaps the space and the next write crashes (seen only in widescreen races, where the new path ran).
+93. Per-game agents that each need the same shared-code change should report it, not make it; one owner makes it once
+    and re-checks every game (here: the HUD box narrowing, the intro skip rhythm and gap, the stick order).
+
+94. 60/120 fps blending: interpolate only transforms you identified (a matrix, a position, a camera), never unknown RAM
+    words, and restore every blended word unconditionally after the picture. Lerp matrix elements; do not
+    orthonormalise matrices not proven to be rotations. Smooth the camera orientation only: filtering its position
+    without the car changes the car's size. Take object records from the game's own pointer table, not from addresses
+    seen in one race (NFS II, NFS5 on PS1, 2026-12-09).
+95. The render can hold state the sim reads (NFS1 PS1: a view-toggle counter and an accumulator inside the render).
+    An extra picture must see and leave the values of the step's one Original picture. Prove it with step dumps of a
+    race with many cars. Lower a game's timing byte only around the picture calls, because the sim reads it too.
+96. A game's picture function can carry game logic. NFS5 (PS1) runs the pause panel inside it, so every extra picture
+    advanced the panel and the pause opened and closed at once (the race clock kept running; blending was not the
+    cause). Draw no extra picture in a step that changes the game-state words, and gate extra pictures on the game's
+    step counter advancing (2026-12-09).
+97. At 60/120 fps a "same step again" branch that skips the game's own picture freezes the pause menu: while paused the
+    step never moves, so the game's picture and pause handling never run (NFS III and High Stakes PC; NFS II SE was
+    already right). After about 2-3 step lengths without a new step, let the game draw its own picture. Test a pause,
+    a resume and the menu at 60 and 120, not only the race (2026-12-09; fixed that day in both games, headless proof
+    only).
+98. When a 60/120 mode runs late, repeat the last shown picture. Never show the newest step between lagged pictures,
+    and never "hold until caught up" after falling back to the newest step: it keeps moving and the lag never
+    closes. Ramp the lag back at reduced speed. One plan per field decides, and one lag per frame-rate row (switching
+    it with the display lock moves the shown time back and forth).
+99. A display lock needs hysteresis. Dropping and retaking it resets the present timing and gave a stutter about every
+    10 s. Reset the interpolation history at every discontinuity (loop gap, load, race change, pause); hooks do not
+    run between races.
+100. Detect a camera cut from the camera's mode words, not from a distance or angle threshold. A game may compute the
+    camera inside the picture from mode words. Snapshot those words and treat a change as a cut; a threshold misses
+    it. Pictures at fixed times need a three-step history (the step that leaves counter k runs after tick k+1).
+101. An FPS readout must count new pictures shown, not GPU flips: NFS III's pause menu redraws 7.5 times a field.
+102. Sharpen before scaling, never after a non-whole scale: CAS turns the softer in-between rows into line grids.
+103. The settings overlay must pause the game thread and the audio while open, then restart the pacing clock. A
+    pacing reset that is missing shows as a catch-up burst on close.
+104. A hook that calls a recompiled function again must restore a0-a3 first. A "returns at once" retry may really be a
+    flag set by a wrong argument (NFS4 PS1). A libetc `VSync` timeout counts polling loops; at 1 cycle per
+    instruction it trips on waits above about 0.8 field.
+105. Headless 60/120 proofs must also run the late and lost-display-lock paths (test switches that force them), and
+    must be looked at: the "2 pictures per field" proof passed while the pause panel was over every race picture.
+    A frame-difference scanner misses a wrong view that lands at a cut, so also compare the order of views with
+    Original. Record the load average with every pacing number and run windowed pacing proofs on an idle machine.
+    Test attract/demo loops too: the AI drives whole tracks and passes loads that scripted pads do not.
+106. Prove in-between pictures by the car's screen size and box against the true step picture at a fixed alpha of 0,
+    0.5 and 1; camera smoothness alone does not prove them. The car box from the GPU list (texture page + CLUT) is
+    renderer-independent and works headless. Before comparing alpha-0 pictures with true ones, check state the picture
+    code keeps between pictures. Do the read-trace in the view being fixed (the cockpit view never draws the car).
+    When the game reads the pad once per frame, compare modes under constant input, not scripted taps: input
+    lands on different steps when frames run different numbers of steps (NFS SE PC, 2026-12-09).
+107. Agent hygiene in shared scratch: one subfolder per session, never call another session's scripts. In zsh `$VAR` is
+    not word-split, so `cmd $E` passes the whole env string as one value and runs silently use the wrong settings;
+    write the list out or use `${=E}`. `pgrep -f` in a wait loop matches its own command line; wait on a file.
+
+108. A PC game whose world tick runs on its own timer thread is not repeatable with its randomness fixed alone: how many
+    ticks fall between frames follows the host. NFS5 PC became bit-exact with three test aids: n ticks per race frame
+    with the frame waiting for them, the clocks run to the same phase before the first frame, and the C library's
+    `rand` from a test seed for the race set-up. Run each pair alone (at load 100-116 scripted clicks were lost)
+    ([testing-and-debugging.md](testing-and-debugging.md#determinism-gate-for-a-host-timed-game), 2026-12-09).
+109. Check that a gate's hash covers something: NFS5 PC's log printed `811c9dc5`, the FNV-1a value of an empty range, in
+    every run, and looked like a passing state check. Hash identified state through the game's own table (each car's
+    position and orientation); a raw data range differed even between runs with identical pictures.
+110. 60/120 on a Glide game (NFS5 PC): draw the step's own picture hidden, then 2 or 4 blended ones. Write the view's
+    blend where the picture sets the view from its camera; written before the picture call it was overwritten. Cut on
+    the camera-mode word or a camera jump; after 3 step lengths without a step (pause) show the game's own pictures.
+111. Do not write back every page an extra picture changed when the game allocates inside the picture: NFS5 PC's pool
+    allocator takes heap pages there, the write-back broke its lists and the next picture divided by zero (3 of 4
+    runs). Save and restore whole identified records instead (car records, the view).
+112. Hor+ in a Glide game: divide the projection's x scale by the widening and open the horizontal visibility plane in
+    the game's camera function; the Glide layer stretches perspective vertices back about the centre, 2D stays 4:3.
+    At scale 1 the Glide code path must stay the same (the other Glide games' pictures were unchanged). Hold off the
+    game's own letterbox option under a wide aspect (NFS5 PC drew bars and a second set of gauges).
+113. Same rule as lesson 74 (2026-12-09): no copy-protection removal in public repos. Keep each supported build in the
+    kit's variant list with its own address table and hash, and ship every variant's table: an install failed when only
+    the base table was copied.
+114. An installed PC game may leave data on its CD (NFS5: movies, music, Porsche Chronicle pictures, 266 MB). Compare the
+    disc with an installed folder file by file, list those files per game, trace what the game does without them,
+    and let the installer name what is missing and take only those files from a disc image of the same game. Look for
+    the game one or two folders down in the folder a player picks.
+115. Edge fill (a cockpit stretched to the screen edge) must keep round details round: let the game give the x ranges
+    kept at 4:3 scale and cut textured quads at each range edge, because a texture is interpolated between corners and
+    a per-vertex map cannot bend inside a tile (NFS1 PS1 dash vents, `hw_set_hud_keep`; default bit-exact).
+116. Prove a mid-race frame-rate switch through the overlay's own apply path at a fixed race field, against Original
+    and against 60/120 from the start: 0 back / 0 ahead pictures in the present trace, and no step-written word that
+    the from-start runs do not also change. It found NFS1 PS1's one picture back (the shown picture timed by the newest
+    snapshot, one step behind what the game drew). State a pacing mode keeps (the last picture's field) must be noted
+    at every rate, or every step after a switch runs one field early (NFS5 PS1).
+117. A 60/120 mode is "equal to Original" only when every RAM word that differs at equal steps is classified. A control
+    run with only the speed-up (no extra pictures) separates timing from leaks; a read-trace of the step's inputs
+    finds the leaks (NFS5 PS1: the camera ran inside each extra picture and fed the cars' sounds)
+    ([testing-and-debugging.md](testing-and-debugging.md#proving-a-frame-rate-mode-equal-to-original), 2026-12-09).
+118. ScreenCaptureKit undercounts windowed pacing above about 110 pictures a second and drops frames (1-4 s gaps) under
+    load; the runtime's present trace is the reference, the capture a cross-check
+    ([testing-and-debugging.md](testing-and-debugging.md#windowed-pacing)).
+119. A host that presents on FIFO and takes the newest finished picture loses pictures: two land in one refresh and one
+    is never shown (PC Glide host, NFS III at 120: about 120 made, 82-83 shown). Lesson 43 was in the PS1 runtime
+    only; a pacing fix in one runtime reaches another host only when it is ported there.
+120. An FPS counter that counts pictures made overstates when the host drops pictures: NFS SE PC showed 133 at 120 while
+    about 95 were shown. Count pictures shown (lesson 101) and check the counter against a capture.
+121. Install every port of one game side by side in one throwaway HOME before a release: PC and PS1 Porsche Unleashed
+    had one app name and player folder, and installing one silently replaced the other; each passed alone. Naming
+    rule: [project-structure.md](project-structure.md).
+122. Background subagents can be refused writing report files (the harness wants findings as text): let them return
+    the report and the coordinator save it. When sessions cannot be started from an event-triggered turn, run the
+    work as background agents ([agent-workflow.md](agent-workflow.md)).
+123. Parallel sessions need one worktree and one build folder each. A shared change goes on its own branch, cherry-picked
+    into the game branches that need it (it drops on rebase once merged); merge each branch after a rebuild and
+    `ctest`; remove a worktree only when no agent still reads from it.
+
 Symptom lookup: [top-issues.md](top-issues.md).
