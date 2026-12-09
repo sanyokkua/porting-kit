@@ -72,6 +72,14 @@ game is another executable: [nfs1-ps1.md](nfs1-ps1.md). NFS II SE PC shares the 
 - **16:9 cockpit**: the cockpit's 640-wide 2D is mapped to the wide screen with only its outer 48 columns stretched;
   the HUD rows and the chase view stay 4:3. Drawing the 3D under the dash instead showed the game's ground fill in the
   corners.
+- **Widescreen play-test fixes** (2026-12-09, unreleased): (1) the start lights replace the HUD bar (5 boxes 120 px
+  wide, 10 apart, rows 1-28); a per-column bar layout must detect them per frame and lay them out as 5 equal boxes.
+  (2) Steering wheel rims differ per car: the Diablo's reaches x 520 and the Viper's x 510, under the translucent map
+  (x 518-633, rows 304-445), so no cockpit column left of the map may move; only x 634-639 stretch in those rows.
+  (3) 0x44a450 drops a scenery quad when any corner's screen x is outside -0x800..0x800 (1x units, x from the left
+  edge); a k x picture needs the limits times k (and the wider right margin), or scenery right of 1x x 512 vanishes at
+  4x. (4) Orange streaks over the sky for about 20 frames after a cockpit-to-bumper switch (4x 16:10, GPU) were seen
+  once and not reproduced by scripted switches.
 - **Menu keys**: a menu acts on the key down and the next screen reads held keys when it opens. Screens load in
   milliseconds, so a 100 ms press acted twice (Car Showcase opened from the name box). Enter and Esc (and pad A, B,
   Start, mapped to them) reach the game as 30 ms taps.

@@ -381,5 +381,14 @@ One line each; the detail lives in the page linked.
 128. Right after a repo is switched to public, GitHub can refuse pushes for a moment ("Repository … is disabled") and
     `gh release create --verify-tag` can miss a tag that was just pushed. Check `gh api repos/<owner>/<repo>` and
     `git ls-remote --tags`, then retry (2026-12-09).
+129. A screen-space cull test written for one resolution (a literal limit like +-0x800 in screen pixels) silently
+    culls more when the same code draws a k-times larger picture. Search the draw path for screen-x/y range tests and
+    scale them with the picture, keeping the original's margins on each side (NFS SE scenery, 2026-12-09).
+130. When a 2D overlay is re-laid out per column for a wider screen, measure the art of every variant (every car's
+    cockpit, every special screen such as start lights), not one sample: one car's wheel stayed clear of the stretched
+    band, two others crossed it (2026-12-09).
+131. Headless runs scripted on wall-clock times break when the machine is loaded (other builds): menus pick the wrong
+    race. Check each run reached the intended race before comparing, and run a same-binary baseline before calling a
+    pixel or hash difference a regression (2026-12-09).
 
 Symptom lookup: [top-issues.md](top-issues.md).
