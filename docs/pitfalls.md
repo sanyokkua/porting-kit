@@ -218,6 +218,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Emulation buffers sized for the default video mode (a Glide LFB of 2048 x 1024 bytes) overflow at the game's larger
   screen sizes; size them for the mode the game opens (NFS5 PC at 1600 x 1200, 2026-12-09).
 
+- A DirectSound write lead sized for one game mode fails in another: NFS5 PC fills every 8 ms at 32 kHz but every
+  50 ms at 16 kHz, each time only 5 ms past the write cursor. Let the game layer report its fill interval
+  (2026-12-10).
+
 ## Git and repo hygiene
 
 - Commit the pristine upstream import first, then your edits (`git archive` into a scratch dir, add, commit).

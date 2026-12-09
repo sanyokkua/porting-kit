@@ -90,6 +90,19 @@ were re-run alone.
   steps every 2 s never shown, gaps of 40-53 ms a few times a minute; the game draws about 100 pictures a second. Not
   fixed: the beat between steps, pictures and refreshes.
 
+## Sound fill loop and gamepad (2026-12-10, second play-test)
+
+- The mixer thread (0x58f880) loops: EnterCriticalSection 0x6b1800, fill 0x58f8f0, Leave, `Sleep(byte 0x6b48e1)`. The
+  fill calls `GetCurrentPosition(buf, NULL, &write)` (write cursor only) and fills from its last end (0x6ad78c) to
+  write + dword 0x6ad790. Modes: 32 kHz, 51200-byte ring, sleep 8 ms, 0x280 bytes (5 ms) past write; while the front
+  end loads, 16 kHz, 25600-byte ring, sleep 50 ms, 0x140 bytes (5 ms) past write. Dword 0x6aeff4 counts fills that
+  saw the same write cursor.
+- With a 21 ms write lead the 16 kHz mode fell behind at every fill and the ring's 400 ms old sound looped (the last
+  menu clicks). Fixed by a write lead of device period + 15 ms + the game's own sleep (read from 0x6b48e1).
+- Controls: the menus take only the mouse (window messages). In Options > Controllers, default controller Gamepad
+  does nothing by itself; "reset defaults" then binds every control to the joystick. A new player has the keyboard.
+  The game reads the joystick in a race only when its controls are bound to it.
+
 ## Not verified
 
 - Saved profiles loaded back in a later start; the advanced graphics settings; windowed GPU pacing (Original only was

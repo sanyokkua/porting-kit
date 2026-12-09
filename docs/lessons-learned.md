@@ -413,5 +413,13 @@ One line each; the detail lives in the page linked.
     carries it and to the screen; a picture-content heuristic (triangle counts) was not reliable. Measure smoothness
     by logging the game's step counter with every picture shown: steps per second on screen, spacing, steps never
     shown (NFS5 PC, 2026-12-09).
+138. A looping sound in a recording: autocorrelate the audio. A peak at the length of the game's sound ring (400 ms)
+    means the game stopped filling in time and the old lap played again; then read the game's fill loop (its sleep,
+    which cursor it reads, how far past it fills) instead of tuning a lead by ear. A fixed write lead cannot fit a game
+    whose fill interval changes by mode (NFS5 PC: 8 ms and 50 ms, 2026-12-10).
+139. When a game's own option seems not to work, read every step its page needs: NFS5 PC's "default controller:
+    Gamepad" binds nothing until "reset defaults"; the port's help named only the first step (2026-12-10).
+140. Menus worked only with the mouse need a pad pointer (stick and d-pad move the game's pointer, A clicks), turned on
+    by the game layer only where the mouse is the menu input (NFS5 PC, 2026-12-10).
 
 Symptom lookup: [top-issues.md](top-issues.md).
