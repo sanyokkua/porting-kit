@@ -137,6 +137,13 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   perspective vertices while the main view's projection is set, so a projection-centre shift moves them too. Group the
   pass's triangles by the game's return addresses on the guest stack (a Glide "callers" trace), then draw those callers
   unshifted (or give the sky a wider rectangle) and end the shift with the view's 3D part.
+- **Widescreen 2D hooks that switch the shift off and back on:** when the wrapped draw calls nest, the inner return
+  turns the shift back on halfway through the outer call (NFS III PC: map route left of its box, cockpit short of the
+  right edge with a seam line). Count the depth or restore the entry value.
+- **Screen-space cull limits** written as pixel literals (NFS SE PC: +-0x800) cull more at 2x-4x pictures; scale them
+  with the picture and keep the original margins.
+- **Per-column re-layout of a cockpit bitmap:** check every car's art. Rims and gauges differ per car, and an edge band
+  that is safe for one car smears another's wheel (NFS SE PC Diablo, Viper).
 
 ## Input
 
