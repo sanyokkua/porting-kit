@@ -38,8 +38,9 @@ the Joliet tree has the real names.
   drive. The installer lists them (`cd_data`) and takes only those from a disc image of the same game (any build); the
   folder's build stays the installed one. A player's folder may hold the game one level down (`NFS_5/Game Files`).
 - Timing: each race frame runs steps up to a target set by control samples (every 4th world tick); the world tick runs on
-  the game's timer thread (64 Hz multimedia timer). The race moves cars and camera 32 times a second (step counter
-  0x606ac4); the frame loop redraws the same step until the next.
+  the game's timer thread (64 Hz multimedia timer). The step counter 0x606ac4 changes about 64 times a second in a race
+  (measured 2026-12-09 by logging it with every picture; an earlier note said 32); the frame loop redraws the same step
+  until the next.
 - Car table 0x628cdc (5 cars in a quick race, records 0x1244 bytes; position +0x330, orientation +0x364). Main view
   [[0x628140] + 4] (position +0x34, rotation +0x40); the picture (0x4689c0) sets it from its camera at 0x4611a0. Camera
   mode word 0x627e80 + 0xbc (the C key). The C library's `rand` is 0x5a17c9 (per thread).
@@ -67,6 +68,27 @@ were re-run alone.
 - Checked headless (CPU raster), scripted quick race with a pause and resume, 3.5 at 60 and 120: per
   100 steps 87-95 (60) and 77-80 (120) blended, no car record left changed after a picture, the pause menu drawn and
   blending restarted after it.
+
+## Sound, input and pacing (2026-12-09, owner's play-test)
+
+- Sound: the game's own mixer thread (0x58f880) streams into one looping DirectSound buffer (51200 bytes, 32 kHz
+  stereo 16-bit, 400 ms), woken by one-shot `timeSetEvent` (6-9 ms, callback 0x564eb0) and events. Each wake writes
+  1280-byte blocks up to about 20 ms past the write cursor. A host that mixes in 1024-frame (23 ms) pulls with the
+  write cursor 10 ms ahead plays past what was written: the 400 ms old lap is heard again (echo, repeating pieces).
+  Fixed by 256-frame device periods and a write cursor one period plus 15 ms ahead: in races the game's writes then
+  stay 16-28 ms ahead of the play cursor and no stale frame is played. The sound thread itself stops 40-60 ms at loads.
+- Race start crash at screen size 1600 x 1200: the Glide LFB emulation's 2048 x 1024-byte buffer was too small
+  (3200 bytes x 1200 rows); sized for the mode now. The screen-size list holds 1280 x 1024 and 1600 x 1200; there the
+  HUD and loading screen are drawn at native pixels.
+- After "continue" at the start, about 3 s without a picture: the game's CPU benchmark (0x5560b0 counts `idiv` loops
+  over 5 timer intervals); the original does the same.
+- Input: camera key (C) to the first picture with the new camera 24-27 ms on average (8-41), to the screen 30-33 ms
+  (10-49), the same before and after the sound fix (probe on the camera mode word, 14 presses each). The reported
+  input delay was most likely the echo (400 ms old sound replayed); not proven. The registry key "PerfStats\StatData" is opened about 50 times a second
+  in a race (harmless).
+- Pacing (Original, 120 Hz screen): about 61 of 64 steps a second reach the screen, 16-17 ms apart (sd 6-7 ms), 3-11
+  steps every 2 s never shown, gaps of 40-53 ms a few times a minute; the game draws about 100 pictures a second. Not
+  fixed: the beat between steps, pictures and refreshes.
 
 ## Not verified
 
