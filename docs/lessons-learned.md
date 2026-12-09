@@ -390,5 +390,15 @@ One line each; the detail lives in the page linked.
 131. Headless runs scripted on wall-clock times break when the machine is loaded (other builds): menus pick the wrong
     race. Check each run reached the intended race before comparing, and run a same-binary baseline before calling a
     pixel or hash difference a regression (2026-12-09).
+132. A hook that switches a global drawing state for a call (a shift, a bias, a scale) and puts back a fixed value on
+    return breaks when wrapped calls nest: the inner return turns the state back on in the middle of the outer call.
+    Count the depth (or restore the value seen on entry), and grep the hooked functions for calls to each other
+    (NFS III map route and cockpit, 2026-12-09).
+133. When a 2D layer is drawn over a widened rectangle, read how each piece derives its scale: one scale from the width
+    used for x and y (gauge needles) moves and grows pieces off their art, while pieces that scale x and y apart are
+    right. Feed such a piece the 4:3 size and move only its anchor (NFS III, 2026-12-09).
+134. Before patching draw or LOD distances, read the game's own detail rows and the defaults it picks per machine class:
+    the top choice may already end the pop-in, and the default for a fast PC may not be the top choice (NFS III View
+    Distance: Far, not Full, 2026-12-09).
 
 Symptom lookup: [top-issues.md](top-issues.md).

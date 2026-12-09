@@ -53,7 +53,9 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
 | `0x4bf1b0` | sets the clip rectangle (stdcall: x0, y0, x1, y1, near, far; bounds at 0x7d34fc..0x7d350c) | 16:9: clip widened |
 | `0x4bc160` | ends the main view's 3D part | 16:9: the shift ends here |
 | `0x4c1e20`, `0x49bf60` | 2D shapes (HUD, mirror frame) and the map route, drawn inside the 3D pass with perspective vertices | 16:9: drawn without the shift |
-| `0x489240` | the sky backdrop: tiles the view rectangle at 0x7cdb98 | 16:9: given a rectangle wider on each side |
+| `0x489240` | the in-car picture: dashboard tiles over the view rectangle at 0x7cdb98 (Modern Patch: its copy at 0x7a2750, 641 wide); calls 0x431900, 0x4880b0, 0x488470 | 16:9: given a rectangle wider on each side (the cockpit is stretched) |
+| `0x4880b0` | the tachometer and speedometer needles: one scale, rectangle width / 640, for x and y; dial centres at 0x792040, 0x792068 | 16:9: 4:3 width and the dials' x stretched for the call |
+| `0x41d620`, `0x41aa60` | View Distance (0x6fbc28: 0 Full, 1 Far, 2 Medium, 3 Close) sets each view's far distance (500) and LOD distances (Far: 110, 150); 0x41aa60 picks a track block's polygon set (high, medium, low) by distance | none (documented: Full removes the pop-in) |
 | [0x5efac8] | player 1's car (0x9ac bytes, cars from 0x5e1120; float position at +0x98/+0x9c/+0xa0) | simulation identity test |
 
 ## What is specific to this game
@@ -74,6 +76,14 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
   the owner saw light-blue bars at the sides and black bars above and below. The port makes this option the 16:9
   switch: the view-rectangle and sky functions run with the flag read as 0, the overlay's Aspect row reads and writes
   the game's flag (and the saved file), so there is one switch, not two.
+- **The 2D wrappers nest.** 0x49bf60 (map route), 0x4c1e20 (2D shapes) and 0x489240 (in-car picture) call 0x431900;
+  each is drawn with the 16:9 shift off. A wrapper that put the shift back on return turned it on again inside the outer
+  call: the route sat left of its box and the dashboard ended EXT short of the right edge, its last column a vertical
+  line (0.1.0, fixed 2026-12-09 with a depth count).
+- **Track LOD is the game's View Distance.** FRD track blocks carry high, medium and low polygon sets; at Far (the CD's
+  choice for its fastest PC class) the set drops 110 units ahead, which players see as pop-in. Full (the Modern Patch's
+  default) keeps the high set to the far distance, +49 % triangles in one sample; car log unchanged. Not made the port's
+  default: its speed was not measured on a quiet machine (2026-12-09).
 - **Pause menus draw over a frozen 3D view.** Their panels go through 0x431900 with perspective vertices; the 16:9
   shift is applied only while 0x4bc160 draws a view's 3D part, so menus stay in place.
 - **Movies:** the movie thread handshakes with `PulseEvent` (0x4fb92f / 0x4fbdd1); frames are written to the front buffer
