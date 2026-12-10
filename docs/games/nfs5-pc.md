@@ -102,6 +102,11 @@ were re-run alone.
 - Controls: the menus take only the mouse (window messages). In Options > Controllers, default controller Gamepad
   does nothing by itself; "reset defaults" then binds every control to the joystick. A new player has the keyboard.
   The game reads the joystick in a race only when its controls are bound to it.
+- The controls live in the player's save (`<slot><name>.sav`), written when the game quits. An input variable's binding
+  (+0x14): kind 3 a key, kind 1 a joystick (device, axis, direction). "reset defaults" is 0x511f50 ->
+  0x51d1d0(device); 0x51f050 counts the listed devices, 0x51f080 says joystick. The variables are not there during the
+  save's load (0x4de9b0): act on the next menu frame. The port switches each player to the pad once and notes the
+  player in its own file (2026-12-10).
 
 ## Not verified
 

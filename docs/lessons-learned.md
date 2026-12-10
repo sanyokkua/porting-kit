@@ -421,5 +421,8 @@ One line each; the detail lives in the page linked.
     Gamepad" binds nothing until "reset defaults"; the port's help named only the first step (2026-12-10).
 140. Menus worked only with the mouse need a pad pointer (stick and d-pad move the game's pointer, A clicks), turned on
     by the game layer only where the mouse is the menu input (NFS5 PC, 2026-12-10).
+141. To change a game's per-player setting for the player (once), call the game's own routine for it (here "reset
+    defaults") rather than writing its save; keep the "done" mark in the port's own files, so a choice the player makes
+    later in the game is never overridden (NFS5 PC, 2026-12-10).
 
 Symptom lookup: [top-issues.md](top-issues.md).
