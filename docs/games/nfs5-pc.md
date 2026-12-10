@@ -105,8 +105,19 @@ were re-run alone.
 - The controls live in the player's save (`<slot><name>.sav`), written when the game quits. An input variable's binding
   (+0x14): kind 3 a key, kind 1 a joystick (device, axis, direction). "reset defaults" is 0x511f50 ->
   0x51d1d0(device); 0x51f050 counts the listed devices, 0x51f080 says joystick. The variables are not there during the
-  save's load (0x4de9b0): act on the next menu frame. The port switches each player to the pad once and notes the
-  player in its own file (2026-12-10).
+  save's load (0x4de9b0): act on the next menu frame. The port switches each player to the pad and notes the player
+  in its own file as pending until the game's save routine (0x4deda0, cdecl: the player's name "KKK", while the load
+  gets the save name "1KKK") has written it (2026-12-10).
+- Sound restarts: the game releases its DirectSound object and creates a new one (32 kHz, 16 kHz, 32 kHz) without
+  releasing its looping buffer; Windows ends that buffer with the object. A runtime that keeps it playing repeats its
+  last 400 ms (heard as the menu click, race-load and pause loops, 2026-12-10).
+- The mixer chain: fill 0x58f8f0 -> 0x58fbc0 (update callback [0x6b49ac]) -> 0x598940 -> voice mixer 0x598760 (voices
+  at [0x6b17d0], stride 0x50, active state 2), post-mix hooks 0x598a90 (reverb send) and 0x598ae0 (reverb: 4 allpass
+  stages of 0x59bd20, hand-written x87; runs 2000 calls after its last input), then per-channel output 0x59a350.
+- Intro movies (EA MAD, 15 pictures a second: frame time 0x42aaab/65536 ms) write each picture into the front buffer
+  as two `grLfbLock` writes (even rows, then odd rows), each followed by a read lock, and never swap. The movie loop and
+  the sound thread share critical section 0x6b1800.
+- The race's pause menu is a pointer menu; the race step counter 0x606ac4 stops while paused (2026-12-10).
 
 ## Not verified
 
