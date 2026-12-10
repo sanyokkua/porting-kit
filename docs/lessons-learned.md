@@ -413,5 +413,28 @@ One line each; the detail lives in the page linked.
     carries it and to the screen; a picture-content heuristic (triangle counts) was not reliable. Measure smoothness
     by logging the game's step counter with every picture shown: steps per second on screen, spacing, steps never
     shown (NFS5 PC, 2026-12-09).
+138. A looping sound in a recording: autocorrelate the audio. A peak at the length of the game's sound ring (400 ms)
+    means the game stopped filling in time and the old lap played again; then read the game's fill loop (its sleep,
+    which cursor it reads, how far past it fills) instead of tuning a lead by ear. A fixed write lead cannot fit a game
+    whose fill interval changes by mode (NFS5 PC: 8 ms and 50 ms, 2026-12-10).
+139. When a game's own option seems not to work, read every step its page needs: NFS5 PC's "default controller:
+    Gamepad" binds nothing until "reset defaults"; the port's help named only the first step (2026-12-10).
+140. Menus worked only with the mouse need a pad pointer (stick and d-pad move the game's pointer, A clicks), turned on
+    by the game layer only where the mouse is the menu input (NFS5 PC, 2026-12-10).
+141. To change a game's per-player setting for the player (once), call the game's own routine for it (here "reset
+    defaults") rather than writing its save; keep the "done" mark in the port's own files, so a choice the player makes
+    later in the game is never overridden (NFS5 PC, 2026-12-10).
+142. A sound loop the game does not write: log what the game writes into each Lock (bytes changed, bytes not zero) and
+    every buffer the mixer plays. NFS5 PC wrote only zeros while the output looped: an old buffer of a released
+    DirectSound object still played. The last Release of the DirectSound object must end its buffers (2026-12-10).
+143. Reproduce sound and timing reports in a real-time window with the owner's saves before trusting a headless
+    measure: NFS5 PC's 400 ms loop and its movie crackle showed only there (2026-12-10).
+144. Never wait for the GPU (readback, frame hand-over) with the guest lock held: a game that locks its frame buffer
+    every picture (NFS5 PC's movies) then starves its sound thread. And skip the readback while the LFB copy is still
+    the picture (only the game's own LFB writes since the last one) (2026-12-10).
+145. Emulated critical sections must hand a released section to the waiting thread, as Windows does; a waiter that
+    sleeps and retries loses to a busy owner every time (NFS5 PC movie loop vs its sound thread, 2026-12-10).
+146. A "done once" marker for a change the game must save goes from pending to done only when the game's own save
+    runs (hook it); match the names the load and the save use (NFS5 PC: "1KKK" and "KKK", 2026-12-10).
 
 Symptom lookup: [top-issues.md](top-issues.md).
