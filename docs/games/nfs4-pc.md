@@ -74,3 +74,14 @@ the D3D and software renderers. Not played by hand.
 ## 60/120 fps and pause (2026-12-09)
 
 - Same pause bug as NFS III PC at 60 and 120 fps (4.50 reference and Modern Patch; the screen keeps the last race picture): `fps60_frame` skips the game picture on "same step again". Fixed 2026-12-09 the same way (after 3 ticks, about 94 ms, without a new step the game draws its own picture): the pause menu shows and the race resumes at 60 and 120 on both builds, car positions equal Original (headless; not checked in a window). 60/120 stay off by default.
+
+## Checked against the NFS SE, NFS III and Porsche Unleashed fixes (2026-12-10)
+
+- No backport needed. The only 2D wrapper (HUD, 0x4cf3c0) does not nest with itself or the 3D part (0x510e30); at 16:9
+  the map route is inside its box and the top HUD matches 4:3. Gauge needles sit on their dials; the cockpit is 3D and
+  widens with the view. The game always draws in 640x480 units, so no screen-space cull literal changes with the scale.
+- View Distance (0x7c3d3c, config.dat 0x138: 0 Full, 1 Far, 2 Medium, 3 Close): the Modern Patch's defaults (0x4c1ce3)
+  and the top machine class (table 0x5b9be0) pick Far, as NFS III's CD does. Full at a frozen step drew 4,965 triangles
+  against 3,805 at Far (+30 %), car positions equal. Left at the game's default; players are told to pick Full.
+- The pad: the game's default controls (0x4e0360) bind a connected pad on first start (unlike Porsche Unleashed, which
+  needs Gamepad picked in Options). Pad Start opens the pause menu and the d-pad moves its selection.
