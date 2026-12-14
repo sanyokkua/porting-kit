@@ -8,7 +8,7 @@ hp7-dh-part2-x360-port/mac) and adapt. Their progress goes to the installer as `
 
 | Script | Called as | Must do |
 |---|---|---|
-| `import_disc.py` | `python3 -I import_disc.py <iso> <game dir>` | the copy step (the read-only checks live in `installer/probe`): read the disc image (Xbox: XISO; PS2: ISO9660), copy the files, check each against the manifest. Exit 0 ok, 3 not a disc image of the right kind, 4 not this game, 5 an edition that is not supported. Stdlib only: it runs on Apple's `/usr/bin/python3`. |
+| `import_disc.py` | `python3 -IB import_disc.py <iso> <game dir>` | the copy step (the read-only checks live in `installer/probe`): read the disc image (Xbox: XISO; PS2: ISO9660), copy the files, check each against the manifest. Exit 0 ok, 3 not a disc image of the right kind, 4 not this game, 5 an edition that is not supported. Stdlib only: it runs on Apple's `/usr/bin/python3`. |
 | `build_game.sh` | `<kit build> <game dir> <kit libs> <work dir> <program out> <progress file>` | run the kit's recompiler on the player's executable, compile the output with clang, link with the kit's objects; write "N text" lines to the progress file; check the recompiled files against `recomp/ppc.sha256` when the port has it |
 | `make_icon.sh` | `<main executable> <icns out>` | make the app icon from the disc's title image (never shipped in the DMG) |
 | `assemble_app.sh` | `<program> <libs> <icon> <app out> <version>` | the `.app`: Info.plist (bundle id `@BUNDLE_ID@`), program, libraries, ad-hoc codesign |

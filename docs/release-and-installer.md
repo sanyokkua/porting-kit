@@ -144,6 +144,13 @@ The app runs the install script with a clean environment plus:
 | `ERROR <plain message>` | The current step failed; the script then exits non-zero. |
 | `DONE <id>` | Step `<id>` finished. |
 
+**Existing files in the data folder (rule, 2026-12-14).** A first install may land in a data folder that is not empty
+(an earlier copy, the player's own files). The script announces with `CREATED` only paths that did not exist before it
+ran, and leaves existing paths alone: it neither overwrites nor announces them, so a rollback never deletes what the
+player had. An existing game file that fails the hash list is a failure with a plain message, not an overwrite. The
+installer deletes only announced paths, so no Swift change is needed; `ExistingDataFolderTests` and
+`install_steps.example.sh` (`make_new`) show it.
+
 Any other line is logged. The script's stderr goes to the install log
 (`<logs>/install-<date>.log`). Overall progress is the weighted sum of finished steps plus the current step's
 `PROGRESS`. Exit 0 after the last `DONE` means success. Any other exit, or an `ERROR`, means failure.
@@ -183,7 +190,13 @@ stop or crash between the two renames; the old app is then in `PORT_WORK/app.old
 
 `<PREFIX>_NO_UI=1` with `<PREFIX>_IMPORT_ISO=<path>` (the source), and optionally `<PREFIX>_INSTALL_DIR=<folder>` (the
 app's folder), `<PREFIX>_DATA_DIR`, `<PREFIX>_ACTION=install|rebuild|remove`, and `<PREFIX>_STOP_AFTER=<step id>` (to
-test rollback). It runs the same model without a window, prints one line per state change, and exits:
+test rollback). The two folder overrides win for every action (install, rebuild, remove) and for a legacy install, a
+recorded install and the defaults alike: a rebuild or remove of an install made by the old installer uses them too, and
+so does a manifest install, whatever targets its `install.json` recorded. Paths in the manifest outside the overridden
+targets are refused by the path guard, never deleted. A run whose `HOME` is not the player's own (a test) and whose app
+folder would be `/Applications` is refused with exit 2 and the message to set `<PREFIX>_INSTALL_DIR`: a test run must not
+reach the real `/Applications` (found 2026-12-14: a headless legacy rebuild ignored the overrides). It runs the same model
+without a window, prints one line per state change, and exits:
 - 0: done;
 - 2: the probe said no;
 - 3: the install failed and was rolled back;
@@ -195,7 +208,14 @@ test rollback). It runs the same model without a window, prints one line per sta
   screen state machine; no SwiftUI), the executable app, and Swift Testing tests. `swift test` runs with the Command
   Line Tools.
 - `installer/build_installer.sh <out dir>` builds the release app, assembles `<Game> Installer.app` (Info.plist,
-  `installer.json`, `CHANGELOG.md`, the kit) and signs it ad hoc.
+  `installer.json`, `CHANGELOG.md`, the kit) and signs it ad hoc. It makes every path argument absolute before it changes
+  directory, so relative paths work. It runs `strip -S` on the executable (the Swift build keeps debug symbols that can
+  hold the builder's folders, which a port's DMG content check rejects) and then signs again, because strip breaks the
+  signature. `installer/tests/build_installer_check.sh` builds from a scratch folder with relative paths and checks that
+  `strings` on the binary holds no user folder or `$HOME`, and that the signature is valid.
+- Python in the template always runs as `python3 -IB` (shebangs `#!/usr/bin/python3 -IB`, or
+  `#!/usr/bin/env -S python3 -IB`). `-I` alone is not enough: macOS `/usr/bin/python3` still writes bytecode into
+  `~/Library/Caches/com.apple.python`, which a throwaway-`HOME` run should not touch. `tests/python_flags.sh` checks it.
 - Gatekeeper: the app is signed ad hoc, not notarised. The README says: System Settings > Privacy & Security > Open
   Anyway (right-click > Open no longer works on macOS 15+).
 - Upgrades migrate an older player-folder layout once, in the install script, with `LOG` lines.

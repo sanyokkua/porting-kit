@@ -36,7 +36,7 @@ RECOMP_BIN="${RECOMP_BIN:-build/kit-recompiler/recompiler}"
 
 rm -rf "$OUT" && mkdir -p "$STAGE" "$KIT"
 # the kit: the recompiler, its config, the runtime's objects, the app without its program (tools/kit.py); our scripts
-python3 -I tools/kit.py build/kit "$RECOMP_BIN" "$KIT"
+python3 -IB tools/kit.py build/kit "$RECOMP_BIN" "$KIT"
 mkdir -p "$KIT/mac" "$KIT/bin" "$KIT/licenses"
 # TODO(port): the mac/ scripts the install steps run (see mac/README.md): disc copy, build, icon, app assembly (+ helpers).
 cp mac/build_game.sh mac/assemble_app.sh mac/make_icon.sh "$KIT/mac/"
@@ -51,7 +51,7 @@ cp -R LICENSES/. "$KIT/licenses/"
 cp COPYING NOTICE THIRD_PARTY_NOTICES.md "$KIT/"
 # TODO(port): say where every part of the kit's source is (this repository at the tag, plus each vendored upstream and its patches).
 echo "$NAME for Mac $VERSION ($(git rev-parse --short HEAD)): the source of everything in this kit is https://github.com/@GITHUB_USER@/@REPO@/tree/v$VERSION" > "$KIT/SOURCE.txt"
-IVER="$(/usr/bin/python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' installer/installer.json)"
+IVER="$(/usr/bin/python3 -IB -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' installer/installer.json)"
 [ "$IVER" = "$VERSION" ] || { echo "installer/installer.json says version $IVER, VERSION says $VERSION: make them the same"; exit 1; }
 # the installer app (the kit's own SwiftUI app; it copies the kit into its Resources and signs ad hoc)
 installer/build_installer.sh "$STAGE" --config installer/installer.json --changelog CHANGELOG.md --kit "$KIT"

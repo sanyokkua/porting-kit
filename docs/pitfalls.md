@@ -240,6 +240,13 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Name-pattern renames can hit build flags: only per-game build variables are renamed; engine env var names keep their
   prefix.
 - Clean up test installs and clones; a full disk breaks later dumps and installs.
+- Apple's `/usr/bin/python3` writes bytecode into `~/Library/Caches/com.apple.python` even with `-I`. Run every Python
+  call and shebang as `-IB` (found 2026-12-14).
+- A headless installer run with a throwaway `HOME` still defaults the app to `/Applications` unless
+  `<PREFIX>_INSTALL_DIR` is set; a legacy install's recorded targets used to ignore the override (fixed in the template
+  2026-12-14). Always pass the overrides and check `/Applications` afterwards.
+- A release Swift binary keeps debug symbols with the builder's folders; `strip -S` it, sign again, and run `strings`
+  on it before a DMG content check.
 
 ## Screen capture
 

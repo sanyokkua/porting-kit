@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S python3 -IB
 """The installer's build kit from the release build (build/kit): the runtime as objects, no game code.
 
-    python3 -I tools/kit.py <build dir> <recompiler binary> <kit dir>
+    python3 -IB tools/kit.py <build dir> <recompiler binary> <kit dir>
 
 Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/kit.py (GPL-3.0-or-later; the Xbox 360 stack on
 SpeedBreaker + XenonRecomp).

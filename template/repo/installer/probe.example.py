@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -IB
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The porting kit authors
 """The port's probe: `probe <path>` reads a disc image or a folder of game files and prints one JSON object

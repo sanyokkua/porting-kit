@@ -36,7 +36,7 @@ while IFS= read -r f; do bad "a game file by name: ${f#$MNT/}"; done < <(find "$
   -o -iname '*.icns' -o -name 'ppc_recomp.*' -o -name ppc_func_mapping.cpp -o -name ppc_config.h \
   -o \( -name 'recomp_*.c' -not -name recomp_manual.c \) -o -name 'recomp_*.o' -o -name 'recomp_dispatch*' \
   -o -path '*.app/Contents/MacOS/@prefix@' \) -not -path '*/Applications/*')
-python3 -I - "$MNT" "$DISC_DIR" "$MAIN_EXE" "$MAX_MB" "$MAX_SUBS" <<'PY' || fail=1
+python3 -IB - "$MNT" "$DISC_DIR" "$MAIN_EXE" "$MAX_MB" "$MAX_SUBS" <<'PY' || fail=1
 import glob, hashlib, os, re, sys
 mnt, disc, exe, max_mb, max_subs = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
 def files(top):

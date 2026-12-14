@@ -38,7 +38,7 @@ REPORT="$(find "$T/home" -type f \( -name 'crash-*.txt' -o -name 'hang-*.txt' \)
 [[ -z "$REPORT" ]] || { echo "smoke: FAIL (a crash or hang report: $REPORT)"; exit 1; }
 LAST="$(ls "$T/run/build"/present_check_*.ppm 2>/dev/null | sort | tail -1)"
 [[ -n "$LAST" ]] || { echo "smoke: FAIL (no presented-frame captures)"; exit 1; }
-MEAN="$(python3 -I -c '
+MEAN="$(python3 -IB -c '
 import sys
 d = open(sys.argv[1], "rb").read()
 parts = d.split(b"\n", 3)            # P6, size, max, pixels (no comments in the runtime'"'"'s files)
