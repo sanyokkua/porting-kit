@@ -148,6 +148,14 @@ Any other line is logged. The script's stderr goes to the install log
 (`<logs>/install-<date>.log`). Overall progress is the weighted sum of finished steps plus the current step's
 `PROGRESS`. Exit 0 after the last `DONE` means success. Any other exit, or an `ERROR`, means failure.
 
+**App swap rule (a rebuild must never leave the player without an app).** The script does not build into `PORT_APP`
+and does not delete the old app early. It builds the new app in `PORT_WORK` (for example `$PORT_WORK/app.new`, announced
+with `CREATED`). As the very last action of the script it moves the old app aside inside `PORT_WORK`, renames the new
+app into `PORT_APP` (announce `PORT_APP` with `CREATED` just before; a first install needs it) and then deletes the old
+one. Everything that can fail (builds, signing, checks) comes before the swap. If the script fails earlier, the old app
+is still in place and unchanged. `install_steps.example.sh` does exactly this (`swap_app`). The only gap left is a
+stop or crash between the two renames; the old app is then in `PORT_WORK/app.old`.
+
 ### 2.5 Manifest, rollback and remove
 
 - The app keeps `install.json` in the fixed player folder `~/Library/Application Support/<Game>/`. It holds the schema,
@@ -164,7 +172,10 @@ Any other line is logged. The script's stderr goes to the install log
   remove or a rollback; a folder that holds one (the data folder) is emptied around it and stays. With the tick they go.
   A legacy remove (no `install.json`) deletes only the app and the data folder, so `keep` is what protects saves there.
 - **Rebuild:** runs the script with `PORT_MODE=rebuild` against the installed targets. Saves and settings stay.
-  The manifest gets the new versions and the new `created` entries.
+  The manifest gets the new versions and the new `created` entries. A failed or stopped rebuild rolls back only what
+  the run added to the manifest, plus the paths it announced inside `PORT_WORK`. A `CREATED` for a path the earlier
+  manifest already lists (above all `PORT_APP`) adds nothing, so rollback never deletes the app the player already had.
+  Work files are build leftovers, so those go even when an earlier run listed them. The earlier `install.json` is put back.
 - An `install.json` from a newer schema is not touched: the app says the game was installed by a newer installer and
   offers only Close.
 

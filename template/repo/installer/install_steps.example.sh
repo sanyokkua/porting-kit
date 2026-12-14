@@ -51,16 +51,39 @@ step_compile() {
 }
 
 step_app() {
-  # the folder $PORT_APP sits in (for example ~/Applications) is made by the installer: do not announce it
-  # TODO(port): assemble $PORT_APP (Info.plist, program, libraries, icon from the disc, ad hoc codesign).
-  # The app is a folder: report it once with CREATED "$PORT_APP" before writing into it.
+  # The folder $PORT_APP sits in (for example ~/Applications) is made by the installer: do not announce it.
+  # APP SWAP RULE: a rebuild must never leave the player without an app. So do NOT touch $PORT_APP here. Build the new
+  # app in the work folder and announce it; the swap is the very last action of this script (step_finish).
+  make_dir "$PORT_WORK"
+  make_dir "$PORT_WORK/app.new"
+  # TODO(port): assemble the app inside "$PORT_WORK/app.new" (Info.plist, program, libraries, icon from the disc, ad hoc
+  # codesign). It is a folder: it is announced above, so every file in it is rolled back with it.
   make_dir "$PORT_SAVES"
   echo "PROGRESS 100 TODO(port): assemble the app"
 }
 
 step_finish() {
   # TODO(port): remove temporary build files that are not worth keeping (only paths you reported with CREATED).
-  :
+  # Nothing after the swap below may fail, so keep every other check and cleanup above it.
+  swap_app
+}
+
+# The last action of the script. Move the old app aside inside PORT_WORK, rename the new one into place, then delete
+# the old one. If anything fails before the rename, the old app is still where it was. A "CREATED" for $PORT_APP is
+# harmless on a rebuild (it is already in the manifest, so a rollback does not delete the earlier app) and needed on a
+# first install (the app is new then, and rollback must be able to remove it).
+swap_app() {
+  [ -d "$PORT_WORK/app.new" ] || fail "The new app was not built."
+  if [ -e "$PORT_APP" ]; then
+    mv "$PORT_APP" "$PORT_WORK/app.old" || fail "The old app could not be moved aside: $PORT_APP"
+    created "$PORT_WORK/app.old"
+  fi
+  created "$PORT_APP"
+  if ! mv "$PORT_WORK/app.new" "$PORT_APP"; then
+    [ -e "$PORT_WORK/app.old" ] && mv "$PORT_WORK/app.old" "$PORT_APP"      # put the old app back
+    fail "The new app could not be put in place: $PORT_APP"
+  fi
+  rm -rf "$PORT_WORK/app.old"
 }
 
 for id in clt disc copy translate compile app finish; do run_step "$id"; done

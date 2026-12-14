@@ -115,12 +115,14 @@ public final class InstallerSession {
             targets: t, created: [])
         manifest.targets = t
         let before = manifest.created.count
+        // paths this run announced inside PORT_WORK, also when an earlier run had announced them (see `undo`)
+        var workAnnounced: [String] = []
         let guardian = PathGuard(roots: t.roots)
 
         lock.lock(); stopRequested = false; let runner = ProcessRunner(); self.runner = runner; lock.unlock()
 
         do { try Manifest.atomicWrite(try encode(manifest), to: manifestURL) }
-        catch { return fail("The record of this install could not be written in \(playerFolder.path).", t, manifest, before, previous, legacy, sink) }
+        catch { return fail("The record of this install could not be written in \(playerFolder.path).", t, manifest, before, workAnnounced, previous, legacy, sink) }
 
         // the install log: written to, never rolled back, so "Show log" works after a failure
         let logsExisted = fm.fileExists(atPath: t.logs)
@@ -157,6 +159,7 @@ public final class InstallerSession {
                         return
                     }
                     manifest.addCreated(path)
+                    if PathGuard.normalize(path).hasPrefix(PathGuard.normalize(t.work) + "/") { workAnnounced.append(path) }
                     try? Manifest.atomicWrite(try encode(manifest), to: manifestURL)
                 case .error(let msg):
                     lastError = msg
@@ -172,7 +175,7 @@ public final class InstallerSession {
         lock.lock(); let stopped = stopRequested; lock.unlock()
         if stopped {
             sink(.ended(.stopped))
-            undo(t, manifest, before, previous, legacy, sink)
+            undo(t, manifest, before, workAnnounced, previous, legacy, sink)
             return .stopped
         }
         if exit == 0, lastError == nil, !aborted {
@@ -184,13 +187,13 @@ public final class InstallerSession {
                 try Manifest.atomicWrite(try encode(manifest), to: manifestURL)
                 try Manifest.atomicWrite(Data(manifest.pathsIni().utf8), to: pathsIniURL)
             } catch {
-                return fail("The record of this install could not be written in \(playerFolder.path).", t, manifest, before, previous, legacy, sink)
+                return fail("The record of this install could not be written in \(playerFolder.path).", t, manifest, before, workAnnounced, previous, legacy, sink)
             }
             sink(.ended(.success))
             return .success
         }
         return fail(lastError ?? "The install script stopped with an error (code \(exit)). The install log has the details.",
-                    t, manifest, before, previous, legacy, sink)
+                    t, manifest, before, workAnnounced, previous, legacy, sink)
     }
 
     /// Path of the newest install log (for Show log).
@@ -202,17 +205,23 @@ public final class InstallerSession {
         r?.stop()
     }
 
-    private func fail(_ message: String, _ t: ResolvedTargets, _ m: Manifest, _ before: Int, _ previous: Manifest?, _ legacy: Bool,
+    private func fail(_ message: String, _ t: ResolvedTargets, _ m: Manifest, _ before: Int, _ workAnnounced: [String], _ previous: Manifest?, _ legacy: Bool,
                       _ sink: (SessionEvent) -> Void) -> RunOutcome {
         sink(.ended(.failed(message)))
-        undo(t, m, before, previous, legacy, sink)
+        undo(t, m, before, workAnnounced, previous, legacy, sink)
         return .failed(message)
     }
 
     /// Deletes what this run created. A first install loses install.json and paths.ini too; a rebuild gets
     /// its earlier manifest back.
-    private func undo(_ t: ResolvedTargets, _ m: Manifest, _ before: Int, _ previous: Manifest?, _ legacy: Bool, _ sink: (SessionEvent) -> Void) {
-        _ = Rollback.perform(created: Array(m.created.dropFirst(before)), targets: t, work: t.work, saves: .rollback,
+    ///
+    /// Which paths: the manifest entries added by this run, plus every path this run announced inside PORT_WORK.
+    /// A rebuild's `CREATED` for a path that an earlier run already listed (the app folder, or a leftover in PORT_WORK)
+    /// adds nothing new to the manifest, so it must not delete what the player already had: the earlier app stays.
+    /// Work files are only build leftovers, so those go even when an earlier run listed them.
+    private func undo(_ t: ResolvedTargets, _ m: Manifest, _ before: Int, _ workAnnounced: [String], _ previous: Manifest?, _ legacy: Bool, _ sink: (SessionEvent) -> Void) {
+        let again = workAnnounced.filter { !m.created.dropFirst(before).contains($0) }
+        _ = Rollback.perform(created: again + Array(m.created.dropFirst(before)), targets: t, work: t.work, saves: .rollback,
                                  keep: config.keepPaths(data: t.data))
         if let previous, !legacy { try? Manifest.atomicWrite(try encode(previous), to: manifestURL) }
         else {

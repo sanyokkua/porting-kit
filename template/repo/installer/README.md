@@ -13,7 +13,7 @@ work). The app shows the screens, keeps the manifest, and rolls back exactly wha
 | `Package.swift` | Swift package: library `InstallerCore`, app `InstallerApp`, tests `InstallerCoreTests`. No third-party packages. |
 | `Sources/InstallerCore/` | Everything except the windows: config, probe result, line protocol, manifest and `paths.ini`, rollback, changelog diff, the screen state machine (`InstallerModel`), `ProcessRunner`, `InstallerSession` (probe, install, remove), `HeadlessRunner`. |
 | `Sources/InstallerApp/` | The SwiftUI app: one window, one view per screen. `main.swift` runs the headless runner when `<PREFIX>_NO_UI=1`. |
-| `tests/` | Swift Testing tests. `tests/fixtures/` holds a fake probe and a fake install script that only create small files (no game data). |
+| `tests/` | Swift Testing tests. `tests/fixtures/` holds a fake probe and fake install scripts (one follows the app swap rule) that only create small files (no game data). |
 | `installer.json` | Example config for the sample game "Sample Racer (PS2)". |
 | `probe.example.py` | Example probe (Python 3.9 standard library, read-only). |
 | `install_steps.example.sh` | Example install script with the line protocol and a real Command Line Tools check. |
@@ -36,6 +36,11 @@ work). The app shows the screens, keeps the manifest, and rolls back exactly wha
    anything written but not announced is not rolled back, and a `CREATED` for a path outside the allowed folders
    fails the install at once.
    `ERROR <message>` must be plain words the player can act on.
+   **App swap rule:** a rebuild must never leave the player without an app. Build the new app in `$PORT_WORK` (announce
+   it with `CREATED`), and as the very last action of the script move the old app aside inside `$PORT_WORK`, rename the
+   new one into `$PORT_APP`, then delete the old one. Never delete or write into `$PORT_APP` before that. The example
+   script's `swap_app` does it. A failed rebuild rolls back only what it added to the manifest plus what it announced
+   inside `PORT_WORK`, so an earlier app (already in the manifest) is never deleted by rollback.
 4. **Old installer marker (ports that had the bash installer).** JSON has no comments, so this is a README note:
    `installer.json` may have `"legacy_install": { "marker": "~/Library/Application Support/{title}/game/<main exe>", "sha1": "<hex>", "keep": ["UDATA", "TDATA"] }`.
    TODO(port): name a file **this** game's disc really has (see spec 2.7); `sha1` is optional and, when given, must

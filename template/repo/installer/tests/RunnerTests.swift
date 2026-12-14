@@ -188,6 +188,41 @@ struct HeadlessEndToEndTests {
         #expect(r.d.exists(r.apps + "/Sample Racer (PS2).app/run"))
     }
 
+    /// A copy of the fixtures whose install script is fake_swap_steps.sh (the app swap rule).
+    func swapResources() throws -> TempDir {
+        let res = TempDir()
+        for f in ["installer.json", "fake_probe.sh"] {
+            try FileManager.default.copyItem(at: Fixtures.dir.appendingPathComponent(f), to: res.url.appendingPathComponent(f))
+        }
+        try FileManager.default.copyItem(at: Fixtures.dir.appendingPathComponent("fake_swap_steps.sh"),
+                                         to: res.url.appendingPathComponent("fake_steps.sh"))
+        return res
+    }
+
+    @Test func aRebuildThatFailsBeforeTheSwapLeavesTheEarlierAppUntouched() throws {
+        let r = Rig(), res = try swapResources()
+        func run(_ extra: [String: String], _ fake: [String: String]) throws -> Int32 {
+            var lines: [String] = []
+            return HeadlessRunner.run(config: try Fixtures.config(), resources: res.url, env: r.env(extra), home: r.home,
+                                      extraEnvironment: fake) { lines.append($0) }
+        }
+        let run1 = r.apps + "/Sample Racer (PS2).app/run"
+        #expect(try run(["SR_IMPORT_ISO": r.disc()], ["FAKE_BUILD": "1"]) == 0)
+        #expect(try String(contentsOfFile: run1, encoding: .utf8) == "build 1\n")
+        let manifest = try Data(contentsOf: URL(fileURLWithPath: r.player + "/install.json"))
+
+        // fails after the new app is built in the work folder, before the swap
+        #expect(try run(["SR_ACTION": "rebuild"], ["FAKE_BUILD": "2", "FAKE_FAIL_AT": "finish"]) == 3)
+        #expect(try String(contentsOfFile: run1, encoding: .utf8) == "build 1\n")     // byte-identical, still there
+        #expect(!r.d.exists(r.player + "/game/work/app.new"))                          // the half-built copy is cleaned up
+        #expect(try Data(contentsOf: URL(fileURLWithPath: r.player + "/install.json")) == manifest)
+
+        // and a rebuild that gets through swaps in the new app
+        #expect(try run(["SR_ACTION": "rebuild"], ["FAKE_BUILD": "3"]) == 0)
+        #expect(try String(contentsOfFile: run1, encoding: .utf8) == "build 3\n")
+        #expect(!r.d.exists(r.player + "/game/work/app.old"))
+    }
+
     @Test func scriptWritingOutsideItsFoldersFailsTheInstall() throws {
         let r = Rig()
         let outside = r.d.write("outside/precious.txt")
