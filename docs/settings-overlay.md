@@ -168,11 +168,39 @@ The rules are in [principles.md](principles.md#gamepad-mapping). How the templat
 - **Default map by position.** South→Cross/A, east→Circle/B, west→Square/X, north→Triangle/Y. L1/R1 go to the
   shoulders. Triggers go to L2/R2 (PS), L/R (Xbox) or LT/RT (360). The original Xbox's Black and White go to the
   shoulders, and its triggers to L/R. A port may override this in its table, with the reason in the help text.
-- **Values.** `input_map_read()` returns, for each console control, `down` (0/1) and `value` (0..255). Triggers are
-  scaled 0..1 → 0..255. A pressure control pressed on a digital button reads 255. Sticks are converted to the
-  console's range, with the dead zone applied here and only here, and Y follows the console's direction.
-- **Keyboard.** Each console control has a default key (from the game's controls list), and the player can rebind it
-  in Controls. Binding a key that is already used swaps the two.
+- **Values.** `input_map_read()` returns, for each console control, `down` (0/1), `value` (0..255) and, for sticks,
+  `axis`. Triggers are scaled 0..1 → 0..255. A pressure control pressed on a digital button reads 255. Y follows the
+  console's direction.
+- **Stick shaping is opt-in.** `InputMap.dead_zone` (set with `overlay_set_dead_zone`): above 0 it is a radial zone, and
+  the rest is stretched to the full range. At **0** each axis passes through as the pad reported it, with no circle clamp
+  and no clamp in the adapter (`sdl_common.h` keeps SDL's -32768..32767 as value / 32767, so -1.00003 is possible). A
+  game that has its own zone, range or curve sets 0 and leaves `stick_range` off, so the overlay never shapes it twice.
+  `stick_range` (off by default) stretches each of 8 directions by the travel the pad was seen to reach there
+  (`input_pad_learn`, floor 0.60), for a pad whose sticks do not reach the corners.
+- **Exact console conversions.** `ConsoleDef.exact` (the original Xbox): the trigger is `axis >> 7`, Y is `-1 - axis`
+  and X the raw axis, as the Xbox recomp's SDL code did, so a port reads the same numbers as before. Other consoles:
+  `round(level * 255)` and `-axis`, with -32768 held at -32767. A new console that must match an older code path sets
+  `exact` and gets a test over every stick and trigger value (the NFSU port's `nfsu1_pad_test` is the model).
+- **Keyboard, by physical key.** Key names are SDL scancode names (`SDL_GetScancodeName`): "W" is the key where QWERTY
+  has W, on any layout (AZERTY included); "Return", "Keypad Enter", "Left". The table, `settings.ini` and the capture in
+  Controls all use them. `sdl2_key_test` checks it with a key whose layout letter differs.
+- **Key lists.** A control has any number of keys: `"Return|Keypad Enter"` in the table (`default_key`), and in
+  `settings.ini` as `key.<control>=A|B`. A stick axis takes two lists: `default_key` is the positive direction and
+  `default_key_neg` the negative one (`key.left_stick_x=D`, `key.left_stick_x.negative=A`; positive is the console's, so
+  up on a Y that is up). A key is full travel whatever the zone says; with keys on both sides the larger count wins and
+  equal counts cancel. One key may sit on several controls. In Controls, an axis row waits for two keys (the "-" key,
+  then the "+" key); binding a key another control holds swaps the two.
+- **Keys mode.** `overlay_set_keys_mode`: 0 off; 1 (default) the keyboard is port 0 only while no pad is connected;
+  2 the keyboard is a pad of its own, port 0 without a pad, else the port after the pads. A key never merges into a
+  pad's report. The game reads a port with `overlay_input_read_game(port, out)` (up to 4 pads, the active one first),
+  `overlay_input_ports()` counts them; `overlay_input_read` does not consume anything (the live test uses it).
+- **Press latch.** A tap shorter than the game's read interval would be lost. Each press is noted as the event arrives
+  (key down, pad button down, trigger past a third), and the game's read shows it down for `min_reads` reads (default
+  2, 1..5; `overlay_set_latch(enabled, min_reads)`). Axes are not latched. A blocked read (menu open) is neutral and
+  clears the latch. `post_pad` sets what the game reads at once, and input is injected under the lock, so a script step and
+  a real press cannot tear a read.
+- **Rumble.** The game calls `overlay_rumble(port, low, high)` from any thread; `overlay_main_tick` plays it on the pad
+  behind that port (1 s, renewed by the game).
 - **The live test.** Controls → "Test controller and keys" opens the test. The core reads `input_map_read()`, the same
   values the runtime turns into the game's report, and:
   - lights the console control on the diagram;
@@ -191,7 +219,10 @@ The rules are in [principles.md](principles.md#gamepad-mapping). How the templat
   - a digital press of a pressure control reads 255;
   - the dead zone;
   - the Y direction;
-  - a key binding swap.
+  - a key binding swap;
+  - zone 0 passes every value through; the exact Xbox conversion; the learned range; key lists and negative keys;
+  - the press latch (a tap between two reads, the hold length, axes excluded);
+  - `sdl2_key_test.cpp`: physical keys through the SDL2 adapter.
 
 ## 7. The game table (`overlay_options.h`)
 

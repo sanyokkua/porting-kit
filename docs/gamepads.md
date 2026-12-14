@@ -89,6 +89,14 @@ Done in the template's overlay (`overlay/input/`, with unit tests in `overlay/te
   unit-tested (the function and the menu text for PS4 and Xbox One types) but were not checked on a real pad. Check with
   an Xbox pad when one is available.
 
+- **Raw axis range and exact consoles.** The adapters pass SDL's axis as value / 32767 without clamping (-32768 gives
+  -1.00003). `ConsoleDef.exact` (the original Xbox) turns that back into the pad's own integer (trigger `axis >> 7`,
+  Y `-1 - axis`), so a recompiled game reads the numbers it read before. Stick shaping (zone, learned range) is opt-in
+  and off at zone 0.
+- **Keys and pads.** Keys are SDL scancode names, lists with `|`, two lists for an axis; the keyboard is a port of its
+  own (`keys_mode`), never merged into a pad. A press latch keeps a tap that falls between two game reads. Rumble
+  goes through `overlay_rumble(port, low, high)`. See `settings-overlay.md` section 6.
+
 Still open:
 - The original Xbox "Duke" placement of Black and White (section 3) is not checked; the diagram follows the Controller S.
 
