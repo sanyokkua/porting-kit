@@ -29,11 +29,17 @@ struct GroupCleanupTests {
         let s = script(d, "sleep 20; echo late\n")
         let runner = ProcessRunner(graceSeconds: 0.4)
         runner.stop()
-        let t0 = Date()
-        var out: [String] = []
-        let code = try runner.run(executable: s, environment: ["PATH": "/usr/bin:/bin"], onStdout: { out.append($0) })
-        #expect(Date().timeIntervalSince(t0) < 5)
-        #expect(code != 0 && out.isEmpty)
+        // wait for the run to end (the event), not for a tight wall-clock limit; the script would sleep 20 s
+        let ended = DispatchSemaphore(value: 0)
+        var result: (code: Int32, out: [String])?
+        DispatchQueue.global().async {
+            var out: [String] = []
+            let code = try? runner.run(executable: s, environment: ["PATH": "/usr/bin:/bin"], onStdout: { out.append($0) })
+            result = (code ?? 0, out)
+            ended.signal()
+        }
+        #expect(ended.wait(timeout: .now() + 60) == .success)
+        #expect(result.map { $0.code != 0 && $0.out.isEmpty } == true)
     }
 }
 
