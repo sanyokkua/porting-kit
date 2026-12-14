@@ -40,6 +40,7 @@ through these docs, phase by phase, with the output each phase must leave.
 | [project-structure.md](project-structure.md) | port repo layout, what to commit/ignore, vendoring, naming, README structure, several games in one repo |
 | [macos.md](macos.md) | Command Line Tools, SDK, deps, signing, threads, memory order, Metal/MoltenVK, shell traps |
 | [settings-overlay.md](settings-overlay.md) | the overlay spec: layout, navigation, host API, input map and live test, the game table, testing |
+| [gamepads.md](gamepads.md) | source-console pads vs the player's pad: positions, analog vs digital, Black/White, PS1 digital pad, open items |
 | [release-and-installer.md](release-and-installer.md) | DMG + kit model, the installer app (screens, config, probe, step protocol, manifest, rollback), disc checks, release checklist, notes style |
 | [licensing-and-credits.md](licensing-and-credits.md) | GPL-3.0-or-later, upstream licences, NOTICE, credits |
 | [testing-and-debugging.md](testing-and-debugging.md) | gates, instruction tests, differential tests, A/B, recordings |

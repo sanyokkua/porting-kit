@@ -74,3 +74,7 @@ Motion Blur; Frame Rate 60/30. See [settings overlay](../settings-overlay.md).
 ## Open
 
 - 120 fps, HUD for 16:10, draw distance (all need new addresses).
+
+## Controls (official manual, page 5)
+
+Right trigger throttle; left trigger brake/reverse; left stick and D-pad steer; A e-brake (handbrake); B nitrous; X shift up; Y shift down; Black look back; White change camera; Back reset car; Start pause. Menus: up/down highlight, left/right change, A select, B back, Y help. The right stick is not used. Source: the 2003 Xbox manual, checked 2026-12-14. NFSU2's loading-screen pad picture (PS2) is a different game and differs.

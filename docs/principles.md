@@ -86,6 +86,7 @@ What each section holds (include a row only if it works in this game):
 ### Gamepad mapping
 
 The game must get the exact input it was written for, whatever pad the player connects.
+The facts per pad (Xbox, Xbox 360, Xbox One, PS1 to PS5) are in [gamepads.md](gamepads.md).
 
 - **On the Mac there is no XInput or DirectInput.** Pads reach the app through macOS (HID and the Game Controller
   framework). SDL's gamepad API turns every supported pad into one standard layout: `SDL_Gamepad` in SDL3 ports,
