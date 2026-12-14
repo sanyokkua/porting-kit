@@ -389,7 +389,7 @@ void pad_item(Frame &f, float x, float y, float w, float h, int idx, bool focuse
 
   // the mapping table
   float tx = x + dw + fs(f, 20), tw = w - dw - fs(f, 20), rowh = fs(f, 28), size = fs(f, 16);
-  float c1 = tx, c2 = tx + tw * 0.34f, c3 = tx + tw * 0.56f;
+  float c1 = tx, c2 = tx + tw * 0.25f, c3 = tx + tw * 0.60f;
   float key_w = c3 - c2 - fs(f, 12) - fs(f, 8);          // the room for the key names: the chip's padding and a gap
   const ConsoleDef &def = console_def(c.map.console);
   text_c(f, c1, y + rowh / 2, fs(f, 13.5f), kDim, c.info->pad == OV_PAD_KEYBOARD ? "Pad button" : "Button");
