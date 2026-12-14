@@ -33,6 +33,12 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 - **Sections** always appear in the order Graphics, Sound, Controls, Tweaks, Other. A section with no rows is hidden.
 - **Header**: the game title, the source platform, the port version, the installer version that built this install
   (from `paths.ini`, see section 5) and the open keys.
+- **Choice order (owner, 2026-12-14)**: every row's choices run from the original game's value, the lowest, or off,
+  on the left, up to the highest quality or on, on the right. Examples: Off → On; 1x → 2x → 3x → 4x; 30 → 60 → 120 →
+  Unlimited; Off → Bloom → Bloom + AO; Off → Without a controller → Always. Choices that are not more or less of
+  something (Gamma Original → Modern → Warm) keep the original first. `row_order_problem()` checks this in the port's
+  table test: "Off", "None" and "Original" first, "Unlimited" and "Max" last, numbers rising. The stored `settings.ini`
+  values do not depend on the order, so reordering needs no migration when each choice has its own value.
 - **Rows**: a label, optional tags ("changes game" on Tweaks rows, "restart" while a start-time value differs from the
   running one), and a value between ◀ ▶. An action row shows its button text instead. A group title may sit between rows.
 - **Help** for the focused row, in three parts: what it does, what you will see, watch out. All three are required.

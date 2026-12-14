@@ -66,6 +66,9 @@ for the game's own options.
   with Back+Start, F1 or Cmd+,; close with the same keys, Esc or B.
 - **Help on every row,** in simple, non-technical words: what it does, what the player will see, what can go wrong
   (for example "may cause stutter on older Macs", "needs a restart").
+- **Values rise from left to right:** the original, lowest or off value is on the left, and quality goes up to the right
+  (Off → On, 1x → 2x → 3x → 4x, 30 → 60 → 120 → Unlimited). Every port's table test checks it with
+  `row_order_problem()` ([settings-overlay.md](settings-overlay.md)).
 - **Close Menu** hides the menu and returns to the game with no input leaking into it.
 - **Exit Game** asks once, then quits through the same path as the app's normal quit: settings saved, threads stopped,
   audio and GPU released, no crash on the way out.
