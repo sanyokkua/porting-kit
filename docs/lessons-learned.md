@@ -437,4 +437,23 @@ One line each; the detail lives in the page linked.
 146. A "done once" marker for a change the game must save goes from pending to done only when the game's own save
     runs (hook it); match the names the load and the save use (NFS5 PC: "1KKK" and "KKK", 2026-12-10).
 
+## NFSU pilot 2026-12-14: template bugs found by the first real port
+
+- Installer: a headless legacy Rebuild ignored `<PREFIX>_INSTALL_DIR` / `_DATA_DIR` and wrote into the real
+  `/Applications`; the overrides now live in the session and win for every action. A run under another `HOME` with the
+  default app folder is refused.
+- `build_installer.sh` changed directory before using its arguments; paths are made absolute first.
+- The Swift binary kept debug symbols with the builder's folders; the script runs `strip -S` and signs again.
+- macOS `/usr/bin/python3` writes bytecode to `~/Library/Caches/com.apple.python` even with `-I`; every call and
+  shebang uses `-IB`.
+- A first install into a non-empty data folder: announce only paths that did not exist before, leave the rest alone.
+- Overlay: the Metal screenshot handler read a caller's string after it was gone (every shot failed); the path is copied.
+- `overlay.cmake` overwrote `OVERLAY_PORT_VERSION` and read the wrong `VERSION`; a preset wins, else the project root.
+- The core ignored the port's own game-dir variable; `OverlayGameInfo.paths` hook, then `paths.ini`, then defaults.
+- The bottom hint line was clipped ("Q/E sec"); it picks the longest wording that fits.
+- No log line per setting change; `[overlay] <label> = <value>` now.
+- `compile_check.sh` needed SDL3 and the Vulkan headers; each backend is optional and the paths come from env.
+- Same day, from the owner's pad notes: a PS1 digital pad variant, host names in labels, glyphs by pad family.
+- A timing test (`stopBeforeTheSpawnIsNotLost`, 5.08 s against 5 s) now waits on the event.
+
 Symptom lookup: [top-issues.md](top-issues.md).
