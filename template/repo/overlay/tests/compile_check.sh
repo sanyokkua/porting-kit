@@ -21,6 +21,9 @@ HAVE_SDL3=0; HAVE_SDL2=0; HAVE_VULKAN=0
 [ -f "$SDL3_INCLUDE/SDL3/SDL.h" ] && HAVE_SDL3=1
 [ -f "$SDL2_INCLUDE/SDL.h" ] && HAVE_SDL2=1
 [ -f "$VULKAN_INCLUDE/vulkan/vulkan.h" ] && HAVE_VULKAN=1
+# A port may trim what it does not ship (the Vulkan backend, the SDL3 adapter): a missing source is skipped as well.
+[ -f "$HERE/sdl/overlay_sdl3.cpp" ] || { HAVE_SDL3=0; }
+[ -f "$HERE/vulkan/overlay_vulkan.cpp" ] || { HAVE_VULKAN=0; }
 IMGUI=$HERE/third_party/imgui
 GEN=$BUILD/generated
 mkdir -p "$BUILD" "$GEN"
@@ -105,7 +108,12 @@ clang++ $TESTFLAGS "$HERE/tests/overlay_core_test.cpp" "$HERE/core/overlay_core.
   "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" -o "$BUILD/overlay_core_test"
 clang++ $TESTFLAGS "$HERE/tests/example_table_test.cpp" "$HERE/example_options.cpp" "$HERE/core/overlay_core.cpp" \
   "$HERE/core/overlay_draw.cpp" "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" -o "$BUILD/example_table_test"
-for t in input_map_test overlay_core_test example_table_test; do
+if [ $HAVE_SDL2 = 1 ]; then      # keys are scancodes: needs the SDL2 adapter itself
+  clang++ $TESTFLAGS -I$SDL2_INCLUDE "$HERE/tests/sdl2_key_test.cpp" "$HERE/sdl/overlay_sdl2.cpp" "$HERE/core/overlay_core.cpp" \
+    "$HERE/core/overlay_draw.cpp" "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" -L$SDL2_LIB -lSDL2 -o "$BUILD/sdl2_key_test"
+  KEY_TEST=sdl2_key_test
+else step "skipped: no SDL2 (tests/sdl2_key_test.cpp)"; KEY_TEST=; fi
+for t in input_map_test overlay_core_test example_table_test $KEY_TEST; do
   step "run $t"
   "$BUILD/$t"
 done

@@ -40,7 +40,35 @@ void close_pad(SDL_JoystickID id) {
     }
 }
 
-float axis(SDL_Gamepad *gp, SDL_GamepadAxis a) { return std::max(-1.0f, SDL_GetGamepadAxis(gp, a) / 32767.0f); }
+float axis(SDL_Gamepad *gp, SDL_GamepadAxis a) { return axis_to_float(SDL_GetGamepadAxis(gp, a)); }
+float trigger(SDL_Gamepad *gp, SDL_GamepadAxis a) { return trigger_to_float(SDL_GetGamepadAxis(gp, a)); }
+
+// SDL's button -> the pad position; -1 for a button the map does not know.
+int pos_of_button(Uint8 button) {
+  switch (button) {
+    case SDL_GAMEPAD_BUTTON_SOUTH: return POS_SOUTH;
+    case SDL_GAMEPAD_BUTTON_EAST: return POS_EAST;
+    case SDL_GAMEPAD_BUTTON_WEST: return POS_WEST;
+    case SDL_GAMEPAD_BUTTON_NORTH: return POS_NORTH;
+    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return POS_L1;
+    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return POS_R1;
+    case SDL_GAMEPAD_BUTTON_BACK: return POS_BACK;
+    case SDL_GAMEPAD_BUTTON_START: return POS_START;
+    case SDL_GAMEPAD_BUTTON_LEFT_STICK: return POS_LSTICK;
+    case SDL_GAMEPAD_BUTTON_RIGHT_STICK: return POS_RSTICK;
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: return POS_DPAD_UP;
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return POS_DPAD_DOWN;
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return POS_DPAD_LEFT;
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return POS_DPAD_RIGHT;
+    default: return -1;
+  }
+}
+
+int slot_of(SDL_JoystickID id) {
+  for (int i = 0; i < PadSet::MAX; i++)
+    if (g_gamepad[i] && g_id[i] == id) return i;
+  return -1;
+}
 
 // Which letters the pad's face buttons carry, from the pad itself (the label of its south button), else from its type.
 int layout_of(SDL_Gamepad *gp) {
@@ -86,8 +114,8 @@ void fill(SDL_Gamepad *gp, InputPad &p) {
   p.v[POS_LY] = axis(gp, SDL_GAMEPAD_AXIS_LEFTY);
   p.v[POS_RX] = axis(gp, SDL_GAMEPAD_AXIS_RIGHTX);
   p.v[POS_RY] = axis(gp, SDL_GAMEPAD_AXIS_RIGHTY);
-  p.v[POS_LT] = std::max(0.0f, axis(gp, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
-  p.v[POS_RT] = std::max(0.0f, axis(gp, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+  p.v[POS_LT] = trigger(gp, SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+  p.v[POS_RT] = trigger(gp, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
   p.connected = true;
   p.layout = layout_of(gp);
   p.family = family_of(gp);
@@ -111,7 +139,9 @@ void overlay_init(SDL_Window *window) {
 int overlay_sdl_event(const SDL_Event *e) {
   switch (e->type) {
     case SDL_EVENT_KEY_DOWN: case SDL_EVENT_KEY_UP: {
-      const char *name = SDL_GetKeyName(e->key.key);
+      // The physical key, as SDL names its scancode ("W" is the key where QWERTY has W, on any layout): the table, the
+      // settings.ini and the capture in Controls all use these names.
+      const char *name = SDL_GetScancodeName(e->key.scancode);
       bool down = e->type == SDL_EVENT_KEY_DOWN;
       int mods = mods_of(e->key.mod);
       bool used = key_would_be_used(name, down, mods);
@@ -132,7 +162,18 @@ int overlay_sdl_event(const SDL_Event *e) {
       return core().open_mirror.load();
     case SDL_EVENT_GAMEPAD_ADDED: open_pad(e->gdevice.which); return 0;
     case SDL_EVENT_GAMEPAD_REMOVED: close_pad(e->gdevice.which); return 0;
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: return input_blocked() ? 1 : 0;   // releases always pass
+    case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
+      int slot = slot_of(e->gbutton.which), pos = pos_of_button(e->gbutton.button);
+      if (slot >= 0 && pos >= 0) post_pad_press(slot, pos);   // a tap between two game reads is still seen
+      return input_blocked() ? 1 : 0;                         // releases always pass
+    }
+    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+      if (e->gaxis.value > kTriggerLatch &&
+          (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || e->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
+        int slot = slot_of(e->gaxis.which);
+        if (slot >= 0) post_pad_press(slot, e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? POS_LT : POS_RT);
+      }
+      return 0;
     case SDL_EVENT_WINDOW_FOCUS_LOST: post_release_all(); return 0;
     default: return 0;
   }
@@ -141,7 +182,19 @@ int overlay_sdl_event(const SDL_Event *e) {
 void overlay_main_tick(void) {
   for (int i = 0; i < PadSet::MAX; i++)
     if (g_gamepad[i]) fill(g_gamepad[i], g_pads.now[i]);
-  post_pad(g_pads.update());
+  g_pads.update();
+  const InputPad *pads[PadSet::MAX];
+  int slots[PadSet::MAX];
+  int n = g_pads.order(pads, slots);
+  InputPad copy[PadSet::MAX];
+  for (int i = 0; i < n; i++) copy[i] = *pads[i];
+  post_pads(copy, slots, n);
+  for (int port = 0; port < PadSet::MAX; port++) {         // the rumble the game asked for, on the pad behind that port
+    uint16_t low, high;
+    if (!rumble_take(port, &low, &high)) continue;
+    int src = port_source(port);
+    if (src >= 0 && src < PadSet::MAX && g_gamepad[src]) SDL_RumbleGamepad(g_gamepad[src], low, high, 1000);
+  }
   run_requests();
 }
 

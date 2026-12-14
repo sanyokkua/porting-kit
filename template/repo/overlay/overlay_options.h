@@ -48,11 +48,13 @@ typedef struct OverlayGameInfo {
   int stick_as_dpad;           /* 0 (the original feel): a host stick does nothing for OV_PAD_PS1; 1: the left stick also presses the D-pad */
 } OverlayGameInfo;
 
+/* Key names are SDL_GetScancodeName names: the physical key (QWERTY position), the same on every keyboard layout. */
 /* One line of the controls table: a control of the source console (input_map.h), what it does here, its default key. */
 typedef struct OverlayControl {
   int console_control;
   const char *function;
-  const char *default_key;     /* an SDL key name: "W", "Space", "Return", "Left Shift" */
+  const char *default_key;     /* SDL key names, "|" between several: "W", "Return|Keypad Enter". An axis: the positive keys */
+  const char *default_key_neg; /* an axis only: the negative keys ("Left|A"). NULL for a button */
 } OverlayControl;
 
 const OverlayRow      *overlay_game_rows(int *count);
