@@ -37,12 +37,15 @@ work). The app shows the screens, keeps the manifest, and rolls back exactly wha
    fails the install at once.
    `ERROR <message>` must be plain words the player can act on.
 4. **Old installer marker (ports that had the bash installer).** JSON has no comments, so this is a README note:
-   `installer.json` may have `"legacy_install": { "marker": "~/Library/Application Support/{title}/game/<main exe>", "sha1": "<hex>" }`.
+   `installer.json` may have `"legacy_install": { "marker": "~/Library/Application Support/{title}/game/<main exe>", "sha1": "<hex>", "keep": ["UDATA", "TDATA"] }`.
    TODO(port): name a file **this** game's disc really has (see spec 2.7); `sha1` is optional and, when given, must
    match. Without an `install.json`, an existing marker file makes the app show "Already installed" (version "earlier
    installer", Rebuild recommended). The first successful Rebuild writes a normal `install.json`; a failed one leaves
    none. Remove deletes only the default app and game data folder (saves only if the player ticks the box; logs and
-   everything else stay), and the Remove sheet says so. The example `installer.json` does not set it.
+   everything else stay), and the Remove sheet says so.
+   `keep` is optional: paths relative to the data folder where the game keeps its own saves (older Xbox ports:
+   `UDATA`, `TDATA`). Remove (legacy or not) and rollback never delete them unless the player ticks "delete saves";
+   the data folder stays if one is inside it. Paths that are empty, absolute or have `..` are ignored. The example `installer.json` does not set it.
 5. Put a `CHANGELOG.md` with `## <version> (<date>)` sections and `- ` items in the app, for the "what changed" list.
 
 Notes on what the app does:

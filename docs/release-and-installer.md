@@ -94,6 +94,11 @@ Stop question.
 `{title}` expands to the title. If `/Applications` is not writable, the app default falls back to `~/Applications`.
 A target that the port cannot move has `"changeable": false` and a `"why"` line, which the screen shows.
 
+Optional `"legacy_install": { "marker": "<file>", "sha1": "<hex>", "keep": ["UDATA", "TDATA"] }` is for ports that had
+the old bash installer. `marker` finds an old install (no `install.json`). `keep` lists paths relative to the data
+target that hold the game's own saves (the older Xbox ports keep `UDATA` and `TDATA` inside the data folder). Paths
+that are empty, absolute or contain `..` are ignored.
+
 ### 2.3 Probe
 
 `probe <path>` reads the image or folder (read-only, no writes anywhere) and prints one JSON object on stdout:
@@ -155,7 +160,9 @@ Any other line is logged. The script's stderr goes to the install log
   and `PORT_WORK`, never deletes a target's parent, and keeps a saves folder that is not empty. A failed or stopped
   first install also removes `install.json`.
 - **Remove:** the same deletion from the manifest. Saves and settings are removed only if the player ticked the box.
-  `install.json` goes last.
+  `install.json` goes last. Without the tick, the `keep` paths of 2.2 are never deleted, in a legacy remove, a normal
+  remove or a rollback; a folder that holds one (the data folder) is emptied around it and stays. With the tick they go.
+  A legacy remove (no `install.json`) deletes only the app and the data folder, so `keep` is what protects saves there.
 - **Rebuild:** runs the script with `PORT_MODE=rebuild` against the installed targets. Saves and settings stay.
   The manifest gets the new versions and the new `created` entries.
 - An `install.json` from a newer schema is not touched: the app says the game was installed by a newer installer and

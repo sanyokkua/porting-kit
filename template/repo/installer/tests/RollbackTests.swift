@@ -100,4 +100,31 @@ struct RollbackTests {
         let r = Rollback.perform(created: [t.app], targets: t, work: work, saves: .rollback)
         #expect(r.removed.isEmpty && r.refused.isEmpty && r.kept.isEmpty)
     }
+
+    @Test func keptPathsInsideTheDataFolderSurviveRemoveAndRollback() throws {
+        for mode in [Rollback.Saves.keep, .rollback] {
+            let d = TempDir(); let (t, work) = setup(d)
+            let sav = d.write("player/game/UDATA/x.sav"); _ = d.write("player/game/media/a.bin"); _ = d.write("Apps/G.app/run")
+            let r = Rollback.perform(created: [t.app, t.data], targets: t, work: work, saves: mode, keep: [t.data + "/UDATA"])
+            #expect(d.exists(sav))
+            #expect(!d.exists(t.data + "/media"))
+            #expect(!d.exists(t.app))
+            #expect(r.kept == [t.data])
+        }
+    }
+
+    @Test func keptPathsGoWhenSavesAreDeleted() throws {
+        let d = TempDir(); let (t, work) = setup(d)
+        _ = d.write("player/game/UDATA/x.sav")
+        _ = Rollback.perform(created: [t.data], targets: t, work: work, saves: .delete, keep: [t.data + "/UDATA"])
+        #expect(!d.exists(t.data))
+    }
+
+    @Test func aKeptPathAndTheSavesFolderAreBothProtected() throws {
+        let d = TempDir()
+        let t = ResolvedTargets(app: d.sub("Apps/G.app"), data: d.sub("player/game"), saves: d.sub("player/game/saves"), logs: d.sub("logs"))
+        let a = d.write("player/game/UDATA/x.sav"), b = d.write("player/game/saves/s.sav"), c = d.write("player/game/junk")
+        _ = Rollback.perform(created: [t.data], targets: t, work: t.work, saves: .keep, keep: [t.data + "/UDATA"])
+        #expect(d.exists(a) && d.exists(b) && !d.exists(c))
+    }
 }

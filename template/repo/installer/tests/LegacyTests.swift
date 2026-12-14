@@ -10,6 +10,7 @@ struct LegacyTests {
     struct Rig {
         let d = TempDir()
         var home: URL { URL(fileURLWithPath: d.sub("home")) }
+        var apps: String { d.sub("Apps") }
         var player: String { d.sub("home/Library/Application Support/Sample Racer (PS2)") }
         func session(_ c: PortConfig? = nil) throws -> InstallerSession {
             InstallerSession(config: try c ?? Fixtures.config(), resources: Fixtures.dir, home: home)
@@ -93,5 +94,22 @@ struct LegacyTests {
         #expect(try r.run(["SR_ACTION": "remove", "SR_DELETE_SAVES": "1"]).code == 0)
         #expect(!r.d.exists(save))
         #expect(r.d.exists(other))      // logs are not in the old installer's record: never touched
+    }
+
+    @Test func legacyRemoveKeepsTheGamesOwnSavesInsideTheDataFolder() throws {
+        let r = Rig(); r.oldInstall()
+        let udata = r.d.write("home/Library/Application Support/Sample Racer (PS2)/game/UDATA/x.sav")
+        let tdata = r.d.write("home/Library/Application Support/Sample Racer (PS2)/game/TDATA/y.sav")
+        let other = r.d.write("home/Library/Application Support/Sample Racer (PS2)/game/media/a.bin")
+        #expect(try r.run(["SR_ACTION": "remove"]).code == 0)
+        #expect(r.d.exists(udata) && r.d.exists(tdata))     // the data folder stays, because something kept is inside
+        #expect(!r.d.exists(other))
+        #expect(!r.d.exists(r.player + "/game/legacy.bin"))
+        #expect(!r.d.exists(r.apps + "/Sample Racer (PS2).app"))
+        // with the tick they go too
+        r.oldInstall()
+        #expect(try r.run(["SR_ACTION": "remove", "SR_DELETE_SAVES": "1"]).code == 0)
+        #expect(!r.d.exists(udata) && !r.d.exists(tdata))
+        #expect(!r.d.exists(r.player + "/game"))
     }
 }

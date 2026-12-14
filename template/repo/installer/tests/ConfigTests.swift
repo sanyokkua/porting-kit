@@ -6,7 +6,7 @@ import Testing
 @testable import InstallerCore
 
 struct ConfigTests {
-    let home = URL(fileURLWithPath: "/Users/tester")
+    let home = URL(fileURLWithPath: "/home/tester")
 
     @Test func decodesTheSampleConfig() throws {
         let c = try Fixtures.config()
@@ -23,14 +23,14 @@ struct ConfigTests {
     @Test func expandsTitleAndTilde() throws {
         let t = try Fixtures.config().resolvedTargets(home: home, applicationsWritable: true)
         #expect(t.app == "/Applications/Sample Racer (PS2).app")
-        #expect(t.data == "/Users/tester/Library/Application Support/Sample Racer (PS2)/game")
-        #expect(t.saves == "/Users/tester/Library/Application Support/Sample Racer (PS2)/saves")
-        #expect(t.logs == "/Users/tester/Library/Application Support/Sample Racer (PS2)/logs")
+        #expect(t.data == "/home/tester/Library/Application Support/Sample Racer (PS2)/game")
+        #expect(t.saves == "/home/tester/Library/Application Support/Sample Racer (PS2)/saves")
+        #expect(t.logs == "/home/tester/Library/Application Support/Sample Racer (PS2)/logs")
     }
 
     @Test func applicationsFallsBackToHome() throws {
         let t = try Fixtures.config().resolvedTargets(home: home, applicationsWritable: false)
-        #expect(t.app == "/Users/tester/Applications/Sample Racer (PS2).app")
+        #expect(t.app == "/home/tester/Applications/Sample Racer (PS2).app")
     }
 
     @Test func titleWithApostropheSurvives() throws {
@@ -100,5 +100,18 @@ struct ProbeTests {
     @Test func missingVerdictOrGarbageThrows() {
         #expect(throws: (any Error).self) { try ProbeResult.decode(Data("{}".utf8)) }
         #expect(throws: (any Error).self) { try ProbeResult.decode(Data("not json".utf8)) }
+    }
+
+    @Test func legacyKeepIsReadAndResolvedInsideTheDataFolder() throws {
+        var c = try Fixtures.config()
+        #expect(c.legacyInstall?.keep == ["UDATA", "TDATA"])
+        #expect(c.keepPaths(data: "/d/game") == ["/d/game/UDATA", "/d/game/TDATA"])
+        // anything that could leave the data folder is dropped
+        c.legacyInstall?.keep = ["../saves", "/etc", "", "a/../../b", "ok/sub"]
+        #expect(c.keepPaths(data: "/d/game") == ["/d/game/ok/sub"])
+        c.legacyInstall?.keep = nil
+        #expect(c.keepPaths(data: "/d/game").isEmpty)
+        c.legacyInstall = nil
+        #expect(c.keepPaths(data: "/d/game").isEmpty)
     }
 }

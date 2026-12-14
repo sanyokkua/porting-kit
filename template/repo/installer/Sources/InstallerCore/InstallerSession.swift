@@ -212,7 +212,8 @@ public final class InstallerSession {
     /// Deletes what this run created. A first install loses install.json and paths.ini too; a rebuild gets
     /// its earlier manifest back.
     private func undo(_ t: ResolvedTargets, _ m: Manifest, _ before: Int, _ previous: Manifest?, _ legacy: Bool, _ sink: (SessionEvent) -> Void) {
-        _ = Rollback.perform(created: Array(m.created.dropFirst(before)), targets: t, work: t.work, saves: .rollback)
+        _ = Rollback.perform(created: Array(m.created.dropFirst(before)), targets: t, work: t.work, saves: .rollback,
+                                 keep: config.keepPaths(data: t.data))
         if let previous, !legacy { try? Manifest.atomicWrite(try encode(previous), to: manifestURL) }
         else {
             try? FileManager.default.removeItem(at: manifestURL)
@@ -230,7 +231,7 @@ public final class InstallerSession {
         // a game of the old installer: its app and data, and the saves only when asked; logs and the rest stay
         let list = legacy ? m.created + (deleteSaves ? [m.targets.saves] : []) : m.created
         let r = Rollback.perform(created: list, targets: m.targets, work: m.targets.work,
-                                 saves: deleteSaves ? .delete : .keep)
+                                 saves: deleteSaves ? .delete : .keep, keep: config.keepPaths(data: m.targets.data))
         try? FileManager.default.removeItem(at: pathsIniURL)
         try? FileManager.default.removeItem(at: manifestURL)
         return r.kept + r.refused

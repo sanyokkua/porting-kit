@@ -48,6 +48,9 @@ public struct PortConfig: Codable, Equatable {
     public struct LegacyInstall: Codable, Equatable {
         public var marker: String
         public var sha1: String?
+        /// Paths inside the data folder that hold the game's own saves (for example `UDATA`, `TDATA` on Xbox).
+        /// Remove and rollback never delete them unless the player ticks "delete saves".
+        public var keep: [String]?
     }
 
     public static let supportedSchema = 1
@@ -107,6 +110,16 @@ public struct PortConfig: Codable, Equatable {
         var p = path.replacingOccurrences(of: "{title}", with: title)
         if p == "~" { p = home.path } else if p.hasPrefix("~/") { p = home.path + String(p.dropFirst(1)) }
         return p
+    }
+
+    /// The `legacy_install.keep` paths as absolute paths inside `data`. A path that is empty, absolute or has `..` is dropped,
+    /// so the list can never point outside the data folder.
+    public func keepPaths(data: String) -> [String] {
+        (legacyInstall?.keep ?? []).compactMap { rel in
+            let parts = rel.split(separator: "/", omittingEmptySubsequences: true)
+            guard !rel.hasPrefix("/"), !parts.isEmpty, !parts.contains("..") else { return nil }
+            return PathGuard.normalize(data + "/" + parts.joined(separator: "/"))
+        }
     }
 
     /// The default targets. If /Applications cannot be written, the app goes to ~/Applications.

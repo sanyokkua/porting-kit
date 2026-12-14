@@ -19,6 +19,6 @@
     "saves": { "default": "~/Library/Application Support/{title}/saves", "changeable": true },
     "logs":  { "default": "~/Library/Application Support/{title}/logs", "changeable": true }
   },
-  "legacy_install": { "marker": "~/Library/Application Support/{title}/game/legacy.bin" },
+  "legacy_install": { "marker": "~/Library/Application Support/{title}/game/legacy.bin", "keep": ["UDATA", "TDATA"] },
   "space_needed_mb": 4600
 }
