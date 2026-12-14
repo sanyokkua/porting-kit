@@ -1,59 +1,93 @@
-# overlay.cmake -- the settings menu's CMake part. include() it from the engine/runtime CMakeLists.txt, or copy what you need.
-# Extracted from github.com/sanyokkua/nfsu2-xbox-port (Metal, engine/CMakeLists.txt) and github.com/sanyokkua/nfs-hp2-ps2-port
-# (Vulkan) (GPL-3.0-or-later). TODO(port): set OVERLAY_BACKEND, name your target, check the paths after copying overlay/ to
-# where your build expects it (the Xbox ports keep src/overlay + third_party/{imgui,fonts}; here they are overlay/).
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The porting kit authors
 #
-#   set(OVERLAY_BACKEND vulkan)      # or metal
-#   set(OVERLAY_TARGET   my_game)    # the executable that gets the overlay
+# overlay.cmake: the settings overlay's part of a port's build. include() it from the runtime's CMakeLists.txt.
+#
+#   set(OVERLAY_BACKEND vulkan)                       # metal or vulkan (default: vulkan)
+#   set(OVERLAY_SDL 3)                                # 2 or 3 (default: 3)
+#   set(OVERLAY_TARGET my_game)                       # the executable that gets the overlay
+#   set(OVERLAY_OPTIONS_SRC src/my_game_options.cpp)  # the port's table (default: the sample table)
 #   include(overlay/overlay.cmake)
+#
+# It sets OVERLAY_SOURCES, OVERLAY_INCLUDE_DIRS and OVERLAY_DEFINITIONS (one list that the installer's build list
+# can use too) and, when OVERLAY_TARGET is set, adds them to that target. Link SDL and, for Vulkan, put the Vulkan
+# headers on the include path yourself: the renderer owns both. Set OVERLAY_BUILD_TESTS ON for the headless tests.
 
 set(OVERLAY_DIR ${CMAKE_CURRENT_LIST_DIR})
-set(IMGUI_DIR   ${OVERLAY_DIR}/third_party/imgui)
+set(IMGUI_DIR ${OVERLAY_DIR}/third_party/imgui)
 if(NOT OVERLAY_BACKEND)
-    set(OVERLAY_BACKEND vulkan)
+  set(OVERLAY_BACKEND vulkan)
+endif()
+if(NOT OVERLAY_SDL)
+  set(OVERLAY_SDL 3)
+endif()
+if(NOT OVERLAY_OPTIONS_SRC)
+  set(OVERLAY_OPTIONS_SRC ${OVERLAY_DIR}/example_options.cpp)
+endif()
+if(NOT OVERLAY_BACKEND STREQUAL "metal" AND NOT OVERLAY_BACKEND STREQUAL "vulkan")
+  message(FATAL_ERROR "OVERLAY_BACKEND must be metal or vulkan")
+endif()
+if(NOT OVERLAY_SDL STREQUAL "2" AND NOT OVERLAY_SDL STREQUAL "3")
+  message(FATAL_ERROR "OVERLAY_SDL must be 2 or 3")
 endif()
 
-# The font: Roboto Medium (Apache-2.0), compiled in as overlay_font.inc = the .ttf's bytes as "0x..," text.
+# The font (Roboto Medium, Apache-2.0) is compiled in: overlay_font.inc is the .ttf's bytes as "0x..," text.
+set(OVERLAY_GENERATED ${CMAKE_CURRENT_BINARY_DIR}/overlay_generated)
 file(READ ${OVERLAY_DIR}/fonts/Roboto-Medium.ttf OVERLAY_FONT_HEX HEX)
 string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," OVERLAY_FONT_BYTES "${OVERLAY_FONT_HEX}")
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/generated/overlay_font.inc "${OVERLAY_FONT_BYTES}\n")
+file(WRITE ${OVERLAY_GENERATED}/overlay_font.inc "${OVERLAY_FONT_BYTES}\n")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${OVERLAY_DIR}/fonts/Roboto-Medium.ttf)
 
-# The version and commit the Advanced page's about text shows.
-set(PORT_VERSION "dev")
+# The port version About shows when paths.ini has none.
+set(OVERLAY_PORT_VERSION "dev")
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/VERSION)
-    file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/VERSION PORT_VERSION LIMIT_COUNT 1)
-endif()
-execute_process(COMMAND git -C ${CMAKE_CURRENT_SOURCE_DIR} rev-parse --short HEAD
-                OUTPUT_VARIABLE PORT_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-if(NOT PORT_COMMIT)
-    set(PORT_COMMIT "local")
+  file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/VERSION OVERLAY_PORT_VERSION LIMIT_COUNT 1)
 endif()
 
-set(IMGUI_CORE ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp ${IMGUI_DIR}/imgui_tables.cpp ${IMGUI_DIR}/imgui_widgets.cpp)
-set(OVERLAY_OPTIONS_SRC ${OVERLAY_DIR}/example_options.c)   # TODO(port): your options file
+# What the core needs, whatever the backend
+set(OVERLAY_CORE_SOURCES
+    ${OVERLAY_DIR}/core/overlay_core.cpp ${OVERLAY_DIR}/core/overlay_draw.cpp
+    ${OVERLAY_DIR}/input/input_map.cpp ${OVERLAY_DIR}/input/consoles.cpp)
+set(OVERLAY_IMGUI_SOURCES
+    ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp ${IMGUI_DIR}/imgui_tables.cpp ${IMGUI_DIR}/imgui_widgets.cpp)
 
+set(OVERLAY_SOURCES ${OVERLAY_CORE_SOURCES} ${OVERLAY_DIR}/core/draw_imgui.cpp ${OVERLAY_IMGUI_SOURCES}
+                    ${OVERLAY_DIR}/sdl/overlay_sdl${OVERLAY_SDL}.cpp ${OVERLAY_OPTIONS_SRC})
+set(OVERLAY_INCLUDE_DIRS ${OVERLAY_DIR} ${IMGUI_DIR} ${IMGUI_DIR}/backends ${OVERLAY_GENERATED})
+set(OVERLAY_DEFINITIONS OVERLAY_PORT_VERSION="${OVERLAY_PORT_VERSION}")
 if(OVERLAY_BACKEND STREQUAL "metal")
-    add_library(imgui STATIC ${IMGUI_CORE} ${IMGUI_DIR}/backends/imgui_impl_metal.mm)
-    target_include_directories(imgui PUBLIC ${IMGUI_DIR} ${IMGUI_DIR}/backends)
-    set_source_files_properties(${IMGUI_DIR}/backends/imgui_impl_metal.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-    target_link_libraries(imgui PUBLIC "-framework Metal" "-framework QuartzCore" "-framework Foundation")
-    target_compile_definitions(${OVERLAY_TARGET} PRIVATE OVERLAY_USE_SDL2)   # the Metal backend is written against SDL2
-    target_sources(${OVERLAY_TARGET} PRIVATE ${OVERLAY_DIR}/metal/overlay.mm ${OVERLAY_OPTIONS_SRC})
-    set_source_files_properties(${OVERLAY_DIR}/metal/overlay.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc"
-                                INCLUDE_DIRECTORIES ${CMAKE_CURRENT_BINARY_DIR}/generated)
-    target_link_libraries(${OVERLAY_TARGET} PRIVATE imgui "-framework Metal" "-framework QuartzCore" "-framework AppKit")
+  list(APPEND OVERLAY_SOURCES ${OVERLAY_DIR}/metal/overlay_metal.mm ${IMGUI_DIR}/backends/imgui_impl_metal.mm)
+  set_source_files_properties(${OVERLAY_DIR}/metal/overlay_metal.mm ${IMGUI_DIR}/backends/imgui_impl_metal.mm
+                              PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  set(OVERLAY_LIBRARIES "-framework Metal" "-framework QuartzCore" "-framework Foundation")
 else()
-    # Vulkan is loaded by hand in the renderer (VK_NO_PROTOTYPES, MoltenVK dlopened): the ImGui backend gets its functions
-    # from the renderer's vkGetInstanceProcAddr (IMGUI_IMPL_VULKAN_NO_PROTOTYPES). Needs SDL3's and the Vulkan headers on the
-    # include path.
-    target_sources(${OVERLAY_TARGET} PRIVATE ${IMGUI_CORE} ${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp
-                   ${OVERLAY_DIR}/core-vulkan/overlay_core.cpp ${OVERLAY_DIR}/core-vulkan/overlay_vk.cpp ${OVERLAY_OPTIONS_SRC})
-    target_include_directories(${OVERLAY_TARGET} PRIVATE ${OVERLAY_DIR} ${OVERLAY_DIR}/core-vulkan ${IMGUI_DIR}
-                               ${IMGUI_DIR}/backends ${CMAKE_CURRENT_BINARY_DIR}/generated)
-    target_compile_definitions(${OVERLAY_TARGET} PRIVATE IMGUI_IMPL_VULKAN_NO_PROTOTYPES)
+  # Vulkan is loaded by hand in the renderer: the ImGui backend gets its functions from vkGetInstanceProcAddr.
+  list(APPEND OVERLAY_SOURCES ${OVERLAY_DIR}/vulkan/overlay_vulkan.cpp ${IMGUI_DIR}/backends/imgui_impl_vulkan.cpp)
+  list(APPEND OVERLAY_DEFINITIONS IMGUI_IMPL_VULKAN_NO_PROTOTYPES)
+  set(OVERLAY_LIBRARIES "")
 endif()
-# overlay_core.cpp is C++ and example_options.c is C: both see overlay_options.h/overlay.h in OVERLAY_DIR.
-target_include_directories(${OVERLAY_TARGET} PRIVATE ${OVERLAY_DIR})
-set_source_files_properties(${OVERLAY_OPTIONS_SRC} PROPERTIES COMPILE_DEFINITIONS
-    "@PREFIX@_PORT_VERSION=\"${PORT_VERSION}\";@PREFIX@_PORT_COMMIT=\"${PORT_COMMIT}\"")
+set_source_files_properties(${OVERLAY_OPTIONS_SRC} PROPERTIES LANGUAGE CXX)
+
+if(OVERLAY_TARGET)
+  target_sources(${OVERLAY_TARGET} PRIVATE ${OVERLAY_SOURCES})
+  target_include_directories(${OVERLAY_TARGET} PRIVATE ${OVERLAY_INCLUDE_DIRS})
+  target_compile_definitions(${OVERLAY_TARGET} PRIVATE ${OVERLAY_DEFINITIONS})
+  target_link_libraries(${OVERLAY_TARGET} PRIVATE ${OVERLAY_LIBRARIES})
+  target_compile_features(${OVERLAY_TARGET} PRIVATE cxx_std_17)
+endif()
+
+# The headless tests: the core, the layout and the input map with a recording draw backend. No SDL, no GPU.
+if(OVERLAY_BUILD_TESTS)
+  enable_testing()
+  set(OVERLAY_INPUT_SOURCES ${OVERLAY_DIR}/input/input_map.cpp ${OVERLAY_DIR}/input/consoles.cpp)
+  add_executable(input_map_test ${OVERLAY_DIR}/tests/input_map_test.cpp ${OVERLAY_INPUT_SOURCES})
+  add_executable(overlay_core_test ${OVERLAY_DIR}/tests/overlay_core_test.cpp ${OVERLAY_CORE_SOURCES})
+  add_executable(example_table_test ${OVERLAY_DIR}/tests/example_table_test.cpp ${OVERLAY_CORE_SOURCES}
+                                    ${OVERLAY_DIR}/example_options.cpp)
+  foreach(t input_map_test overlay_core_test example_table_test)
+    target_include_directories(${t} PRIVATE ${OVERLAY_DIR})
+    target_compile_definitions(${t} PRIVATE OVERLAY_PREFIX="TEST")
+    target_compile_features(${t} PRIVATE cxx_std_17)
+    add_test(NAME ${t} COMMAND ${t})
+  endforeach()
+endif()

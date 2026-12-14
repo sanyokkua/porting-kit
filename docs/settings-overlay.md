@@ -49,7 +49,7 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 | Input | Sections column | Rows | Bottom bar |
 |---|---|---|---|
 | Up / Down (arrows, W/S, D-pad, left stick) | previous / next section | previous / next row; below the last row goes to the bar | back to the rows |
-| Left / Right (arrows, A/D, D-pad, stick) | Right enters the rows | change the value; on an action row, nothing | Exit Game / Close Menu |
+| Left / Right (arrows, A/D, D-pad, stick) | Right enters the rows | change the value; on an action row, Left goes back to the sections | Exit Game / Close Menu |
 | Accept (Enter, Space, A/south) | enter the rows | cycle the value, or run the action | press the button |
 | Section (Q/E, PageUp/PageDown, Tab/Shift+Tab, LB/RB) | previous / next section | previous / next section | previous / next section |
 | Back (Esc, Backspace, B/east) | close the menu | close the menu | close the menu |
@@ -65,7 +65,7 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 ```mermaid
 flowchart LR
   H[host main loop<br/>SDL2 or SDL3 events] -->|overlay_sdl*.cpp| C[core<br/>state, navigation, rows,<br/>settings.ini, script, input test]
-  H -->|each loop| T[overlay_main_tick<br/>repeat, script, main-thread requests]
+  H -->|each loop| T[overlay_main_tick<br/>pads, main-thread requests]
   C --> D[layout + draw<br/>our draw API]
   D --> I[draw_imgui.cpp<br/>ImDrawList + font atlas]
   I --> B[backend<br/>metal/ or vulkan/]
@@ -105,9 +105,9 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
 | `overlay_settings_load()` | host calls | Before the window and the game or runtime start. Builds the table, reads `settings.ini`, calls `apply(value, at_start=1)`. |
 | `overlay_init()` | host calls | After the window exists. |
 | `overlay_sdl_event(&e)` | host calls | For each SDL event, before the game sees it. Returns 1 if the overlay used it (`continue`). Key-ups always pass, so the game sees keys released. |
-| `overlay_main_tick()` | host calls | Each main-loop pass: key repeat, test script, main-thread requests. |
+| `overlay_main_tick()` | host calls | Each main-loop pass: polls the pads, runs main-thread requests (`overlay_request(what, folder)`). Key repeat and the test script run on the render thread inside the present call, because they change menu state and call table callbacks. |
 | `overlay_present_metal` / `overlay_present_vulkan` | host calls | Render thread, after the game frame, before present. |
-| `overlay_input_blocked()` | host reads | 1 while the menu or the input test is open; the game's pad and key readers return neutral input. |
+| `overlay_input_blocked()` | host reads | 1 while the menu or the input test is open; the game's pad and key readers return neutral input (`overlay_input_read()` already does). |
 | `overlay_input_map()` | host reads | The current mapping. The runtime builds its pad report from `input_map_read(...)` (section 6), so the game and the input test read the same values. |
 | `overlay_host_pause(int paused)` | host provides (weak no-op default) | Called on open (1) and close (0). Pause the game here: the game's own pause, or hold the game thread at its next frame boundary. If the port cannot pause, leave the default; the About text then says "The game keeps running while this menu is open." |
 | `overlay_host_quit()` | host provides | Exit Game. Must use the app's normal quit path: flush `settings.ini`, stop the game thread, release audio and GPU, exit 0. Never `exit()` from the render thread. |
@@ -161,7 +161,7 @@ The rules are in [principles.md](principles.md#gamepad-mapping). How the templat
   - prints "The game receives: ✕ → Accelerate".
 
   It also names the connected pad and its layout ("DualShock 4, PlayStation layout"). Game input is blocked while it
-  runs; Back (Esc or B) ends it.
+  runs; Esc, a mouse click or Back+Start ends it. B (east) does not, so that button can be tested too.
 - **Diagram.** The core draws the source console's pad (PS1/PS2, Xbox, Xbox 360) or, for a PC game without a console
   pad, a keyboard and the pad layout chosen in the game's table. Simple shapes, our own.
 - **Tests** (`tests/input_map_test.cpp`):
