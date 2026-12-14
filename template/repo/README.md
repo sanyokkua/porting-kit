@@ -33,13 +33,14 @@ You need:
 2. **Open it.** The installer isn't notarized by Apple, so the first time macOS refuses. Close that message (don't move it
    to the Trash), go to **System Settings > Privacy & Security**, scroll to the message about it, click **Open Anyway** and
    confirm.
-3. **Apple's Command Line Tools.** The game is compiled with them. If they aren't installed, macOS offers to install them:
-   click Install, and the installer goes on by itself when they are there.
-4. **Choose your disc image.** The installer copies the game's files into
-   `~/Library/Application Support/@GAME_TITLE@/game`, checking them against the supported disc, translates the game's
-   program and compiles it. This is done once, and a window shows how far it is.
-5. **@GAME_TITLE@** is put in Applications (in `~/Applications` when Applications isn't writable) and opens. Play it from
-   there. You can delete the disc image and the installer afterwards; opening the installer again offers Play or Rebuild.
+3. **Drop your disc image or game folder** on the installer's window, or click to choose it. It shows what it found
+   (game, region, whether this port can use it) before anything is written.
+4. **Check where it goes.** The app goes to Applications, the game's files, saves and logs to
+   `~/Library/Application Support/@GAME_TITLE@/`. You can change each place. Press Install.
+5. The installer copies the game's files, translates the game's program and compiles it, step by step. You can stop at
+   any moment; it then removes what it wrote. If Apple's Command Line Tools are missing, it tells you how to get them.
+6. **@GAME_TITLE@** opens when it is ready. You can delete the disc image and the installer afterwards. Opening the
+   installer again offers Rebuild (after an update), Remove, or information about the installed game.
 
 The app's icon is made from the game's own title image on your disc.
 
@@ -114,8 +115,8 @@ flowchart LR
 | Folder | What |
 |---|---|
 | `engine/` or `runtime/` | TODO(port): the vendored runtime (upstream + your patches) |
-| `overlay/` | the settings menu (Dear ImGui; Metal or Vulkan backend), its options table, font and CMake snippet |
-| `installer/`, `mac/` | the installer app and the scripts it runs on the player's Mac (disc import and check, build, icon, app) |
+| `overlay/` | the settings menu (our own core, drawn with Dear ImGui; Metal or Vulkan backend; SDL2 or SDL3), its options table, font and CMake snippet |
+| `installer/`, `mac/` | the installer app (SwiftUI), its config, the probe and the install steps it runs on the player's Mac (disc check, copy, build, icon, app) |
 | `tools/` | the installer kit and DMG, the LGPL source archive, the boot check, the dev loop, the publish check |
 | `tests/` | unit tests and `dmg_no_game_code.sh`: the DMG holds no game code or data |
 | `docs/` | how the port was made, where the vendored upstream came from (`upstream-patches/`), the settings audit |
@@ -133,8 +134,10 @@ tools/make_dmg.sh        # the installer DMG, checked by tests/dmg_no_game_code.
 tools/publish_check.sh   # before a push: no game files, nothing large, no secrets
 ```
 
-**Diagnostics.** The installer: `@PREFIX@_IMPORT_ISO=<iso>`, `@PREFIX@_INSTALL_DIR=<folder>`, `@PREFIX@_NO_UI=1`,
-`@PREFIX@_BUILD_JOBS=<n>`. The overlay: `@PREFIX@_OVERLAY_SCRIPT="<seconds>:<action>,..."` and `@PREFIX@_OVERLAY_SHOT=<prefix>`.
+**Diagnostics.** The installer, headless: `@PREFIX@_NO_UI=1` with `@PREFIX@_IMPORT_ISO=<image or folder>`,
+`@PREFIX@_INSTALL_DIR=<folder>`, `@PREFIX@_DATA_DIR=<folder>`, `@PREFIX@_ACTION=install|rebuild|remove`,
+`@PREFIX@_STOP_AFTER=<step id>`. The overlay: `@PREFIX@_OVERLAY_SCRIPT="<seconds>:<action>,..."`,
+`@PREFIX@_OVERLAY_PAD=...` and `@PREFIX@_OVERLAY_SHOT=<prefix>`.
 
 ## Thanks
 
@@ -142,9 +145,8 @@ To everyone whose work this is built on:
 
 | Project | Author | What it gives this port | License |
 |---|---|---|---|
-| [NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware) | LeoDeadware | the installer model, kit and icon scripts the series adapts | MIT |
+| [NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware) | LeoDeadware | the DMG no-game-code test (`tests/dmg_no_game_code.sh`) adapts its checks | MIT |
 | [Dear ImGui](https://github.com/ocornut/imgui) | Omar Cornut | the settings menu's drawing | MIT |
-| [SpeedBreaker](https://github.com/SpeedBreakerProject) | project(u) and contributors | the settings menu's design | GPL-3.0-or-later |
 | TODO(port) | | the runtime and the recompiler | |
 
 The license texts are in [LICENSES/](LICENSES/) and in the installer (`Contents/Resources/kit/licenses/`); details in
@@ -152,7 +154,9 @@ The license texts are in [LICENSES/](LICENSES/) and in the installer (`Contents/
 
 ## License
 
-GPL-3.0-or-later ([COPYING](COPYING), [NOTICE](NOTICE)). The vendored files keep their authorship; where they came from is in
+GPL-3.0-or-later as a whole ([COPYING](COPYING), [NOTICE](NOTICE)) while it holds GPL code. Files headed
+`SPDX-License-Identifier: MIT` (the installer, the settings menu) are MIT ([LICENSES/MIT-porting-kit.txt](LICENSES/MIT-porting-kit.txt)).
+The vendored files keep their authorship; where they came from is in
 [docs/upstream-patches/](docs/upstream-patches/), and this project's changes are in its history. **If you reuse this code,
 keep the credit to those projects and their links.**
 

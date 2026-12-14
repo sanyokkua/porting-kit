@@ -27,7 +27,8 @@ Later changes to the vendored tree are in this repository's git history.
 
 TODO(port): upstream, commit, and the patches applied to it (`patches/<recompiler>/`).
 
-## The installer model
+## The installer and the overlay
 
-`installer/`, `tools/` and `mac/` adapt the kit scripts of NFSU2Deadware by LeoDeadware
-(https://github.com/LeoDeadware/NFSU2Deadware, MIT, `LICENSES/MIT-NFSU2Deadware.txt`) by way of the series' ports.
+`installer/` and `overlay/` are the porting kit's own code (MIT, each file says so). `tests/dmg_no_game_code.sh`
+adapts checks from NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT,
+`LICENSES/MIT-NFSU2Deadware.txt`) by way of the series' ports.

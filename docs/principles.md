@@ -2,7 +2,7 @@
 
 The rules every port follows, new or old. This file is the single source; other files link here and give the
 details. Adopted 2026-12-14. Ports made before that date are migrated to them one by one
-(see [Migration](#5-migration-of-existing-ports)).
+(see [Migration](#5-migration-of-existing-ports) and [migration.md](migration.md)).
 
 Related: [release-and-installer.md](release-and-installer.md) (installer detail), [settings-overlay.md](settings-overlay.md)
 (overlay detail), [licensing-and-credits.md](licensing-and-credits.md) (notices).

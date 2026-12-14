@@ -12,10 +12,12 @@ the recompiler this tree comes from, with links; "Their files keep their authors
 in docs/upstream-patches/ applied, and this project's later changes are in its git history. Anyone reusing this project's
 code: keep this credit, and the links to their projects, with it."
 
-The installer model (a kit that builds the game on the player's Mac from their own disc), the kit, build and icon scripts
-adapt those of NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT,
-LICENSES/MIT-NFSU2Deadware.txt). The settings menu follows the design of SpeedBreaker's by project(u) (GPL-3.0-or-later) and
-draws with Dear ImGui (MIT, LICENSES/MIT-imgui.txt) in Roboto Medium (Apache-2.0, LICENSES/Apache-2.0-Roboto.txt).
+The installer (installer/) and the settings menu (overlay/) are the porting kit's own code under the MIT license
+(LICENSES/MIT-porting-kit.txt); every file headed "SPDX-License-Identifier: MIT" is MIT. The menu draws with Dear ImGui
+(MIT, LICENSES/MIT-imgui.txt) in Roboto Medium (Apache-2.0, LICENSES/Apache-2.0-Roboto.txt). The DMG no-game-code test
+adapts checks of NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT,
+LICENSES/MIT-NFSU2Deadware.txt). While this port holds GPL code (its GPL blockers are listed in docs/PORTING.md), the
+port as a whole is GPL-3.0-or-later.
 Third-party libraries: THIRD_PARTY_NOTICES.md.
 
 TODO(port): if the kit carries LGPL libraries (FFmpeg, libmspack, xemu's parts...), say they are linked on the player's Mac

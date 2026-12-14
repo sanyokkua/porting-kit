@@ -4,8 +4,7 @@
 # from their own disc image. Checked by tests/dmg_no_game_code.sh before it is called done.
 #   tools/make_dmg.sh      -> build/dmg/@REPO@-<version>.dmg (+ .sha256), and, if the kit has LGPL parts, the source archive
 #                             <same>-third-party-source.tar.xz (tools/make_source_archive.sh)
-# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_dmg.sh (GPL-3.0-or-later; the Xbox 360 stack);
-# the DMG model comes from NFSU2Deadware (MIT, LICENSES/MIT-NFSU2Deadware.txt).
+# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_dmg.sh (GPL-3.0-or-later; the Xbox 360 stack).
 #
 # TODO(port): the blocks marked TODO(port) are the real port's build steps; replace them with this port's. What must stay:
 #   - refuse to build from uncommitted kit sources (the DMG's SOURCE.txt names a commit),

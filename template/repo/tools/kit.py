@@ -4,7 +4,7 @@
     python3 -I tools/kit.py <build dir> <recompiler binary> <kit dir>
 
 Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/kit.py (GPL-3.0-or-later; the Xbox 360 stack on
-SpeedBreaker + XenonRecomp); the kit model comes from NFSU2Deadware (MIT, LICENSES/MIT-NFSU2Deadware.txt).
+SpeedBreaker + XenonRecomp).
 
 THIS IS THE XBOX 360 / CMAKE+NINJA SHAPE OF THE KIT. TODO(port): it is a worked example, not a drop-in. Adapt every block
 marked TODO(port) to the port's build (the Xbox and PS2 ports build the kit differently: their kit holds the recompiler's

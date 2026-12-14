@@ -30,7 +30,8 @@ through these docs, phase by phase, with the output each phase must leave.
 
 | File | What it holds |
 |---|---|
-| [principles.md](principles.md) | installer and overlay principles, own code first, licence target MIT, migration |
+| [principles.md](principles.md) | installer and overlay principles, gamepad mapping, own code first, licence target MIT |
+| [migration.md](migration.md) | moving a port made before 2026-12-14 to the kit's installer and overlay: order, checklist |
 | [strategy.md](strategy.md) | approach, base selection, reuse, engine survey |
 | [process.md](process.md) | phases, play-test loop, rules for fixes |
 | [preparation.md](preparation.md) | phases 0-1: identify platform/engine, hunt references and symbols, go/no-go, the research dossier |
@@ -38,8 +39,8 @@ through these docs, phase by phase, with the output each phase must leave.
 | [recompiler-and-runtime.md](recompiler-and-runtime.md) | recompiler/runtime split, memory, control flow, FP, config, hooks, GPU strategies, new-CPU checklist |
 | [project-structure.md](project-structure.md) | port repo layout, what to commit/ignore, vendoring, naming, README structure, several games in one repo |
 | [macos.md](macos.md) | Command Line Tools, SDK, deps, signing, threads, memory order, Metal/MoltenVK, shell traps |
-| [settings-overlay.md](settings-overlay.md) | the shared settings menu: code, rows, what to include and skip, testing |
-| [release-and-installer.md](release-and-installer.md) | DMG + kit model, installer flow, disc checks, release checklist, notes style |
+| [settings-overlay.md](settings-overlay.md) | the overlay spec: layout, navigation, host API, input map and live test, the game table, testing |
+| [release-and-installer.md](release-and-installer.md) | DMG + kit model, the installer app (screens, config, probe, step protocol, manifest, rollback), disc checks, release checklist, notes style |
 | [licensing-and-credits.md](licensing-and-credits.md) | GPL-3.0-or-later, upstream licences, NOTICE, credits |
 | [testing-and-debugging.md](testing-and-debugging.md) | gates, instruction tests, differential tests, A/B, recordings |
 | [performance.md](performance.md) | first-bottleneck method and known runtime costs |
