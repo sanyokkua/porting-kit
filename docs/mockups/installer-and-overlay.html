@@ -155,6 +155,12 @@ section[hidden]{display:none}
 .map tr.foc td{background:rgba(77,163,255,.16)}
 .map kbd{font:600 12px/1 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.1);padding:3px 6px;border-radius:4px}
 .map tr.wait kbd{background:#4da3ff;color:#06121f}
+.pad [data-b].on circle,.pad [data-b].on rect,.pad [data-k].on rect{fill:#4da3ff}
+.pad [data-b].on text,.pad [data-k].on text{fill:#06121f}
+.pad .dot{fill:#9aa5b1}
+.map tr.hit td{background:rgba(111,220,111,.22)}
+.tst{font-size:12.5px;color:#98a2ad;margin-top:6px;line-height:1.4}
+.tst.live{color:#d9f7d9}
 .modal{position:absolute;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center}
 .modal>div{background:#14181e;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:20px 22px;width:400px;color:#e9edf1}
 .modal h3{margin:0 0 6px;font-size:18px}.modal p{margin:0 0 16px;font-size:14px;color:#aeb7c0}
@@ -189,6 +195,7 @@ section[hidden]{display:none}
 <div class="scroll"><div class="screen" id="screen" tabindex="0" aria-label="Game screen with the overlay menu"></div></div>
 <div class="aside">
 <div><b>See-through</b>Graphics changes (brightness, aspect, CRT, bloom, scale, FPS) apply to the picture behind the menu right away.</div>
+<div><b>Input test</b>Controls, Test controller and keys: press buttons or keys and the picture lights up the button the game receives. Works with a real controller in browsers that support gamepads.</div>
 <div><b>Paused</b>The game holds while the menu is open. Close Menu lets it go on; no key or button leaks into the game.</div>
 <div><b>Help on every row</b>What it does, what you will see, and what can go wrong, in plain words.</div>
 </div>
@@ -353,6 +360,7 @@ Sound:[
  {k:'crackle',l:'Fix engine crackle',c:['Off','On'],v:1,h:['Smooths a crackle the original game has in the engine sound at high speed.','A cleaner engine sound.','Engines sound a little softer than on the console.']}],
 Controls:[
  {k:'padview',l:'Controller',pad:1},
+ {k:'test',l:'Test controller and keys',act:'Start test',h:['Shows on the picture what the game receives from your controller and keyboard.','Buttons light up, the sticks move, and the table shows the game action.','None. The game ignores input while the test runs.']},
  {k:'vib',l:'Vibration',c:['Off','On'],v:1,h:['Lets your controller rumble on crashes and bumps.','You feel hits through the pad.','Uses more battery on wireless pads.']},
  {k:'dead',l:'Stick dead zone',c:['5%','10%','15%','20%','25%'],v:1,h:['How far you must move the stick before the car steers.','Higher stops drift from a worn stick.','Too high makes steering feel slow.']},
  {k:'mouse',l:'Mouse steering',c:['Off','On'],v:0,h:['Steer by moving the mouse left and right.','Fine control on a desk.','Hard to use for long races.']},
@@ -378,6 +386,7 @@ const PADS={
  x360:{n:'Xbox 360',b:{a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',back:'BACK',start:'START'},sh:'xb'},
  kb:{n:'Keyboard',kb:1}};
 const MAP=[['a','W','Accelerate'],['x','S','Brake, reverse'],['b','Space','Handbrake'],['y','C','Change camera'],['rb','Shift','Nitro'],['lb','Q','Look back'],['rt','E','Shift up'],['lt','Z','Shift down'],['start','Return','Pause'],['back','Tab','Map']];
+const T={on:false,keys:new Set(),raf:0};
 const O={open:true,sec:0,row:0,zone:'rows',bar:1,modal:null,pad:'ps',mapi:-1,wait:false,map:MAP.map(m=>m[1])};
 const rows=()=>R[SEC[O.sec]].filter(r=>!r.g&&!r.hide);
 const val=k=>{for(const s of SEC)for(const r of R[s])if(r.k===k)return r.v};
@@ -403,24 +412,52 @@ function frame(){
 }
 function helpHtml(r){if(!r||!r.h)return'';return `<div><b>What it does</b>${esc(r.h[0])}</div><div><b>What you will see</b>${esc(r.h[1])}</div><div class="risk"><b>Watch out</b>${esc(r.h[2])}</div>`}
 function padSvg(){
- const p=PADS[O.pad];if(p.kb)return '<svg viewBox="0 0 360 170" aria-label="Keyboard keys"><rect x="4" y="10" width="352" height="150" rx="12" fill="#1c222b" stroke="#3a4350"/>'+
-  [['Q',30,40],['W',72,40],['E',114,40],['Tab',150,40],['A',40,82],['S',82,82],['Z',50,124],['C',134,124],['Shift',190,124],['Space',100,140],['Return',270,82]].map(([k,x,y])=>{const w=k.length>1?60:34;const hit=O.map.includes(k);return `<rect x="${x}" y="${y-22}" width="${w}" height="30" rx="5" fill="${hit?'#28425f':'#262d37'}" stroke="${hit?'#4da3ff':'#3a4350'}"/><text x="${x+w/2}" y="${y-2}" fill="#e9edf1" font-size="13" text-anchor="middle" font-family="sans-serif">${k}</text>`}).join('')+'</svg>';
- const b=p.b,hi=O.mapi>=0?MAP[O.mapi][0]:null;
- const btn=(id,x,y,r,col)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${hi===id?'#4da3ff':'#262d37'}" stroke="${col||'#59636f'}" stroke-width="2"/><text x="${x}" y="${y+5}" fill="${hi===id?'#06121f':col||'#e9edf1'}" font-size="${b[id].length>2?9:15}" font-weight="700" text-anchor="middle" font-family="sans-serif">${b[id]}</text>`;
- const sh=(id,x,y,w)=>`<rect x="${x}" y="${y}" width="${w}" height="20" rx="8" fill="${hi===id?'#4da3ff':'#262d37'}" stroke="#59636f"/><text x="${x+w/2}" y="${y+14}" fill="${hi===id?'#06121f':'#c9d0d7'}" font-size="11" font-weight="700" text-anchor="middle" font-family="sans-serif">${b[id]}</text>`;
- const ps=p.sh==='ps',cols=ps?{a:'#7fb2ff',b:'#ff7f8a',x:'#ff9ad5',y:'#6fe0b0'}:{a:'#6fdc6f',b:'#ff6b6b',x:'#6fa8ff',y:'#ffd24d'};
+ const p=PADS[O.pad];
+ if(p.kb)return '<svg viewBox="0 0 360 170" aria-label="Keyboard keys"><rect x="4" y="10" width="352" height="150" rx="12" fill="#1c222b" stroke="#3a4350"/>'+
+  [['Q',30,40],['W',72,40],['E',114,40],['Tab',150,40],['A',40,82],['S',82,82],['Z',50,124],['C',134,124],['Shift',190,124],['Space',100,140],['Return',270,82]].map(([k,x,y])=>{const w=k.length>1?60:34;const used=O.map.includes(k);return `<g data-k="${k}"><rect x="${x}" y="${y-22}" width="${w}" height="30" rx="5" fill="${used?'#28425f':'#262d37'}" stroke="${used?'#4da3ff':'#3a4350'}"/><text x="${x+w/2}" y="${y-2}" fill="#e9edf1" font-size="13" text-anchor="middle" font-family="sans-serif">${k}</text></g>`}).join('')+'</svg>';
+ const b=p.b,hi=O.mapi>=0?MAP[O.mapi][0]:null,ps=p.sh==='ps';
+ const cols=ps?{a:'#7fb2ff',b:'#ff7f8a',x:'#ff9ad5',y:'#6fe0b0'}:{a:'#6fdc6f',b:'#ff6b6b',x:'#6fa8ff',y:'#ffd24d'};
+ const btn=(id,x,y,r)=>`<g data-b="${id}" class="${hi===id?'on':''}"><circle cx="${x}" cy="${y}" r="${r}" fill="#262d37" stroke="${cols[id]}" stroke-width="2"/><text x="${x}" y="${y+5}" fill="${cols[id]}" font-size="15" font-weight="700" text-anchor="middle" font-family="sans-serif">${b[id]}</text></g>`;
+ const sh=(id,x,y,w)=>`<g data-b="${id}" class="${hi===id?'on':''}"><rect x="${x}" y="${y}" width="${w}" height="20" rx="8" fill="#262d37" stroke="#59636f"/><text x="${x+w/2}" y="${y+14}" fill="#c9d0d7" font-size="11" font-weight="700" text-anchor="middle" font-family="sans-serif">${b[id]}</text></g>`;
+ const dx=ps?80:118,dy=ps?110:160,lx=ps?130:80,ly=ps?165:110;
+ const arm=(id,x,y,w,h)=>`<g data-b="${id}"><rect x="${dx+x}" y="${dy+y}" width="${w}" height="${h}" rx="3" fill="#2d3540"/></g>`;
+ const stick=(id,s,x,y)=>`<g data-b="${id}"><circle cx="${x}" cy="${y}" r="20" fill="#2d3540" stroke="#59636f"/></g><circle class="dot" data-s="${s}" data-cx="${x}" data-cy="${y}" cx="${x}" cy="${y}" r="9" fill="#6b7682"/>`;
  return `<svg viewBox="0 0 360 230" aria-label="${p.n} controller">
  ${sh('lt',52,4,70)}${sh('rt',238,4,70)}${sh('lb',52,28,70)}${sh('rb',238,28,70)}
  <path d="M60 60 Q180 40 300 60 Q350 70 352 140 Q356 210 310 222 Q280 228 262 196 L238 160 L122 160 L98 196 Q80 228 50 222 Q4 210 8 140 Q10 70 60 60Z" fill="#1c222b" stroke="#3a4350" stroke-width="2"/>
- <g transform="translate(${ps?80:118} ${ps?110:160})"><rect x="-10" y="-30" width="20" height="60" rx="3" fill="#2d3540"/><rect x="-30" y="-10" width="60" height="20" rx="3" fill="#2d3540"/></g>
- <circle cx="${ps?130:80}" cy="${ps?165:110}" r="20" fill="#2d3540" stroke="#59636f"/><circle cx="230" cy="165" r="20" fill="#2d3540" stroke="#59636f"/>
- ${btn('y',285,82,15,cols.y)}${btn('x',258,108,15,cols.x)}${btn('b',312,108,15,cols.b)}${btn('a',285,134,15,cols.a)}
+ ${arm('up',-10,-31,20,22)}${arm('down',-10,9,20,22)}${arm('left',-31,-10,22,20)}${arm('right',9,-10,22,20)}<rect x="${dx-9}" y="${dy-9}" width="18" height="18" fill="#2d3540"/>
+ ${stick('ls','l',lx,ly)}${stick('rs','r',230,165)}
+ ${btn('y',285,82,15)}${btn('x',258,108,15)}${btn('b',312,108,15)}${btn('a',285,134,15)}
  ${sh('back',140,100,40)}${sh('start',184,100,40)}
  </svg>`}
 function padHtml(){
  const p=PADS[O.pad];
- return `<div class="pad"><div><div class="padsel">${Object.entries(PADS).map(([k,v])=>`<button data-pad="${k}" class="${O.pad===k?'on':''}">${v.n}</button>`).join('')}</div>${padSvg()}</div>
+ return `<div class="pad"><div><div class="padsel">${Object.entries(PADS).map(([k,v])=>`<button data-pad="${k}" class="${O.pad===k?'on':''}">${v.n}</button>`).join('')}</div>${padSvg()}
+ <div class="tst ${T.on?'live':''}" id="tstat">${T.on?'Input test is on. Press buttons, move the sticks or press the keys. Esc ends the test.':'Input test: choose “Test controller and keys” below, then press anything.'}</div></div>
  <table class="map"><tr><th>${p.kb?'Pad button':'Button'}</th><th>Key</th><th>In this game</th></tr>${MAP.map(([id,,fn],i)=>`<tr data-map="${i}" class="${O.mapi===i&&O.zone==='rows'?'foc':''} ${O.mapi===i&&O.wait?'wait':''}"><td>${esc((PADS[O.pad].b||PADS.ps.b)[id])}</td><td><kbd>${O.mapi===i&&O.wait?'press a key…':esc(O.map[i])}</kbd></td><td>${fn}</td></tr>`).join('')}</table></div>`}
+const GP=['a','b','x','y','lb','rb','lt','rt','back','start','ls','rs','up','down','left','right'];
+const ARW={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+function padKind(id){return /054c|dualshock|dualsense|wireless controller|playstation/i.test(id)?'PlayStation layout':/057e|switch|pro controller/i.test(id)?'Nintendo layout':'Xbox layout'}
+function testTick(){
+ if(!T.on){T.raf=0;return}
+ const down=new Set();let ax=[0,0,0,0],trig=[0,0],name='';
+ for(const g of (navigator.getGamepads?[...navigator.getGamepads()]:[])){if(!g)continue;name=g.id;
+  g.buttons.forEach((bt,i)=>{if(GP[i]&&(bt.pressed||bt.value>.25))down.add(GP[i])});
+  trig=[g.buttons[6]?.value||0,g.buttons[7]?.value||0];ax=g.axes.slice(0,4).map(v=>Math.abs(v)<.12?0:v);break}
+ for(const k of T.keys){const i=O.map.indexOf(k);if(i>=0)down.add(MAP[i][0]);if(ARW[k])down.add(ARW[k])}
+ scr.querySelectorAll('.pad [data-b]').forEach(n=>n.classList.toggle('on',down.has(n.dataset.b)));
+ scr.querySelectorAll('.pad [data-k]').forEach(n=>n.classList.toggle('on',T.keys.has(n.dataset.k)));
+ scr.querySelectorAll('.pad .dot').forEach(d=>{const o=d.dataset.s==='l'?0:2;d.setAttribute('cx',+d.dataset.cx+ax[o]*11);d.setAttribute('cy',+d.dataset.cy+ax[o+1]*11)});
+ scr.querySelectorAll('[data-map]').forEach(r=>r.classList.toggle('hit',down.has(MAP[+r.dataset.map][0])));
+ const st=$('#tstat');
+ if(st){const lb=PADS[O.pad].b||PADS.ps.b;
+  const got=MAP.filter(m=>down.has(m[0])).map(m=>`${lb[m[0]]} → ${m[2]}`);
+  const sticks=ax.some(v=>v)?` · sticks ${ax.map(v=>v.toFixed(2)).join(' ')}`:'';
+  const tr=(trig[0]||trig[1])?` · triggers ${Math.round(trig[0]*255)} / ${Math.round(trig[1]*255)} of 255`:'';
+  st.textContent=(name?`Connected: ${name} (${padKind(name)}). `:'No controller seen yet: press a button on it. ')+
+   (got.length?'The game receives: '+got.join(', '):'Nothing pressed.')+sticks+tr+' · Esc ends the test.'}
+ T.raf=requestAnimationFrame(testTick)}
+function testOn(v){T.on=v;T.keys.clear();orender();if(v&&!T.raf)T.raf=requestAnimationFrame(testTick)}
 function orender(){
  const open=O.open;
  let h=`<div class="game" id="gm">${gameSvg()}<div class="crt" id="crt"></div><div class="glow" id="glow"></div></div><div class="hud" id="hud" hidden></div>`;
@@ -436,7 +473,7 @@ function orender(){
    const i=vis.indexOf(r),f=O.zone==='rows'&&i===O.row&&!(r.pad&&O.mapi>=0);
    if(r.pad)return `<div class="row ${f?'foc':''}" data-row="${i}" style="height:auto;padding:6px 12px;display:block">${padHtml()}</div>`;
    let v;
-   if(r.act)v=`<div class="val"><span class="act">${r.act}</span></div>`;
+   if(r.act)v=`<div class="val"><span class="act">${r.k==='test'&&T.on?'End test':r.act}</span></div>`;
    else if(r.info)v=`<div class="val"><span style="grid-column:1/4;color:#98a2ad">${r.info}</span></div>`;
    else v=`<div class="val"><i data-d="-1" class="${r.v?'':'off'}">◀</i><span>${r.c[r.v]}</span><i data-d="1" class="${r.v<r.c.length-1?'':'off'}">▶</i></div>`;
    return `<div class="row ${f?'foc':''}" data-row="${i}"><span class="lab">${r.l}${r.t?'<span class="pill">changes game</span>':''}${r.r?'<span class="pill rs">restart</span>':''}</span>${v}</div>`}).join('')}
@@ -454,10 +491,11 @@ function accept(){
  if(O.zone==='bar'){return O.bar?closeOv():(O.modal=1,orender())}
  const r=rows()[O.row];if(!r)return;
  if(r.pad){if(O.mapi<0)O.mapi=0;else O.wait=true;return orender()}
+ if(r.k==='test'){testOn(!T.on);return}
  if(r.act){if(r.path)toast('Opens Finder: '+r.path);else{if(r.k==='kbreset')O.map=MAP.map(m=>m[1]);if(r.k==='reset')for(const s of SEC)for(const x of R[s])if('d' in x)x.v=x.d;toast('Back to defaults');orender()}return}
  if(r.c){r.v=(r.v+1)%r.c.length;orender()}
 }
-function closeOv(){O.open=false;O.modal=null;orender()}
+function closeOv(){T.on=false;O.open=false;O.modal=null;orender()}
 function move(d){
  if(O.zone==='secs'){O.sec=(O.sec+d+SEC.length)%SEC.length;O.row=0;O.mapi=-1;return orender()}
  if(O.zone==='bar'){if(d<0){O.zone='rows';O.row=rows().length-1}return orender()}
@@ -472,6 +510,7 @@ function sec(d){O.sec=(O.sec+d+SEC.length)%SEC.length;O.row=0;O.mapi=-1;if(O.zon
 for(const s of SEC)for(const r of R[s])if('v' in r)r.d=r.v;
 scr.addEventListener('keydown',e=>{
  const k=e.key;
+ if(T.on){e.preventDefault();if(k==='Escape'){testOn(false)}else{const nk=k===' '?'Space':k.length===1?k.toUpperCase():k==='Enter'?'Return':k;T.keys.add(nk)}return}
  if(O.wait){e.preventDefault();if(k!=='Escape'){const nk=k===' '?'Space':k.length===1?k.toUpperCase():k;const old=O.map.indexOf(nk);if(old>=0&&old!==O.mapi)O.map[old]=O.map[O.mapi];O.map[O.mapi]=nk}O.wait=false;return orender()}
  if(!O.open){if(k==='F1'||(k===','&&e.metaKey)){e.preventDefault();O.open=true;orender()}return}
  if(O.modal){if(k==='Escape'||k==='Backspace'){O.modal=null;orender()}else if(k==='Enter'){O.modal=null;orender()}e.preventDefault();return}
@@ -483,6 +522,7 @@ scr.addEventListener('keydown',e=>{
   Tab:()=>sec(e.shiftKey?-1:1),Escape:closeOv,Backspace:closeOv,F1:closeOv};
  const f=map[k]||(k===','&&e.metaKey?closeOv:null);if(f){e.preventDefault();f()}
 });
+scr.addEventListener('keyup',e=>{if(!T.on)return;const k=e.key;T.keys.delete(k===' '?'Space':k.length===1?k.toUpperCase():k==='Enter'?'Return':k)});
 scr.addEventListener('click',e=>{
  scr.focus();
  const t=e.target;

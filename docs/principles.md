@@ -79,8 +79,39 @@ What each section holds (include a row only if it works in this game):
 | **Graphics** | Window / fullscreen. Aspect (4:3, 16:9, 16:10, ...). Resolution: original or custom (mostly PC games). Scaling: original, 2x, 3x, 4x... (console games, and PC games without their own resolution option). Effects the source allows (CRT, bloom, HDR, smoothing...). Frame rate: show FPS, 30 / 60 / 120 / unlimited, VSync. |
 | **Sound** | Volume. Stereo / mono where it makes sense. Sound tweaks (turn parts off, fixes). |
 | **Controls** | Keyboard to gamepad mapping for console games. Custom gamepad mapping. Each mapping shows the button **and what it does in this game** ("Cross: accelerate"). Mouse where the game can use it. A diagram of the source console's controller (PS1, PS2, Xbox, Xbox 360 pad), or for PC games the layout chosen per game. |
+| | **Test controller and keys:** a live test on the same page. Every button press, stick move and trigger pull lights up the matching part of the diagram and the mapping table, and shows what the game receives ("✕ → Accelerate", "triggers 128 / 0 of 255"). It shows the values **after** the port's mapping, the same values the game reads, so the player sees that their pad reaches the game as expected. Game input is blocked while the test runs. |
 | **Tweaks** | Things that change the original game: skip intros and videos, cheats, special settings, bug fixes that change behaviour, save tweaks. Each says it changes the original game and what may break. |
 | **Other** | Debug logging. Paths of the game, saves and logs, each with Open. About: port, version, date, installer version, credits for code we really use. Anything else this port needs. |
+
+### Gamepad mapping
+
+The game must get the exact input it was written for, whatever pad the player connects.
+
+- **On the Mac there is no XInput or DirectInput.** Pads reach the app through macOS (HID and the Game Controller
+  framework). SDL's gamepad API turns every supported pad into one standard layout: `SDL_Gamepad` in SDL3 ports,
+  `SDL_GameController` in SDL2 ports. That covers DualShock 4, DualSense, Xbox, Switch Pro and generic pads. The port
+  reads only that layout, never raw joystick buttons.
+- **Map by position, not by label.** The face buttons are south, east, west and north (SDL `SOUTH`/`EAST`/`WEST`/`NORTH`).
+  South is ✕ on a PlayStation pad, A on an Xbox pad and B on a Switch pad. The source console's buttons are matched by
+  position, so the press feels the same as on the original.
+- **Give the game its own format.**
+  - A console game gets its console's pad report: the PS1/PS2 button bits and analog bytes, the original Xbox's analog
+    face buttons and Black/White, the Xbox 360 `XINPUT_GAMEPAD`.
+  - A PC game gets what its input API expects. An XInput game gets XInput state. A DirectInput game gets the button and
+    axis numbers it was written for. Write the device layout it assumes in the game's file in `docs/games/`.
+- **Analog values.**
+  - Triggers are scaled to the console's range (0 to 255).
+  - Buttons that were pressure-sensitive (PS2 face buttons, the original Xbox's analog buttons) send full pressure when
+    pressed, because SDL reports them as on or off.
+  - The stick dead zone is applied once, in one place, and the overlay sets it.
+  - Axis directions follow the console (check Y).
+- **Show the player's own pad.** Prompts in the overlay follow the connected pad: SDL3 `SDL_GetGamepadType` and
+  `SDL_GetGamepadButtonLabel` (✕○□△ or ABXY); SDL2 `SDL_GameControllerGetType`. The diagram shows the source console's
+  pad, so the player sees both.
+- **Keyboard and mouse** map onto the same console report as the pad, through one table that the player can change in
+  Controls.
+- **Proof.** Before a release, the input test is run with every pad type the tester has, at least one PlayStation-layout
+  pad (for example a DualShock 4) and the keyboard. The row-proof table names the pads used.
 
 ## 3. Our own code
 
