@@ -12,7 +12,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/build/release/@prefix@"                                   # TODO(port)
-APP="/Applications/@Game@.app/Contents/MacOS/@prefix@"               # TODO(port)
+APP="/Applications/@GAME_TITLE@.app/Contents/MacOS/@prefix@"               # TODO(port)
 if [[ "${1:-}" == --app ]]; then
   BIN="$APP"; @PREFIX@_NO_BUILD=1
   [[ -x "$BIN" ]] || { echo "run_watch: no installed app at $BIN"; exit 1; }

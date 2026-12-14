@@ -17,8 +17,7 @@ export PATH="/opt/homebrew/bin:$PATH"
 VERSION="$(cat VERSION)"
 NAME="@GAME_TITLE@"
 SLUG="@REPO@"
-BUNDLE_ID="@BUNDLE_ID@"
-OUT=build/dmg; STAGE="$OUT/stage"; APP="$STAGE/$NAME Installer.app"; KIT="$APP/Contents/Resources/kit"
+OUT=build/dmg; STAGE="$OUT/stage"; KIT="$OUT/kit"; APP="$STAGE/$NAME Installer.app"
 DMG="$OUT/$SLUG-$VERSION.dmg"
 DEPS="$ROOT/build/deps"
 # TODO(port): the folders and files the kit is built from.
@@ -35,36 +34,28 @@ RECOMP_BIN="${RECOMP_BIN:-build/kit-recompiler/recompiler}"
 # TODO(port): configure and build the runtime (and, to link and test it here, the recompiled code of this Mac's disc) in build/kit
 #   with $CC/$CXX (Release): cmake -S . -B build/kit -G Ninja -DCMAKE_BUILD_TYPE=Release ...; ninja -C build/kit <target>
 
-rm -rf "$OUT" && mkdir -p "$APP/Contents/MacOS"
+rm -rf "$OUT" && mkdir -p "$STAGE" "$KIT"
 # the kit: the recompiler, its config, the runtime's objects, the app without its program (tools/kit.py); our scripts
 python3 -I tools/kit.py build/kit "$RECOMP_BIN" "$KIT"
-mkdir -p "$KIT/mac" "$KIT/licenses"
-# TODO(port): the mac/ scripts the installer runs (see mac/README.md): disc import, build, icon, app assembly (+ helpers).
-cp mac/build_game.sh mac/assemble_app.sh mac/make_icon.sh mac/import_disc.py "$KIT/mac/"
-# the installer
-cp installer/install.sh "$APP/Contents/MacOS/installer" && chmod 755 "$APP/Contents/MacOS/installer"
-cp installer/clt.sh installer/progress.js "$KIT/"
+mkdir -p "$KIT/mac" "$KIT/bin" "$KIT/licenses"
+# TODO(port): the mac/ scripts the install steps run (see mac/README.md): disc copy, build, icon, app assembly (+ helpers).
+cp mac/build_game.sh mac/assemble_app.sh mac/make_icon.sh "$KIT/mac/"
+# the probe and the install steps the installer app runs (installer.json names them under kit/bin/)
+# TODO(port): your filled-in copies of installer/probe.example.py and installer/install_steps.example.sh
+cp installer/probe.example.py "$KIT/bin/probe" && cp installer/install_steps.example.sh "$KIT/bin/install_steps.sh"
+chmod 755 "$KIT/bin/probe" "$KIT/bin/install_steps.sh"
 echo "$VERSION" > "$KIT/VERSION"
-cat > "$APP/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleName</key><string>$NAME Installer</string>
-  <key>CFBundleIdentifier</key><string>$BUNDLE_ID.installer</string>
-  <key>CFBundleExecutable</key><string>installer</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>$VERSION</string>
-  <key>LSMinimumSystemVersion</key><string>15.0</string>
-</dict></plist>
-PLIST
 # licences and notices
 cp -R LICENSES/. "$KIT/licenses/"
 [ -d "$DEPS/share/licenses" ] && cp -R "$DEPS/share/licenses/." "$KIT/licenses/"
 cp COPYING NOTICE THIRD_PARTY_NOTICES.md "$KIT/"
 # TODO(port): say where every part of the kit's source is (this repository at the tag, plus each vendored upstream and its patches).
 echo "$NAME for Mac $VERSION ($(git rev-parse --short HEAD)): the source of everything in this kit is https://github.com/@GITHUB_USER@/@REPO@/tree/v$VERSION" > "$KIT/SOURCE.txt"
-codesign --force --sign - "$APP" >/dev/null 2>&1
+IVER="$(/usr/bin/python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' installer/installer.json)"
+[ "$IVER" = "$VERSION" ] || { echo "installer/installer.json says version $IVER, VERSION says $VERSION: make them the same"; exit 1; }
+# the installer app (the kit's own SwiftUI app; it copies the kit into its Resources and signs ad hoc)
+installer/build_installer.sh "$STAGE" --config installer/installer.json --changelog CHANGELOG.md --kit "$KIT"
+[ -d "$APP" ] || { echo "the installer app was not built: $APP"; exit 1; }
 # the DMG's other files
 cp docs/dmg/read-me-first.txt "$STAGE/Read me first.txt"    # TODO(port): write docs/dmg/read-me-first.txt (see the real ports')
 cp THIRD_PARTY_NOTICES.md "$STAGE/Third-party notices.md"

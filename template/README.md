@@ -5,7 +5,8 @@ the player builds the game on their own Mac from their own disc image, and the r
 
 **What this is:** These files were extracted from working ports (github.com/sanyokkua/nfsu2-xbox-port,
 nfs-hp2-ps2-port, hp7-dh-part2-x360-port and the Harry Potter ports) and genericized. They are not a framework that builds
-by itself. The settings menu (`overlay/`) compiles as it is, and the installer, scripts and notices are complete in their flow,
+by itself. The installer app (`installer/`) and the settings menu (`overlay/`) are the kit's own MIT code: they build and pass
+their tests as they are. Scripts and notices are complete in their flow,
 but every place that depends on the game, the disc, the recompiler or the port's build system is a block marked
 `TODO(port):`. A new port starts here, then adapts each block by looking at the closest real port.
 
@@ -45,8 +46,9 @@ evidence, references, symbols, risks, decision; method in the kit's docs/prepara
 1. **Vendor the runtime and the recompiler** (`engine/` or `runtime/`, `thirdparty/`) so the repository builds with no clone;
    record where each came from, commit and patches, in `docs/upstream-patches/README.md`. Fix `NOTICE`,
    `THIRD_PARTY_NOTICES.md` and `LICENSES/` to match (one licence text per dependency; `LICENSES/README.md`).
-2. **The identity**: the main executable and its SHA on the supported disc (`installer/install.sh`), the disc manifest used by
-   `mac/import_disc.py`, the game's file types in `tests/dmg_no_game_code.sh`, `tools/publish_check.sh` and the `.gitignore`.
+2. **The identity and the installer**: `installer/installer.json` (steps, targets, space), the read-only probe (from
+   `installer/probe.example.py`: the main executable and its SHA on the supported disc, the verdicts) and the install steps (from
+   `installer/install_steps.example.sh`), the disc manifest used by `mac/import_disc.py`, the game's file types in `tests/dmg_no_game_code.sh`, `tools/publish_check.sh` and the `.gitignore`.
 3. **The overlay** (below): pick the backend, write the options table, wire `overlay/overlay.cmake` into your CMake.
 4. **`mac/`** (not in the template; see `mac/README.md`): `import_disc.py`, `build_game.sh`, `make_icon.sh`,
    `assemble_app.sh`. Copy them from the closest real port.
@@ -57,25 +59,28 @@ evidence, references, symbols, risks, decision; method in the kit's docs/prepara
 
 ## Which overlay backend
 
-`overlay/` holds one menu with two renderer backends; use one and delete the other (or keep both, it costs nothing).
+`overlay/` is one menu (our own core, layout and input map) drawn with Dear ImGui's draw lists, with two renderer backends and
+two SDL adapters. Keep the pair your stack uses; `overlay/overlay.cmake` picks them. The spec is docs/settings-overlay.md in the kit.
 
-| Stack | Backend | Files | Notes |
-|---|---|---|---|
-| Xbox (NFSU1/2, Harry Potter Xbox): SDL2 (sdl2-compat) + Metal | **Metal** | `metal/overlay.mm`, `third_party/imgui/backends/imgui_impl_metal.*` | one file, ObjC++, ARC. Needs the runtime's input-blocked flag and a full-screen function (TODO(port) lines at the top of `overlay.mm`; in the NFSU2 engine they are `xbox_input_blocked` and `apple_set_fullscreen`). Call `overlay_present_metal(cmdbuf, drawable texture)` from the renderer before presenting. Build with `OVERLAY_USE_SDL2`. |
-| PS2 (HP1/HP2 PS2), or an Xbox 360 port on a runtime that has no menu of its own: SDL3 + Vulkan on MoltenVK | **Vulkan** | `core-vulkan/overlay_core.cpp` (portable menu), `overlay_internal.h`, `overlay_vk.cpp`, `third_party/imgui/backends/imgui_impl_vulkan.*` | the host defines `overlay_host_fullscreen(int)` and `overlay_host_quit()`, reads `overlay_input_blocked()` and calls `overlay_present_vulkan(...)` before presenting (see the comment in `overlay.h`). The Vulkan functions come from the renderer's `vkGetInstanceProcAddr` (`IMGUI_IMPL_VULKAN_NO_PROTOTYPES`). |
+| Stack | Backend + adapter | Notes |
+|---|---|---|
+| Xbox (NFSU1/2, Harry Potter Xbox): SDL2 (sdl2-compat) + Metal | `metal/overlay_metal.mm` + `sdl/overlay_sdl2.cpp` | call `overlay_present_metal(...)` from the renderer before presenting |
+| PS2, PS1/PC, Xbox 360 on a runtime without its own menu: SDL3 + Vulkan on MoltenVK | `vulkan/overlay_vulkan.cpp` + `sdl/overlay_sdl3.cpp` | call `overlay_present_vulkan(...)` before presenting; Vulkan functions come from the renderer's `vkGetInstanceProcAddr` |
 
-Xbox 360 ports on the SpeedBreaker runtime keep that runtime's own settings menu (Dear ImGui, in its tree, with its own
-player folder and `settings.toml`): there `overlay/` is a reference, not what you build. The PS2 ports' menu rows are all the game's own (`key` NULL) and live in the
-game's options file; the Xbox ports' rows mostly set environment variables the runtime reads at start (`restart` rows).
+The host calls `overlay_settings_load()`, `overlay_init()`, `overlay_sdl_event()`, `overlay_main_tick()` and the present
+function, reads `overlay_input_blocked()`, builds the game's pad from `input_map_read(...)` (so the game and the live input test
+read the same values) and may define `overlay_host_pause`, `overlay_host_quit`, `overlay_host_fullscreen` and
+`overlay_host_open_folder` (`overlay.h`). Xbox 360 ports on the SpeedBreaker runtime keep that runtime's menu until they are
+migrated (docs/migration.md in the kit).
 
-The options table is the only game-specific part: copy `example_options.c`, keep the rows the port really has, and prove each
-one in `docs/settings-audit.md`. `overlay_options.h` documents the row fields. Test hooks: `<PREFIX>_OVERLAY_SCRIPT="<seconds>:<action>,..."`
-(open, close, up, down, left, ..., shot) and `<PREFIX>_OVERLAY_SHOT` (BMP of the drawn menu). `settings.ini` is read from the
-working directory.
+The options table is the only game-specific part: copy `example_options.cpp`, keep the rows the port really has, give each the
+three help parts, and prove each one in `docs/settings-audit.md`. `overlay_options.h` documents the row fields. Test hooks:
+`<PREFIX>_OVERLAY_SCRIPT`, `<PREFIX>_OVERLAY_PAD`, `<PREFIX>_OVERLAY_SHOT`.
 
-Verified here: `overlay_core.cpp`, `overlay_vk.cpp` (with Vulkan and SDL3 headers) and `metal/overlay.mm` (with SDL2 headers)
-pass `clang++ -std=c++17 -fsyntax-only`, and `example_options.c` passes `clang -std=c11 -fsyntax-only`. Nothing was linked or run.
-Dear ImGui is 1.92.9 (core + the Metal and Vulkan backends; the SDL3 backend is not included, the menu takes SDL events itself).
+Verified here: `overlay/tests/compile_check.sh` compiles our sources with `-Wall -Wextra -Werror`, links Metal or Vulkan with
+SDL2 or SDL3, and runs the core, input-map and example-table tests. Not run on a real Metal or Vulkan frame or a real pad.
+`installer/test.sh` runs the installer's tests; `installer/build_installer.sh` builds the app with the Command Line Tools.
+Dear ImGui is 1.92.9 (core + the Metal and Vulkan backends).
 
 `tools/build_deps.sh` (SDL3, FFmpeg, MoltenVK... built from source for the minimum macOS) is not in the template: copy it from the
 nearest real port, like `mac/`.
@@ -84,8 +89,7 @@ nearest real port, like `mac/`.
 
 | File | Does | State |
 |---|---|---|
-| `installer/install.sh` | the bundle's executable: Command Line Tools, ask for the disc, import, build, icon, put the app in /Applications, Play or Rebuild next time | flow complete; calls `mac/*` (not in the template) |
-| `installer/clt.sh`, `progress.js` | wait for Apple's Command Line Tools; the progress window | complete, only the title is filled in |
+| `installer/` | the SwiftUI installer app: Choose, What we found, Where it goes, Installing (Stop and roll back), Done, Already installed (Remove, Rebuild, Show info); headless mode | complete; the port writes `installer.json`, the probe and the install steps |
 | `tools/kit.py` | builds the installer's kit from the release build: recompiler, runtime objects and libraries, link and compile flags as tokens, the app without its program, the hash list of the recompiler's output | worked example of the Xbox 360 + CMake/Ninja shape: **adapt every TODO(port)**; the Xbox and PS2 ports' kits differ |
 | `tools/make_dmg.sh` | release build, kit, installer, licences, DMG, sha256, runs the no-game-code test, then the LGPL source archive | skeleton: the build steps are TODO(port); the packaging steps are real |
 | `tools/make_source_archive.sh` | publishes the source of the LGPL parts of the kit next to the DMG | example for FFmpeg; does nothing when no component is listed |
@@ -101,18 +105,18 @@ of this kit.
 
 ## Environment variables and engine-level names
 
-Everything game-level uses `@PREFIX@_` (installer: `_IMPORT_ISO`, `_INSTALL_DIR`, `_NO_UI`, `_BUILD_JOBS`, `_CLT_WAIT`; overlay:
-`_OVERLAY_SCRIPT`, `_OVERLAY_SHOT`; the example options: `_FULLSCREEN`, `_FPS_CAP`, `_VOLUME`, `_KEYBOARD`, ...). The template carries no
+Everything game-level uses `@PREFIX@_` (installer: `_NO_UI`, `_IMPORT_ISO`, `_INSTALL_DIR`, `_DATA_DIR`, `_ACTION`, `_STOP_AFTER`; overlay:
+`_OVERLAY_SCRIPT`, `_OVERLAY_PAD`, `_OVERLAY_SHOT`; the example options: `_FULLSCREEN`, `_FPS_CAP`, `_VOLUME`, `_KEYBOARD`, ...). The template carries no
 `NFSU2_`, `HP2_` or `HP7` names. Overlay rows follow the same rule: on a shared engine runtime they use the engine's env names (for example the Xbox stack's
 `NFSU2_*`), not `@PREFIX@_`. Names that belong to a shared runtime, not the port, stay as that runtime has them and are not in
 the template: for example the Xbox 360 SpeedBreaker runtime's `NFSMW_*` diagnostics (`smoke.sh` uses `@PREFIX@_*` stand-ins for
-them: rename to what your runtime reads) and the NFSU2 engine's `xbox_input_blocked` / `apple_set_fullscreen` (named in
-`metal/overlay.mm` as TODO(port) hooks).
+them: rename to what your runtime reads).
 
 ## Licences
 
-The template is GPL-3.0-or-later like the ports it comes from (`COPYING`). Its current overlay and installer files are
-extracted from those ports and keep their credits (SpeedBreaker's menu, NFSU2Deadware's installer scripts, MIT) as long
-as they are in it. It carries Dear ImGui (MIT) and Roboto Medium (Apache-2.0) with their licence texts. Each extracted
-file says where it came from at the top. These files are being replaced by the kit's own MIT installer and overlay
+The template is GPL-3.0-or-later as a whole (`COPYING`), because the ports it is used in still hold vendored GPL code. The
+installer app and the overlay are the kit's own code under MIT (`SPDX-License-Identifier: MIT`,
+`LICENSES/MIT-porting-kit.txt`); no credit is owed for them. The scripts in `tools/` came from the ports and carry no licence
+header yet, so they fall under the repository's GPL until they are rewritten or relicensed. `tests/dmg_no_game_code.sh` adapts NFSU2Deadware's checks and
+keeps that credit. It carries Dear ImGui (MIT) and Roboto Medium (Apache-2.0) with their licence texts. The target is MIT
 ([../docs/principles.md](../docs/principles.md)); the credits leave with the code they cover.

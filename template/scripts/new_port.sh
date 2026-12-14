@@ -123,10 +123,10 @@ EOF2
 TODOS="$(cd "$DEST" && grep -rI 'TODO(port)' . --exclude-dir=third_party --exclude-dir=.git | wc -l | tr -d ' ')"
 LEFT="$(cd "$DEST" && grep -rIoE '@[A-Za-z_]+@' . --exclude-dir=third_party --exclude-dir=fonts --exclude-dir=.git | sed 's/^[^:]*://' | sort | uniq -c | tr '\n' ' ')"
 case "$PLATFORM" in
-  xbox) BACKEND="metal (overlay/metal/overlay.mm; the Xbox stack, SDL2)"; DROP="overlay/core-vulkan/ and third_party/imgui/backends/imgui_impl_vulkan.*" ;;
-  xbox360) BACKEND="none by default: the SpeedBreaker runtime has its own menu and overlay/ is only a reference (delete it, or use it with a non-SpeedBreaker runtime)"; DROP="overlay/ (when you use the SpeedBreaker runtime's menu)" ;;
-  other) BACKEND="your choice: metal (overlay/metal/, needs the host hooks it declares) or vulkan (overlay/core-vulkan/, portable core). Also start docs/platforms/<console>.md in the kit"; DROP="the backend you don't use" ;;
-  *)    BACKEND="vulkan (overlay/core-vulkan/; SDL3 + MoltenVK)"; DROP="overlay/metal/ and third_party/imgui/backends/imgui_impl_metal.*" ;;
+  xbox) BACKEND="metal (overlay/metal/overlay_metal.mm + overlay/sdl/overlay_sdl2.cpp; the Xbox stack, SDL2)"; DROP="overlay/vulkan/ and overlay/sdl/overlay_sdl3.cpp" ;;
+  xbox360) BACKEND="vulkan (overlay/vulkan/ + overlay/sdl/overlay_sdl3.cpp). A port on the SpeedBreaker runtime keeps that runtime's menu until it is migrated (docs/migration.md in the kit)"; DROP="overlay/metal/ and overlay/sdl/overlay_sdl2.cpp" ;;
+  other) BACKEND="your choice: metal (overlay/metal/) or vulkan (overlay/vulkan/), with the SDL2 or SDL3 adapter in overlay/sdl/. Also start docs/platforms/<console>.md in the kit"; DROP="the backend and SDL adapter you don't use" ;;
+  *)    BACKEND="vulkan (overlay/vulkan/ + overlay/sdl/overlay_sdl3.cpp; SDL3 + MoltenVK)"; DROP="overlay/metal/ and overlay/sdl/overlay_sdl2.cpp" ;;
 esac
 
 echo "new_port: $DEST"
@@ -141,6 +141,8 @@ Next steps:
   3. Overlay backend for this platform: $BACKEND.
      Optional: delete the unused one ($DROP). overlay/overlay.cmake wires it into your CMake.
   4. Copy mac/ (disc import, build, icon, app scripts) from the closest real port: see mac/README.md.
+     Write the installer's probe and install steps from installer/probe.example.py and install_steps.example.sh
+     (installer/README.md); installer/test.sh runs the installer's own tests.
   5. Fill in every TODO(port):  grep -rn 'TODO(port)' . --exclude-dir=third_party
   6. Commit (git add -A && git commit), then run tools/publish_check.sh before any push.
 NEXT

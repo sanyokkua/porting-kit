@@ -21,7 +21,7 @@ prefix `@PREFIX@_`, player folder).
 
 TODO(port): extract the disc (extract-xiso for Xbox/360, the ISO's own files for PS2); the main executable's sections,
 imports, the toolchain/SDK version, the file formats; the disc manifest (names, sizes, SHA-256) and the importer
-(`mac/import_disc.py`, exit codes 3, 4, 5 as installer/install.sh expects).
+(the read-only `installer/probe` with its verdicts, and the copy step in the install steps).
 
 ## 2. Recompile
 
