@@ -1,246 +1,287 @@
 # The settings overlay
 
-> **Being replaced (2026-12-14).** The new overlay (header; Graphics, Sound, Controls, Tweaks, Other; rows with
-> plain-language help; Exit Game / Close Menu; our own core, MIT) is defined in [principles.md](principles.md#2-overlay-menu).
-> This page describes the overlay the finished ports have today; it stays valid for them until they are migrated, and
-> its testing and row-proof rules (sections 6 and 9) carry over unchanged.
+One in-game menu for the port's own settings, with the same layout and the same code in every port. The rules (what
+the player gets) are in [principles.md](principles.md#2-overlay-menu); this page is the spec (how it is built, tested and
+filled). The code is the template's `overlay/` ([../template/repo/overlay/](../template/repo/overlay/)). It is our own and
+MIT, and it draws through Dear ImGui's draw list.
 
-One in-game settings menu, drawn with Dear ImGui over the game's picture, for the Mac-side settings (display, scale,
-effects, input, tweaks). Every port has the same one: same keys, same look, same settings file. The game's own menus stay
-for the game's own options; the player never edits a file by hand.
+Ports made before 2026-12-14 still have the old overlay or, on the SpeedBreaker Xbox 360 runtime, that runtime's
+menu. See [section 11](#11-ports-not-yet-migrated).
 
-**Exception (temporary, until migrated):** ports on the SpeedBreaker Xbox 360 runtime keep that runtime's own settings menu (`ui.cpp`, the design this
-overlay copies) with the same keys (F1, Cmd+, and Back+Start) and its `settings.toml`; they do not add this overlay. Their
-player folder: ProStreet and Undercover keep `~/Library/Application Support/SpeedBreaker <Game>/`; the Harry Potter Xbox
-360 ports use `~/Library/Application Support/<full game title>/` (`game/`, `save/`, `settings.toml`, `logs/`, `build/`).
-See [platforms/xbox360.md](platforms/xbox360.md). Everything below applies to the other ports.
+Related: [principles.md](principles.md), [project-structure.md](project-structure.md) (player folder, `settings.ini`),
+[release-and-installer.md](release-and-installer.md) (the installer writes `paths.ini`, read here), the mockup
+[mockups/installer-and-overlay.html](mockups/installer-and-overlay.html).
 
-The overlay's title, the window title, the app and the player folder use one name. When the kit's repos port one game
-on several platforms, that name ends in the platform, `<title> (PC)` / `<title> (PS1)`
-([project-structure.md](project-structure.md), section 4).
+## 1. What the player sees
 
-Related: [project-structure.md](project-structure.md) (where the files go), [testing-and-debugging.md](testing-and-debugging.md),
-[release-and-installer.md](release-and-installer.md) (screenshots for the README come from the overlay's shot script).
+```
++-------------------------------------------------------------------+
+| <Game> · <platform> port · v<port> · installer <ver>   F1 · Cmd+, |  header
++----------------+--------------------------------------------------+
+| Graphics       | group title                                      |
+| Sound          | Row label  [changes game] [restart]  <  value  > |
+| Controls       | ...                                              |
+| Tweaks         |--------------------------------------------------|
+| Other          | What it does | What you will see | Watch out     |  help of the focused row
++----------------+--------------------------------------------------+
+| input hints                            [Exit Game]  [Close Menu]  |
++-------------------------------------------------------------------+
+```
 
-## 1. Purpose and UX rules
+- **Opens** with Back+Start held on one pad, F1, or Cmd+, (app menu item "Settings... (F1)"). The same keys close it,
+  and so do Esc, Backspace, B (east) and Close Menu.
+- **Sections** always appear in the order Graphics, Sound, Controls, Tweaks, Other. A section with no rows is hidden.
+- **Header**: the game title, the source platform, the port version, the installer version that built this install
+  (from `paths.ini`, see section 5) and the open keys.
+- **Rows**: a label, optional tags ("changes game" on Tweaks rows, "restart" while a start-time value differs from the
+  running one), and a value between ◀ ▶. An action row shows its button text instead. A group title may sit between rows.
+- **Help** for the focused row, in three parts: what it does, what you will see, watch out. All three are required.
+- **Bottom bar**: input hints for the connected device (✕○ or AB labels follow the pad, section 6), Exit Game, Close
+  Menu.
+- **Look**: the game is dimmed lightly (black at about 12%). The panel is dark and about 75% opaque; the help strip and
+  modal boxes are about 90% opaque, so text stays readable over any frame. One accent colour for focus. The scale is
+  `s = H/720` (H = drawable height), the font is 21·s, rows are 44·s high and the panel is about 90% of the screen.
+- **Exit Game** asks once ("Exit <title>? Progress since your last save in the game is lost. Your settings are
+  saved."), with Cancel as the default.
 
-- **Same in every port.** Same keys, same pages, same wording style, same `settings.ini` format.
-- **Opens with** Back+Start on one controller, `F1`, or `Cmd+,` (the app menu item "Settings... (F1)").
-- **Closes with** the same keys, Esc, Backspace, B, or the Close button.
-- **Blocks game input while open.** The game sees a neutral pad and no key presses. On close, the block lifts only when
-  no key, button or stick direction is still held; otherwise the game sees the B press that closed the menu.
-- **Works with pad, keyboard and mouse.**
-  - Arrows/WASD or D-pad/left stick move. Enter/Space/A accept.
-  - Q/PageUp and E/PageDown/Tab (Shift+Tab back) or LB/RB change page.
-  - Held directions repeat after 380 ms, then every 110 ms. Mouse and wheel work.
-- **Quit prompt:** "Quit <title>? Progress since your last save in the game is lost." Quit / Cancel, Cancel by default.
-- **Every visible row must do something in this game** (section 9).
+## 2. Navigation
 
-## 2. Architecture
+| Input | Sections column | Rows | Bottom bar |
+|---|---|---|---|
+| Up / Down (arrows, W/S, D-pad, left stick) | previous / next section | previous / next row; below the last row goes to the bar | back to the rows |
+| Left / Right (arrows, A/D, D-pad, stick) | Right enters the rows | change the value; on an action row, nothing | Exit Game / Close Menu |
+| Accept (Enter, Space, A/south) | enter the rows | cycle the value, or run the action | press the button |
+| Section (Q/E, PageUp/PageDown, Tab/Shift+Tab, LB/RB) | previous / next section | previous / next section | previous / next section |
+| Back (Esc, Backspace, B/east) | close the menu | close the menu | close the menu |
+| Mouse | click a section | click a row; click ◀ ▶ to change; wheel scrolls | click a button |
+
+- A held direction repeats after 380 ms, then every 110 ms.
+- Focus is always visible (accent outline). The mouse moves the focus to what it clicks.
+- **Input never leaks into the game.** While the menu is open the game sees a neutral pad and no keys. On close, the
+  block lifts only when no key, button or stick direction is still held.
+
+## 3. Architecture
 
 ```mermaid
 flowchart LR
-  SDL[SDL events<br/>main thread] -->|overlay_event| Q[event queue<br/>lock, max 256]
-  SDL -->|every loop| T[overlay_main_tick<br/>script, repeat, cursor,<br/>requests: fullscreen, logs, quit]
-  Q --> R[render thread<br/>overlay_present_*]
-  R -->|get/set/apply| G[game settings]
-  R --> P[drawn on the frame<br/>before present]
+  H[host main loop<br/>SDL2 or SDL3 events] -->|overlay_sdl*.cpp| C[core<br/>state, navigation, rows,<br/>settings.ini, script, input test]
+  H -->|each loop| T[overlay_main_tick<br/>repeat, script, main-thread requests]
+  C --> D[layout + draw<br/>our draw API]
+  D --> I[draw_imgui.cpp<br/>ImDrawList + font atlas]
+  I --> B[backend<br/>metal/ or vulkan/]
+  B --> P[drawn on the frame<br/>before present]
+  C -->|get/set/apply| G[game table<br/>&lt;game&gt;_options.cpp]
+  C <-->|mapped input| M[input map<br/>pad + keys -> console controls]
+  M --> R[runtime's pad report]
 ```
 
-Parts:
+| Part | File (template) | What it is |
+|---|---|---|
+| Host API | `overlay.h` | What the host calls and provides (section 4). C. |
+| Game table | `overlay_options.h`, `example_options.cpp` | Rows, sections, help, controls list (section 7). |
+| Core | `core/overlay_core.cpp`, `core/overlay_core.h` | State, focus, navigation, values, `settings.ini`, test script, key repeat. No SDL, no GPU: testable headless. |
+| Layout and drawing | `core/overlay_draw.cpp`, `core/draw.h` | Lays out the menu and draws through our small draw API (rects, rounded rects, lines, circles, text, clip). |
+| Draw layer | `core/draw_imgui.cpp` | Our draw API on Dear ImGui's `ImDrawList` and font atlas. The only file that knows ImGui's drawing calls. No ImGui widgets, windows or navigation are used. |
+| Input map | `input/input_map.h`, `input/input_map.cpp` | Pad (by position) and keyboard → the source console's controls (section 6). Used by the game and by the input test. |
+| SDL adapters | `sdl/overlay_sdl3.cpp`, `sdl/overlay_sdl2.cpp` | Turn SDL events and gamepad state into core input. Build one. |
+| Backends | `metal/overlay_metal.mm`, `vulkan/overlay_vulkan.cpp` | Render the draw data on the frame just before present. Build one. |
+| Third party | `third_party/imgui` (MIT), `fonts/` (Roboto, Apache-2.0) | Kept at one version across ports. The font is compiled in. |
+| Tests | `tests/` | Headless core and input-map tests, and compile checks of each backend and adapter. |
 
-| Part | What it is |
-|---|---|
-| Portable core | Page tabs, row layout, input, key repeat, the options table, settings file, test script. No graphics API. |
-| Backend | Metal (`imgui_impl_metal`) or Vulkan through MoltenVK (`imgui_impl_vulkan`). Draws the ImGui draw data on the frame just before present. |
-| Options table | One file per game: title, about lines, rows (section 3). |
-| Dear ImGui | Vendored in `third_party/imgui` (keep one version across ports). |
-| Font | Roboto Medium (Apache-2.0), compiled in by CMake (`file(READ ... HEX)` into a generated `.inc`). No file to find at run time. |
-| Scale | Font size 21 at 720 lines high; everything is multiplied by `H/720` (H = drawable height). |
+**Threads.** SDL events arrive on the main thread and go into a locked queue (at most 256). The render thread drains
+it, runs the menu and draws. Table callbacks (`get`, `set`, `apply`) run on the render thread. A row that calls game
+code or writes guest memory queues its change for the game thread (`overlay_post_game_job`), which the host drains at
+the next game frame. Fullscreen, opening a folder and quitting are main-thread requests (`overlay_request`).
 
-Backend choice follows the renderer: a Metal renderer (the Xbox NV2A renderer) gets the Metal backend, a Vulkan renderer
-(the PS2 ports on MoltenVK) gets the Vulkan one. Keep the core identical between ports and put API code only in the backend file.
-If you start from a port that has the core and the backend in one file, split them first: the next port then copies the
-core verbatim.
+**Backends.** Metal: `overlay_present_metal(command_buffer, drawable_texture)` encodes a render pass with
+`loadAction = Load` on the drawable. Vulkan: `overlay_present_vulkan(...)` records a render pass with `loadOp = LOAD`
+on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); the functions come from the renderer's
+`vkGetInstanceProcAddr`. A closed menu draws nothing and costs nothing.
 
-### Hooks the host provides
+## 4. Host API (`overlay.h`)
 
-| Hook | Where |
-|---|---|
-| `overlay_settings_load()` | Before the window and the game starts (section 4). |
-| `overlay_init()` | After the window exists. |
-| `overlay_event(&e)` | In the main-thread SDL loop, before the game sees the event: `if (overlay_event(&e)) continue;`. While open it swallows keys, text, pad and mouse events. Key-ups still pass so the game sees keys released. |
-| `overlay_main_tick()` | Each main-loop pass. |
-| `overlay_present_*()` | On the render thread, after the game's frame and any FPS text, before present. A closed menu draws nothing and costs nothing. |
-| input block flag | The pad/key reader zeroes buttons, triggers and sticks while the overlay is open. |
-| `overlay_request()` bits | Things that must run on the main thread: fullscreen, open logs, quit. |
+| Call or hook | Who | When |
+|---|---|---|
+| `overlay_settings_load()` | host calls | Before the window and the game or runtime start. Builds the table, reads `settings.ini`, calls `apply(value, at_start=1)`. |
+| `overlay_init()` | host calls | After the window exists. |
+| `overlay_sdl_event(&e)` | host calls | For each SDL event, before the game sees it. Returns 1 if the overlay used it (`continue`). Key-ups always pass, so the game sees keys released. |
+| `overlay_main_tick()` | host calls | Each main-loop pass: key repeat, test script, main-thread requests. |
+| `overlay_present_metal` / `overlay_present_vulkan` | host calls | Render thread, after the game frame, before present. |
+| `overlay_input_blocked()` | host reads | 1 while the menu or the input test is open; the game's pad and key readers return neutral input. |
+| `overlay_input_map()` | host reads | The current mapping. The runtime builds its pad report from `input_map_read(...)` (section 6), so the game and the input test read the same values. |
+| `overlay_host_pause(int paused)` | host provides (weak no-op default) | Called on open (1) and close (0). Pause the game here: the game's own pause, or hold the game thread at its next frame boundary. If the port cannot pause, leave the default; the About text then says "The game keeps running while this menu is open." |
+| `overlay_host_quit()` | host provides | Exit Game. Must use the app's normal quit path: flush `settings.ini`, stop the game thread, release audio and GPU, exit 0. Never `exit()` from the render thread. |
+| `overlay_host_fullscreen(int on)` | host provides | Main thread. |
+| `overlay_host_open_folder(const char *path)` | host provides (default: `open` the path with NSWorkspace) | Main thread. |
 
-Vulkan note: the overlay's render pass uses `loadOp = LOAD` on the swapchain image, so the swapchain needs
-COLOR_ATTACHMENT usage (and TRANSFER_SRC for shots). Tell the backend when the swapchain goes away.
+## 5. Settings and paths files
 
-### Threads and where it draws
+- `settings.ini` in the player folder's `player/`: first line `; <title>`, then one `key=value` line per keyed row and
+  per key binding (`key.<control>=<SDL key name>`). Rewritten in full on each change, through a temporary file and a
+  rename.
+- **The environment variable wins at start.** The start-time `apply` uses `setenv(key, value, 0)`, so a variable set by
+  hand wins for that run (useful in tests). Live changes overwrite it.
+- **Names.** Engine rows keep the engine's prefix in every port that shares the engine (`NFSU2_GAMMA`); rows owned by
+  one game use that game's prefix (`HP1_SKIP_LOGOS`).
+- `paths.ini` in the player folder, written by the installer ([release-and-installer.md](release-and-installer.md#25-manifest-rollback-and-remove)): `game=`, `saves=`, `logs=`, `port_version=`,
+  `installer_version=`, `installed=`. Other uses it for its folder rows and About text; the host uses it to find the
+  game data. A missing file means the default layout.
 
-- **Main thread:** events go into the queue. `overlay_main_tick` runs the test script, key repeat and main-thread requests.
-- **Render thread:** the present function drains the queue, handles actions, lays out and draws. Table callbacks
-  (`get`, `set`, `apply`) run here.
-- **Changing game state from a row:**
-  - Rows that only store an int or set an environment variable are safe on the render thread.
-  - A row that calls game code or writes guest memory (language, cheats) needs a job queue drained on the game thread
-    at its next frame. Build that queue before adding such a row.
+## 6. Input: mapping and the live test
 
-## 3. The options table
+The rules are in [principles.md](principles.md#gamepad-mapping). How the template does it:
+
+- **One pad state, by position.** The SDL adapter fills `InputPad`: buttons `SOUTH EAST WEST NORTH`, `L1 R1`,
+  `BACK START GUIDE`, `LSTICK RSTICK`, `DPAD_UP/DOWN/LEFT/RIGHT`, and axes `LX LY RX RY` (−1..1) plus `LT RT` (0..1).
+  SDL3: `SDL_GetGamepadButton`/`SDL_GetGamepadAxis`; SDL2: `SDL_GameControllerGetButton`/`SDL_GameControllerGetAxis`.
+  Never raw joystick indices. The pad's type and labels come from `SDL_GetGamepadType` and `SDL_GetGamepadButtonLabel`
+  (SDL3) or `SDL_GameControllerGetType` (SDL2).
+- **Console controls.** Each platform has a fixed list of controls in its own names (`input/consoles.cpp`):
+  - PS1 and PS2: Cross, Circle, Square, Triangle, L1, R1, L2, R2, L3, R3, Select, Start, the D-pad and both sticks.
+    PS2 face buttons, the D-pad and L1/R1/L2/R2 carry pressure.
+  - Xbox: A, B, X, Y, Black, White, L, R, Back, Start, the clicks, the D-pad and both sticks. A, B, X, Y, Black,
+    White, L and R are analog 0..255.
+  - Xbox 360: A, B, X, Y, LB, RB, LT, RT, Back, Start, the clicks, the D-pad and both sticks.
+  - PC: the list the game's input API uses (XInput: as Xbox 360; DirectInput: the buttons and axes the game was written
+    for, from the game's table).
+- **Default map by position.** South→Cross/A, east→Circle/B, west→Square/X, north→Triangle/Y. L1/R1 go to the
+  shoulders. Triggers go to L2/R2 (PS), L/R (Xbox) or LT/RT (360). The original Xbox's Black and White go to the
+  shoulders, and its triggers to L/R. A port may override this in its table, with the reason in the help text.
+- **Values.** `input_map_read()` returns, for each console control, `down` (0/1) and `value` (0..255). Triggers are
+  scaled 0..1 → 0..255. A pressure control pressed on a digital button reads 255. Sticks are converted to the
+  console's range, with the dead zone applied here and only here, and Y follows the console's direction.
+- **Keyboard.** Each console control has a default key (from the game's controls list), and the player can rebind it
+  in Controls. Binding a key that is already used swaps the two.
+- **The live test.** Controls → "Test controller and keys" opens the test. The core reads `input_map_read()`, the same
+  values the runtime turns into the game's report, and:
+  - lights the console control on the diagram;
+  - moves the stick dots;
+  - shows the trigger levels;
+  - highlights the line in the mapping table;
+  - prints "The game receives: ✕ → Accelerate".
+
+  It also names the connected pad and its layout ("DualShock 4, PlayStation layout"). Game input is blocked while it
+  runs; Back (Esc or B) ends it.
+- **Diagram.** The core draws the source console's pad (PS1/PS2, Xbox, Xbox 360) or, for a PC game without a console
+  pad, a keyboard and the pad layout chosen in the game's table. Simple shapes, our own.
+- **Tests** (`tests/input_map_test.cpp`):
+  - every default position mapping;
+  - trigger scaling 0, 0.5 and 1 to 0, 128 and 255;
+  - a digital press of a pressure control reads 255;
+  - the dead zone;
+  - the Y direction;
+  - a key binding swap.
+
+## 7. The game table (`overlay_options.h`)
 
 ```c
-struct OverlayOption {
-  page, label, help, where,              // texts: page tab, row label, help line, "Where: ..." line
-  choices, n, def, restart,              // value labels, count, default, needs a restart
-  key, values, apply(choice, at_start),  // settings.ini-backed row
-  get(), set(choice),                    // game-owned row (key == NULL)
-  action(), action_label                 // button row ("Open", "Reset")
-};
+typedef struct OverlayRow {
+  int section;                 /* OV_GRAPHICS, OV_SOUND, OV_CONTROLS, OV_TWEAKS, OV_OTHER */
+  const char *group;           /* group title shown above this row when it changes, or NULL */
+  const char *label;
+  const char *what, *see, *risk;          /* the three help parts, plain words, all required */
+  const char *const *choices; int n; int def;
+  int restart;                 /* 1: read at start; shows "restart" while it differs from the running value */
+  int tweak;                   /* 1: changes the original game; shows "changes game" (Tweaks rows) */
+  const char *key;             /* settings.ini key, or NULL for a game-owned row */
+  const char *const *values;   /* settings.ini value per choice */
+  void (*apply)(int choice, int at_start);
+  int  (*get)(void); void (*set)(int choice);   /* game-owned row */
+  void (*action)(void); const char *action_label; /* action row */
+  int  (*visible)(void);       /* NULL = always; else hide the row when 0 */
+} OverlayRow;
+
+typedef struct OverlayGameInfo { const char *title, *platform; int pad; /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD */ } OverlayGameInfo;
+typedef struct OverlayControl { int console_control; const char *function; const char *default_key; } OverlayControl;
+
+const OverlayRow     *overlay_game_rows(int *count);
+const OverlayGameInfo *overlay_game_info(void);
+const OverlayControl *overlay_game_controls(int *count);  /* what each button does in this game */
+const char *const    *overlay_game_about(void);          /* extra About lines, NULL-terminated */
 ```
 
-| Row kind | How it works | Use it for |
-|---|---|---|
-| **Keyed row** (`key` set) | The core keeps the value, saves it to `settings.ini`, calls `apply(choice, at_start)`. | Settings read at start or by env var: scale, gamma, anti-aliasing. |
-| **Game-owned row** (`key == NULL`) | The core calls `get()` every frame and `set(choice)` on change. The game stores the value. | Values the game already saves (language), or live engine ints. |
-| **Action row** | `action()` runs on accept; the row shows `action_label`. | "Open" logs/saves folder, "Reset" defaults. |
+- **Row kinds.**
+  - Keyed (`key` set): the core stores the value and calls `apply`.
+  - Game-owned (`key` NULL, `get`/`set`): the game stores the value, and the core reads `get()` every frame.
+  - Action (`action` set): runs on accept.
+  - Dynamic: the core reads `n`, `choices` and `visible` every frame, so a row can rewrite its list, for example
+    resolutions that fit the screen.
+- **Built-in rows** the core adds itself, so every port has them the same way:
+  - Controls: the diagram and mapping table, "Test controller and keys", "Keyboard keys: Reset to default".
+  - Other: the folders (Game files, Saves, Logs: Open), About (title, platform, port and installer versions, install
+    date, the credits of code the port really uses, "No game files are part of this port"), "All settings: Reset to
+    default".
+  - The game adds "Debug logging" and its own rows.
+- **What goes where** is in [principles.md](principles.md#2-overlay-menu). Graphics holds display mode, aspect,
+  resolution (PC) or scaling (console), effects and frame rate. Anything that changes the original game goes to Tweaks
+  with `tweak = 1`.
+- **Help text.** Plain words, no jargon, one sentence each. "What it does": the change. "What you will see": the
+  visible effect, said honestly ("little visible difference in this game"). "Watch out": cost, side effects, "Needs a
+  restart", or "None."
+- **Migrating an old table.** Map each old field to the new one:
+  - `page` → `section` (Display and Graphics → Graphics, Audio → Sound, Input → Controls, Advanced → Other);
+  - `help` → `what`;
+  - `where` → `see`;
+  - write `risk`;
+  - set `tweak` on rows that change the game.
 
-- Pages appear in order of first use; rows in table order.
-- `overlay_game_title()` names the Quit prompt; `overlay_game_about()` gives the about lines on the last page.
-- C ports use static arrays; C++ ports may build a vector with helpers (`row()`, `action()`, a numeric-list helper).
-- **Restart mark:** a keyed row with `restart = 1` shows "restart" next to its value while it differs from the value the
-  game started with. The help line adds "Saved. Restart the game to apply this change."
-- **Dynamic rows:** the core reads `n`, `choices` and `where` each frame, so a row may rewrite its own entry from `get()`
-  (render thread). Use it for a resolution list filtered by screen size and aspect, or a "drawn now N pixels high" line
-  under Resolution Scale. No header change needed.
+## 8. What to include, and the rules
 
-## 4. Settings file and load order
+- **Every visible row works in this game,** proven in the running game: the script moves the row and the picture or the
+  log changes. Use `visible` to hide a row that does nothing here, for example a frame-rate row on a game already at 60.
+- **Help text never names hidden rows or another game's facts.** Re-read every line after copying a table.
+- **Never tell a 4:3 game it has a 16:9 TV.** If the game asks the console for the TV's shape, answer 4:3 and let
+  Aspect: Original draw bars. Games that draw real 16:9 keep the widescreen flag on.
+- **Skip rows only the original console had** (region, TV system) unless the port needs them.
+- **Do not clone a table and trust it.** Every inherited row is proven again in the new game.
+- **Row-proof table** in the port's `docs/settings-audit.md`: one line per visible row with how it was proven (script,
+  log line, A/B shot, "SDL only" for rumble felt by no one), the hidden rows and why, and the pads used for the input
+  test. Re-audit before each release.
 
-- File: `settings.ini` in the working directory (the player folder's `player/`). First line `; <title>`, then
-  `key=value` per keyed row. Rewritten in full on each change.
-- `overlay_settings_load()` runs **before the window and before the game or runtime**. If the renderer is chosen from a
-  setting, it must be loaded before the renderer is created. It builds the table, reads the file and calls
-  `apply(cur, at_start=1)`.
-- **Env var wins.** The start-time `apply` is `setenv(key, value, 0)`: it writes only if the variable is unset, so a
-  variable set by hand wins for that run (useful for tests). Live changes overwrite.
-- **Names.** Engine rows keep the engine's prefix in every port that shares the engine (for example a shared Xbox engine
-  keeps `NFSU2_FULLSCREEN`, `NFSU2_GAMMA`). Rows owned by one game use that game's prefix (`HP1_SKIP_LOGOS`).
-  The prefix for the test variables (section 6) follows the same rule.
-- Some ports have no keyed rows: everything lives in the upstream's own ini file, which the host points at the player
-  folder (an ini in the working directory).
+Lessons from the old overlays that still hold:
+- a frame-rate row was hidden where the game already ran at 60;
+- a help line named a mode the game never used;
+- a 120 fps help needed "Scaling 2x or less";
+- a 4:3 game told it had a 16:9 TV stretched at Fit.
 
-## 5. How it looks
-
-- Screen dimmed (black, alpha 150). Centred panel `min(1060*s, W-60*s)` by `660*s` (s = H/720), corner radius `10*s`,
-  1.5*s border in the accent colour.
-- Colours (RGB 0..1):
-
-  | Role | Value |
-  |---|---|
-  | Accent (lime) | 0.78, 0.90, 0.29 |
-  | Panel | 0.055, 0.065, 0.085 |
-  | Text | 0.92, 0.94, 0.96 |
-  | Dim text | 0.62, 0.66, 0.72 |
-
-- **Top:** "Settings" title; on the right the hint "F1 or Cmd+, / Back + Start"; below it a horizontal tab strip of pages.
-- **Rows** `44*s` high: label left, value centred in a `360*s` column between triangle arrows (dimmed at the ends of the
-  range). Action rows show a centred button text. The "restart" tag uses the accent colour. Scrollbar on overflow.
-- **Below the rows:** the help line, the "Where: ..." line, a 3 s status "Applied and saved." About lines on the last page.
-- **Footer:** Reset page, Close, Quit Game, and the hint "D-pad: choose, change   LB RB: page   A: toggle   B: close".
-- Games on the SpeedBreaker runtime keep that runtime's own settings menu (an ImGui tab bar in an 860x600 window with a
-  per-game accent colour, settings in `settings.toml`). It is the design this overlay copies; do not add a second menu to
-  those ports ([platforms/xbox360.md](platforms/xbox360.md)).
-
-## 6. Testing it without a person
+## 9. Testing it without a person
 
 - `<PREFIX>_OVERLAY_SCRIPT="<seconds>:<action>,..."` with actions
-  `open close up down left right accept back prev next shot`. Times count from `overlay_init`.
-- `<PREFIX>_OVERLAY_SHOT=<path prefix>` writes `<prefix><n>.bmp` (32-bit, top-down) of the **presented frame**: game, post
-  effects and menu together. Make it work with the menu closed too (use that for README screenshots).
-- The game's own frame dumps do not contain the menu.
-- Shots are the stretched drawable: resample 4:3 games back to 4:3 before publishing.
-- Example:
+  `open close up down left right accept back prev next test shot`. Times count from `overlay_init`.
+  `<PREFIX>_OVERLAY_PAD="<seconds>:<button or axis>=<value>,..."` injects pad input for the input test.
+- `<PREFIX>_OVERLAY_SHOT=<path prefix>` writes `<prefix><n>.bmp` (32-bit, top-down) of the **presented frame** (game,
+  effects and menu). It works with the menu closed too, so README screenshots come from it.
+- Shots are the stretched drawable: resample 4:3 games to 4:3 before publishing.
+- After any table change, walk every section and take a shot of each:
+  `<PREFIX>_OVERLAY_SCRIPT=8:open,9:shot,10:next,11:shot,12:next,13:shot,14:next,15:shot,16:next,17:shot`.
+- `tests/` runs headless in `ctest`: the core (navigation, sections hidden when empty, values, restart tag, settings
+  round trip, script parser) and the input map (section 6).
 
-```sh
-<PREFIX>_OVERLAY_SCRIPT=8:open,9:shot,10:next,11:shot <PREFIX>_OVERLAY_SHOT=/path/to/scratch/ov ./run.sh
-```
+## 10. Adding the overlay to a port
 
-Walk every page this way after any change to the table, and check each row in the running game (section 9).
+1. Copy the template's `overlay/` and keep `third_party/imgui` and `fonts/` with their licences. Delete the backend
+   and SDL adapter you do not use.
+2. Write `<game>_options.cpp`: the game info, the controls list (functions per button, default keys), and the rows.
+   Start with what you can prove.
+3. Host:
+   - call `overlay_settings_load()` before the window and the runtime;
+   - call `overlay_init()` after the window;
+   - feed every SDL event to `overlay_sdl_event()`;
+   - call `overlay_main_tick()` each loop and the present function before present;
+   - build the pad report from `input_map_read()`;
+   - block game input with `overlay_input_blocked()`;
+   - provide the pause, quit and fullscreen hooks.
+4. Add the "Settings... (F1)" app menu item with Cmd+,.
+5. Add the sources to CMake and to the installer's build list (one list feeds both).
+6. Know what a setting really does before designing its row: read the code path.
+7. Run the script over every section, run the input test with the pads you have, fill `docs/settings-audit.md`.
 
-## 7. Adding the overlay to a new port, step by step
+## 11. Ports not yet migrated
 
-1. Copy the core, `overlay.h`, `overlay_options.h` and the backend that matches your renderer from the nearest port, plus
-   `third_party/imgui` and the font (`overlay/fonts` in the template; some ports keep it under `third_party/fonts`). Keep their provenance headers and licences
-   ([licensing-and-credits.md](licensing-and-credits.md)).
-2. Write `<game>_options.c(pp)`: title, about lines, rows. Start with the pages in section 8, and only the rows you can
-   prove. Prefer keyed rows with `apply` (env var or engine int) for settings read at start; use `get`/`set` for values the
-   game already stores. Mark start-only rows `restart`.
-3. Host: call `overlay_settings_load()` before the window and runtime, `overlay_init()` after the window, feed SDL events
-   to `overlay_event()`, call `overlay_main_tick()` each loop, call the present function on the render thread before
-   present, and block game input with the overlay's flag.
-4. Add the `Cmd+,` menu item ("Settings... (F1)") to the app menu, or let `overlay_event` check Comma + GUI.
-5. Make the font and the table build in CMake and in the installer's build list (one source list feeds both).
-6. **Know what a setting really does before designing its row.** Read the code path: a fullscreen size was
-   `min(screen, chosen)` and "wide" was always the screen's shape in one port. The screen size in windowed mode is
-   `SDL_GetDesktopDisplayMode` times the pixel density.
-7. Run the overlay script over every page, take shots, then fill the row-proof table (section 9).
-
-## 8. What to include
-
-Recommended pages and rows. Include a row only if it passes the rules in section 9.
-
-| Page | Rows | Notes |
-|---|---|---|
-| **Display** | Display mode (windowed / fullscreen) | Always. Fullscreen is a main-thread request. |
-| | Resolution Scale (0.5x, 1x, 2x, ...) | Add a dynamic "drawn now N pixels high" line. |
-| | Picture / aspect (Fit, Stretch, Wide) | Only if the game has a true 4:3 and 16:9 mode. `restart` if read at start. |
-| | Frame rate (30 / 60 / 120) | Only if it works in this game (the game does not already run at 60, and the logic follows the setting). |
-| **Graphics** | Anti-Aliasing | Say which kind and the cost. |
-| | Anisotropic Filtering | Say when the effect is small. |
-| | Gamma / Brightness | Check it moves the picture. |
-| | Effects (bloom, AO, motion blur, reflections, draw distance) | Only the ones this game draws. |
-| **Audio** | Master Volume | |
-| **Input** | Vibration | Only if the game rumbles. |
-| | Keyboard as Controller | `restart` if the pad map is built at start. |
-| **Tweaks** | Skip Logo Movies, Skip Cutscenes, Skip Save Messages | Only with a test that reaches the scene and proves the skip. Prefer the game's own skip; fast-forward rather than end a scripted cutscene ([pitfalls.md](pitfalls.md)). |
-| **Advanced** | Performance Overlay | FPS and frame times. |
-| | Logs (Open) | Action row; opens the log folder in Finder. |
-| | Saves (Open) | Action row, if saves are files the player may want. |
-| last page | About lines | Port name, version, upstream credits, "no game files" line. |
-
-## 9. What to skip, and the rules
-
-- **Hide a row that does nothing in this game.** A Frame Rate row on a game that already runs at 60 is noise.
-- **Help text must not name hidden rows, or another game's facts.** Re-read every help line after copying a table.
-- **Say when an effect is small.** "Anisotropic filtering: little visible difference in this game" beats silence.
-- **Never tell a 4:3 game it has a 16:9 TV.** If the game asks the console for the TV's shape, answer 4:3 and let
-  Picture: Fit draw bars; otherwise Fit stretches it. Games that draw real 16:9 keep the widescreen flag on.
-- **No row without proof in the running game.** The proof is a test or a run: the script moves the row, the picture or
-  log changes. Rumble motors, HDR strength and typed keys may be "proven to SDL" only when no person is there to feel
-  or press them; write that down.
-- **Skip rows only the original console had** (region, TV system) unless the port needs them. A row that opens the
-  memory-card or saves folder in Finder is useful (HP1 PS2 has one).
-- **Do not clone a table and trust it.** Every inherited row is re-proven in the new game.
-- **Keep a per-port row-proof table:** one line per visible row, how it was proven (script, log line, A/B shot, SDL
-  only), and which rows are hidden and why. Re-audit before each release. The finished ports keep this table in their
-  `docs/PORTING.md`; the template splits it into `docs/settings-audit.md` (a new convention, not yet used by a port).
-
-## 10. Examples: pages and rows in finished ports
-
-| Port | Pages and rows |
-|---|---|
-| NFS Underground 2 (Xbox) | **Display:** Display, Resolution Scale, Frame Rate (restart). **Graphics:** Anti-Aliasing, Anisotropic Filtering, Square Pixels, Car Reflections, Draw Distance, Gamma, Effects, Motion Blur. **Audio:** Master Volume. **Input:** Vibration, Keyboard as Controller (restart). **Advanced:** Performance Overlay, Logs (Open) |
-| NFS Underground 1 (Xbox, same engine) | As NFSU2, plus **Picture** (restart; Fit by default because the HUD touches the 16:9 edges). No Draw Distance, Vibration or Motion Blur: the motion-blur skip used the other game's surface addresses and never fired. Frame Rate 60/30 |
-| HP1 Sorcerer's Stone (Xbox); HP2 Chamber of Secrets is the same except its Tweaks page has only Skip Logo Movies and Skip Cutscenes (on by default) | **Display:** Display, Resolution Scale, Picture (restart; Fit = 4:3 with bars, the game is told it has a 4:3 TV). Frame Rate hidden (the game already runs at 60). **Graphics:** Anti-Aliasing, Anisotropic Filtering, Effects (Bloom / Bloom + AO / Off), Gamma. **Audio.** **Input:** Vibration, Keyboard as Controller. **Tweaks:** Skip Logo Movies (restart), Skip Cutscenes, Skip Save Messages. **Advanced** |
-| NFS Hot Pursuit 2 (PS2) | **Display:** Window, Aspect Ratio, Resolution (dynamic), Render Scale, VSync, Frame Rate, Show FPS. **Graphics:** Draw Distance, Level of Detail, Reflections, Shadows, Particles, Anti-aliasing, Anisotropic Filtering, Ambient Occlusion, Dithering, Brightness, Contrast, Gamma, Picture Defaults. **Audio.** **Controls:** Stick Dead Zone, Steering, Button Icons, Player 2, Gamepad Defaults, keyboard rows, Keyboard Defaults. **Game:** Language, Debug Menu, Cheats, Logs |
-| HP1 Philosopher's Stone (PS2) | **Display:** Window, Aspect Ratio (restart), Scaling, Smoothing, Frame Rate (30/60), Show FPS. **Graphics:** Internal Resolution, Texture Filtering, Anisotropic Filtering, Renderer (restart). **Audio.** **Controls:** Stick Dead Zone, Rumble. **Game:** Memory Card (opens the folder in Finder), Logs |
-
-Games and their ports: [games/README.md](games/README.md).
-
-Lessons from auditing every port's rows:
-
-- A Frame Rate row was hidden where the game already ran at 60.
-- A gameplay Frame Rate help named a row another game had; an "MSAA" help named a mode the game never used.
-- A 120 fps help line needed "Resolution Scale 2x or less" added, because the GPU cannot do both.
-- A 4:3 game told it had a 16:9 TV stretched when set to Fit; answering 4:3 fixed it.
+- **Kit overlay before 2026-12** (Xbox, PS2, PS1/PC classics): page tabs across the top (Display, Graphics, Audio,
+  Input, Tweaks, Advanced), one help line plus a "Where" line, Reset page / Close / Quit Game, the same keys and
+  `settings.ini`. Files `overlay.mm` (Metal) or `core-vulkan/overlay_core.cpp` + `overlay_vk.cpp`. Its menu design
+  followed SpeedBreaker's, and its files carry that credit until the port moves to the new overlay.
+- **SpeedBreaker Xbox 360 runtime** (ProStreet, Undercover, Harry Potter 5 to 7): that runtime's `ui.cpp` (ImGui tab
+  bar, `settings.toml`) and its player folders ([platforms/xbox360.md](platforms/xbox360.md)).
+- Migration steps: [migration.md](migration.md).

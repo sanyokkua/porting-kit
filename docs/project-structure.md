@@ -17,14 +17,16 @@ Related: [release-and-installer.md](release-and-installer.md), [licensing-and-cr
   thirdparty/          vendored tools and libraries (recompiler, extract-xiso, ffmpeg sources, ...)
   patches/             patches applied to thirdparty/ (recompiler, ffmpeg)
   config/              per-game recompiler config (TOML) and tables
-  installer/           install.sh, clt.sh, progress.js (the DMG's installer app)
+  installer/           the kit's installer app (Package.swift, Sources/, Tests/), installer.json, probe, install_steps.sh;
+                       ports not yet migrated: install.sh, clt.sh, progress.js
+  overlay/             the kit's overlay: core/, input/, sdl/, metal/ or vulkan/, <game>_options.cpp, third_party/imgui, fonts/
   mac/                 import_disc.py, xiso.py, build_game.sh, assemble_app.sh, make_icon.sh, app plist
   tools/               kit.py, make_dmg.sh, publish_check.sh, smoke.sh, make_source_archive.sh, build_deps.sh
   tests/               dmg_no_game_code.sh, unit tests, instruction tests
   scripts/             setup and build helpers (setup_tools.sh, build_ffmpeg.sh; in the SpeedBreaker tree also macos/build_deps.sh)
   docs/
     PORTING.md         step-by-step log of the port (what, why, how it was proven)
-    settings-audit.md  per-row proof table of the overlay (template convention; finished ports keep it in PORTING.md)
+    settings-audit.md  per-row proof table of the overlay and the pads used for the input test (finished ports keep it in PORTING.md)
     upstream-patches/  how each vendored upstream was made (README.md + patch files)
     dmg/               read-me-first.txt (shown in the DMG window)
     screenshots/       README images (webp)
@@ -180,7 +182,9 @@ kit's repos (section 4).
 
 | Path under `~/Library/Application Support/<Game>/` | Content |
 |---|---|
-| `game/` | The extracted disc (and an install marker) |
+| `install.json` | The installer's manifest: versions, source, targets, every path it created ([release-and-installer.md](release-and-installer.md#25-manifest-rollback-and-remove)) |
+| `paths.ini` | Where the game data, saves and logs are (the player may move them at install), plus versions; read by the game and the overlay |
+| `game/` | The extracted disc (and, in ports not yet migrated, an install marker); may be elsewhere, see `paths.ini` |
 | `player/` | The program's working directory: `settings.ini` (and any upstream ini) |
 | `saves/` | The runtime's saves area (in the Xbox ports the game's own saves live under `game/`, as on the console's drive) |
 | `cache/` | Shader and pipeline caches and similar |

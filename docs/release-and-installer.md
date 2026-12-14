@@ -1,18 +1,13 @@
 # Release model: the installer that builds the game on the player's Mac
 
-> **Installer being replaced (2026-12-14).** The new installer is a native SwiftUI app of our own (drop or pick an image
-> or folder, what was read, where it goes, step progress with Stop and rollback, Remove / Rebuild / Info), defined in
-> [principles.md](principles.md#1-installer). Section 2 below describes the bash/JXA installer the finished ports have
-> today. The release model, disc checks, DMG test and release checklist stay as they are.
-
 A release never contains game code or data. It is a DMG with an installer app and a kit. The player picks their own disc
 image; the installer checks it, recompiles the game's executable, compiles the result with the Command Line Tools
 (CLT) clang, and assembles the app in `/Applications`.
 
-The current installer scripts adapt NFSU2Deadware's (MIT, by LeoDeadware); they were first built for a PS2 port, then
-reused for Xbox and Xbox 360 ports. A port credits NFSU2Deadware while it still ships those adapted scripts, and drops
-the credit when it moves to the new installer ([principles.md](principles.md#3-our-own-code)). The model itself (the
-player's Mac builds the game from their own disc) is an idea and needs no credit.
+The installer is the kit's own SwiftUI app (MIT), the same in every port; the port supplies a config and its step
+scripts (section 2). Ports made before 2026-12-14 still ship the older bash/JXA installer adapted from NFSU2Deadware
+(MIT, by LeoDeadware) and credit it until they move ([section 2.8](#28-ports-not-yet-migrated)). The model itself (the
+player's Mac builds the game from their own disc) is an idea and needs no credit. Rules: [principles.md](principles.md#1-installer).
 
 Games and ports as examples: [games/README.md](games/README.md).
 Related: [project-structure.md](project-structure.md), [settings-overlay.md](settings-overlay.md),
@@ -20,7 +15,8 @@ Related: [project-structure.md](project-structure.md), [settings-overlay.md](set
 
 ## 1. What the DMG holds
 
-`<Game> Installer.app`, whose executable is the bash script `installer/install.sh`, and a **kit**:
+`<Game> Installer.app` (the kit's SwiftUI installer, section 2; in ports not yet migrated the bash script
+`installer/install.sh`), and a **kit**:
 
 - the recompiler or lifter and its deps (Python lifter + capstone for Xbox; a prebuilt `XenonRecomp` for Xbox 360;
   PS2Recomp's tools for PS2);
@@ -49,33 +45,165 @@ Related: [project-structure.md](project-structure.md), [settings-overlay.md](set
 - MoltenVK may come from Homebrew if its own build targets the minimum macOS; check `otool -l` for `minos`.
 - Use the CLT's `/usr/bin/python3` (3.9) for generators; its output was checked byte-identical to newer Pythons.
 
-## 2. Installer flow
+## 2. The installer app
 
-1. `installer/clt.sh`: check the Command Line Tools; run `xcode-select --install` and wait.
-2. Ask for the disc image (osascript "choose file").
-3. Extract (`bsdtar` for ISO 9660/PS2, a small XISO reader for Xbox/Xbox 360) and **check** the disc (section 3).
-   `mac/import_disc.py` does the import with exit codes: 0 done, 3 not a disc of this platform (not an Xbox disc),
-   4 a game of this platform, but not this one, 5 this game, another edition (region). The installer shows a different
-   message for each.
-4. Copy the kit to a writable work folder (generators write beside themselves).
-5. Generate: run the recompiler on the player's executable.
-6. `mac/build_game.sh`: CLT clang, `-isysroot $(xcrun --show-sdk-path)`, `xargs -P` = number of performance cores.
-7. `mac/assemble_app.sh` builds the app into `/Applications` (or `~/Applications`), signs ad hoc, and opens it.
+A SwiftUI app of our own (`template/repo/installer/`, MIT). It is built at release time with the Command Line Tools'
+Swift (`installer/build_installer.sh`, arm64, minimum macOS 15) and shipped prebuilt in the DMG as `<Game> Installer.app`.
+It holds no game code. The app is the same in every port. A port gives it a config and two programs, a **probe** and
+an **install script**, and puts all game-specific logic in them. Mockup:
+[mockups/installer-and-overlay.html](mockups/installer-and-overlay.html).
 
-- A JXA progress window (`installer/progress.js`) reads `N text` lines from the build.
-- Running the installer again offers Play / Rebuild. Rebuild does not ask for the disc again; saves and settings stay.
-  The "already imported" check must test something **this** game's disc has: the main executable's hash (as the
-  template does) or a folder of this disc. HP1 Xbox's `resource/` test was copied into Chamber of Secrets, Prisoner of
-  Azkaban and Goblet of Fire, whose discs have no such folder, so Rebuild asked for the disc every time (found
-  2026-11-29; fixed in CoS 0.1.4). A headless clean install with the game files pre-placed catches it.
-- Upgrades migrate an older player-folder layout once.
-- **Test switches** (names use the game's prefix): `<GAME>_IMPORT_ISO=<path>`, `<GAME>_INSTALL_DIR=<path>`,
-  `<GAME>_NO_UI=1` for a headless run.
-- Gatekeeper: the app is signed ad hoc, not notarised. The README says: System Settings > Privacy & Security >
-  Open Anyway (right-click > Open no longer works on macOS 15+).
-- Quoting: a game name with an apostrophe breaks single-quoted shell, AppleScript and JS strings. Use double quotes and
-  check with `osacompile` (and `osacompile -l JavaScript` for `progress.js`). Use tab-separated job lines and `xargs -0`
-  for paths with spaces.
+### 2.1 Screens
+
+| Screen | Content | Buttons |
+|---|---|---|
+| Choose | Drop zone for a file or folder; click or Choose… opens the open panel (files and folders, the config's extensions) | Close |
+| What we found | The probe's result: name, platform, region and edition, source kind, path, hash, size; a verdict box; for a folder the expected and missing files | Choose another…, Cancel, Continue (only when the verdict is `ok`) |
+| Where it goes | App, game data, saves, logs: path, Reveal (nearest existing folder), Change… (folder panel), one help line each; space needed and free; "Open the game when it is ready" | Back, Cancel, Install |
+| Installing | Overall bar, the step list (waiting, running, done, failed) with times, "Show details" log | Stop… (asks, then rolls back) |
+| Stopping | The same list, undoing | none |
+| Done | Time taken, where things are | Show in Finder, Close, Play |
+| Failed | The failed step and the script's plain message, what to do; "We removed the files this attempt wrote." | Show log, Copy details, Close, Try again |
+| Already installed | Installed version and date, this installer's version, what changed (from the bundled `CHANGELOG.md`, sections newer than the installed version) | Rebuild (recommended when newer; "Reinstall" when the same), Show info, Remove…, Close |
+| Remove… | What will be removed, with sizes; "Also delete my saves and settings" (off) | Cancel, Remove |
+
+Every screen can be closed. Before Install, nothing is written. During install, closing the window or Cmd+Q asks the
+Stop question.
+
+### 2.2 Port config (`installer.json` in the app's Resources)
+
+```json
+{
+  "schema": 1,
+  "title": "Sample Racer (PS2)", "prefix": "SR", "platform": "PlayStation 2",
+  "version": "0.4.0", "bundle_id": "io.github.example.sampleracer.installer",
+  "accepts": { "extensions": ["iso", "bin", "cue"], "folders": true },
+  "probe": "kit/bin/probe", "install": "kit/bin/install_steps.sh",
+  "steps": [ { "id": "clt", "title": "Check Command Line Tools", "weight": 2 },
+             { "id": "disc", "title": "Check the disc", "weight": 4 } ],
+  "targets": {
+    "app":   { "default": "/Applications/{title}.app", "changeable": true },
+    "data":  { "default": "~/Library/Application Support/{title}/game", "changeable": true },
+    "saves": { "default": "~/Library/Application Support/{title}/saves", "changeable": true },
+    "logs":  { "default": "~/Library/Application Support/{title}/logs", "changeable": true }
+  },
+  "space_needed_mb": 4600
+}
+```
+
+`{title}` expands to the title. If `/Applications` is not writable, the app default falls back to `~/Applications`.
+A target that the port cannot move has `"changeable": false` and a `"why"` line, which the screen shows.
+
+### 2.3 Probe
+
+`probe <path>` reads the image or folder (read-only, no writes anywhere) and prints one JSON object on stdout:
+
+```json
+{ "verdict": "ok", "game": "Sample Racer", "platform": "PlayStation 2",
+  "region": "USA (NTSC-U)", "edition": "SLUS-20000", "kind": "image", "size_bytes": 4187000832,
+  "hash": { "file": "SLUS_200.00", "algo": "sha1", "value": "3f1c…" },
+  "message": "", "expected": [], "missing": [] }
+```
+
+| Verdict | Meaning | Continue |
+|---|---|---|
+| `ok` | the disc this port supports | yes |
+| `wrong_edition` | this game, another region or edition (old exit code 5) | no |
+| `wrong_game` | this platform, another game (old exit code 4) | no |
+| `not_platform` | not a disc of this platform (old exit code 3) | no |
+| `incomplete` | a folder of this game with files missing (`missing` lists them) | no |
+| `unreadable` | cannot be read (damaged, unsupported image type) | no |
+
+`message` is one or two plain sentences that the screen shows under the verdict ("This is the European edition. This
+port supports only the US edition (SLUS-20000)."). The probe uses the disc checks of section 3. An old
+`mac/import_disc.py` can be split into the probe and the copy step.
+
+### 2.4 Install script and its line protocol
+
+The app runs the install script with a clean environment plus:
+- `PORT_SOURCE`: the chosen image or folder;
+- `PORT_APP`, `PORT_DATA`, `PORT_SAVES`, `PORT_LOGS`: the targets;
+- `PORT_KIT`: the kit folder in the app's Resources;
+- `PORT_WORK`: a work folder under the data target;
+- `PORT_MODE`: `install`, `rebuild` or `reinstall`;
+- `PORT_JOBS`: the number of performance cores.
+
+`rebuild` reuses the game data already in place and does not need the source. The script writes lines on stdout:
+
+| Line | Meaning |
+|---|---|
+| `STEP <id>` | Step `<id>` (from the config) starts. |
+| `PROGRESS <0-100> [text]` | Progress inside the current step, with optional text. |
+| `CREATED <absolute path>` | The script created this file or folder. The app adds it to the manifest **before** reading the next line. Only paths inside a target or `PORT_WORK` are accepted; others fail the install. |
+| `LOG <text>` | Goes to the details view and the install log. |
+| `ERROR <plain message>` | The current step failed; the script then exits non-zero. |
+| `DONE <id>` | Step `<id>` finished. |
+
+Any other line is logged. The script's stderr goes to the install log
+(`<logs>/install-<date>.log`). Overall progress is the weighted sum of finished steps plus the current step's
+`PROGRESS`. Exit 0 after the last `DONE` means success. Any other exit, or an `ERROR`, means failure.
+
+### 2.5 Manifest, rollback and remove
+
+- The app keeps `install.json` in the fixed player folder `~/Library/Application Support/<Game>/`. It holds the schema,
+  title, port version, installer version, install time, the source (path, hash, region), the four targets and
+  `created` (every path from `CREATED`, in order). It is written after each `CREATED` line (temporary file + rename).
+- It also writes `paths.ini` there (`game=`, `saves=`, `logs=`, `port_version=`, `installer_version=`, `installed=`),
+  which the game and the overlay read ([settings-overlay.md](settings-overlay.md#5-settings-and-paths-files)).
+- **Stop or failure:** the app sends SIGTERM to the script's process group, waits up to 5 s, then sends SIGKILL. It
+  then removes the paths in `created` in reverse order. It never follows symlinks, never deletes outside the targets
+  and `PORT_WORK`, never deletes a target's parent, and keeps a saves folder that is not empty. A failed or stopped
+  first install also removes `install.json`.
+- **Remove:** the same deletion from the manifest. Saves and settings are removed only if the player ticked the box.
+  `install.json` goes last.
+- **Rebuild:** runs the script with `PORT_MODE=rebuild` against the installed targets. Saves and settings stay.
+  The manifest gets the new versions and the new `created` entries.
+- An `install.json` from a newer schema is not touched: the app says the game was installed by a newer installer and
+  offers only Close.
+
+### 2.6 Headless mode (tests)
+
+`<PREFIX>_NO_UI=1` with `<PREFIX>_IMPORT_ISO=<path>` (the source), and optionally `<PREFIX>_INSTALL_DIR=<folder>` (the
+app's folder), `<PREFIX>_DATA_DIR`, `<PREFIX>_ACTION=install|rebuild|remove`, and `<PREFIX>_STOP_AFTER=<step id>` (to
+test rollback). It runs the same model without a window, prints one line per state change, and exits:
+- 0: done;
+- 2: the probe said no;
+- 3: the install failed and was rolled back;
+- 4: stopped and rolled back.
+
+### 2.7 Build, tests, signing
+
+- `installer/Package.swift`: a library `InstallerCore` (config, probe and protocol parsing, manifest, rollback, the
+  screen state machine; no SwiftUI), the executable app, and Swift Testing tests. `swift test` runs with the Command
+  Line Tools.
+- `installer/build_installer.sh <out dir>` builds the release app, assembles `<Game> Installer.app` (Info.plist,
+  `installer.json`, `CHANGELOG.md`, the kit) and signs it ad hoc.
+- Gatekeeper: the app is signed ad hoc, not notarised. The README says: System Settings > Privacy & Security > Open
+  Anyway (right-click > Open no longer works on macOS 15+).
+- Upgrades migrate an older player-folder layout once, in the install script, with `LOG` lines.
+- The "already installed" check reads `install.json`. For a port that had the old installer, the app also accepts the
+  old marker the port names in its config (for example the main executable's hash in `game/`). The marker must be
+  something **this** game's disc has: HP1 Xbox's `resource/` test was copied into three ports whose discs have no such
+  folder, so Rebuild asked for the disc every time (found 2026-11-29).
+
+### 2.8 Ports not yet migrated
+
+The finished ports still ship the bash installer:
+- `installer/install.sh` is the bundle's executable;
+- `clt.sh` waits for the Command Line Tools;
+- an osascript "choose file" asks for the disc;
+- `mac/import_disc.py` imports it, with exit codes 0, 3, 4 and 5 as in the probe's verdicts;
+- `build_game.sh` and `assemble_app.sh` build the app;
+- the JXA progress window `progress.js` reads `N text` lines;
+- a second run offers Play / Rebuild.
+
+Traps there:
+- an apostrophe in the game name breaks single-quoted shell, AppleScript and JS strings. Use double quotes and check
+  with `osacompile` (and `osacompile -l JavaScript`);
+- use tab-separated job lines and `xargs -0` for paths with spaces.
+
+Those scripts are adapted from NFSU2Deadware (MIT), which those ports credit. The steps to move a port are in
+[migration.md](migration.md).
 
 ## 3. Disc check
 
@@ -174,11 +302,12 @@ bundled toolchain).
 
 ## 9. Release checklist
 
-1. **Kit:** copy the closest released port's `installer/`, `mac/`, `tools/`, `tests/`; retarget the binary, the
-   `<GAME>_*` installer variables, the player folder, bundle ids, DMG name and disc patterns. Engine env vars keep their
+1. **Kit:** take the template's `installer/` (config, probe, install script) and the closest released port's `mac/`,
+   `tools/`, `tests/`; retarget the binary, the `<GAME>_*` installer variables, the player folder, bundle ids, DMG name and disc patterns. Engine env vars keep their
    engine prefix.
 2. **Disc check:** fill in the executable's section sizes and digests (or the file manifest).
-3. **Quoting:** apostrophes in the game name; run `osacompile`.
+3. **Installer:** `swift test` in `installer/`; a headless install, Stop (`<PREFIX>_STOP_AFTER`) and Remove in a
+   throwaway HOME leave nothing behind (compare a file listing before and after).
 4. **DMG test:** patterns per disc; prove it fails on a bad DMG.
 5. **Verify:**
    1. `tools/smoke.sh`, `tools/make_dmg.sh`, `tools/publish_check.sh`.
