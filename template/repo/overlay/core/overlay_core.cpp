@@ -71,7 +71,8 @@ int find_choice(const OverlayRow *r, const std::string &text) {
 }
 
 int console_of_pad(int pad) {
-  return pad == OV_PAD_XBOX ? CONSOLE_XBOX : pad == OV_PAD_X360 ? CONSOLE_X360 : pad == OV_PAD_KEYBOARD ? CONSOLE_PC : CONSOLE_PS;
+  return pad == OV_PAD_XBOX ? CONSOLE_XBOX : pad == OV_PAD_X360 ? CONSOLE_X360 : pad == OV_PAD_KEYBOARD ? CONSOLE_PC
+       : pad == OV_PAD_PS1 ? CONSOLE_PS1 : CONSOLE_PS;
 }
 
 // ---------- the rows the core adds ----------
@@ -416,7 +417,7 @@ void core_load() {
   c.info = overlay_game_info();
   c.rows = overlay_game_rows(&c.nrows);
   c.controls = overlay_game_controls(&c.ncontrols);
-  { std::lock_guard<std::mutex> g(c.lock); input_map_init(c.map, console_of_pad(c.info->pad)); }
+  { std::lock_guard<std::mutex> g(c.lock); input_map_init(c.map, console_of_pad(c.info->pad)); c.map.stick_as_dpad = c.info->stick_as_dpad != 0; }
   for (int i = 0; i < c.ncontrols; i++)
     input_map_set_default(c.map, c.controls[i].console_control, c.controls[i].default_key);
 

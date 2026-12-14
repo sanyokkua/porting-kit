@@ -53,7 +53,7 @@ Consequences:
   the digital pad, or supports analog mode. The PS1 ports read the D-pad. Whether a host stick may steer a digital-only
   PS1 game (stick → D-pad) is a per-game choice. It must be optional, and the default must keep the original feel. The
   template's PlayStation table lists sticks and L3/R3 for both PS1 and PS2, so a PS1 diagram for a digital-only game
-  should hide them (open item, see section 4).
+  should hide them (done, see section 4).
 - **Stick Y direction differs.** SDL reports up as negative. The Xbox (XInput) report wants up as positive. Each console
   conversion fixes the sign once, in the console layer, and a test pins it.
 
@@ -69,14 +69,28 @@ Consequences:
   off. Through SDL the pad reports sticks when they are on. Players may need to press it; mention this in README Known
   limits if a game needs sticks.
 
-## 4. Open items for the template
+## 4. Template status (updated 2026-12-14)
 
-- The PlayStation console table covers PS1 and PS2 alike. Add a "PS1 digital" variant (no sticks, no L3/R3, no pressure)
-  for games that only read the digital pad, so the diagram and the live test show what the game really reads.
-- The diagram labels Black and White with the host button names (RB, LB) next to the original names.
-- The overlay prompts name the player's own pad (Xbox vs PlayStation glyphs) through SDL's gamepad type, as
-  `principles.md` asks. Check it with a PS4 and an Xbox pad when both are at hand. Only a PS4 pad was available on
-  2026-12-14.
+Done in the template's overlay (`overlay/input/`, with unit tests in `overlay/tests/input_map_test.cpp`):
+- **PS1 digital pad.** `CONSOLE_PS1` / `OV_PAD_PS1` has 14 controls: no sticks, no L3/R3, no pressure, L2/R2 as buttons
+  (0 or 255). The diagram and the live test draw no sticks for it. The existing PlayStation table stays for PS2 and
+  DualShock games. A host stick never produces a value for it. `OverlayGameInfo.stick_as_dpad` (default 0) is the
+  port's opt-in: the left stick also presses the D-pad (half travel). It does nothing for a console that has sticks.
+- **Host names in labels.** `control_label(console, control, family)` writes the console's name and the pad's own name
+  when they differ: "Black (RB)" on an Xbox pad, "Black (R1)" on a PS4, "A" when both say A. Used by the diagram's
+  shoulder and trigger pills and by the mapping table. Tested for every console x pad family x control.
+- **Glyphs follow the connected pad.** `pad_glyph(family, glyph)` is a pure function (Accept, Close, Section prev and
+  next, the open chord); the adapters set the family from `SDL_GetGamepadType` (SDL3) and `SDL_GameControllerGetType`
+  (SDL2). Xbox 360: A/B, LB/RB, Back + Start. Xbox One: A/B, LB/RB, View + Menu. PS3: Cross/Circle, L1/R1,
+  Select + Start. PS4: Share + Options. PS5: Create + Options. Switch: position-correct (south is B, east is A, L/R,
+  "- + +"). Unknown: the Xbox words. Text uses the words Cross and Circle; the hint buttons on a PlayStation layout are
+  drawn as symbols.
+- **Not verified on a real pad:** only a PS4 pad was at hand on 2026-12-14. Xbox, Switch, PS3 and PS5 glyphs are
+  unit-tested (the function and the menu text for PS4 and Xbox One types) but were not checked on a real pad. Check with
+  an Xbox pad when one is available.
+
+Still open:
+- The original Xbox "Duke" placement of Black and White (section 3) is not checked; the diagram follows the Controller S.
 
 ## 5. Game-specific maps
 

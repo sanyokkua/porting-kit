@@ -16,7 +16,8 @@ extern "C" {
 #endif
 
 enum { OV_GRAPHICS, OV_SOUND, OV_CONTROLS, OV_TWEAKS, OV_OTHER, OV_SECTION_COUNT };
-enum { OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD };
+/* OV_PAD_PS1: a PS1 game that reads only the digital pad (no sticks, no L3/R3, no pressure). It comes last so the other values stay. */
+enum { OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD, OV_PAD_PS1 };
 
 typedef struct OverlayRow {
   int section;                 /* OV_GRAPHICS, OV_SOUND, OV_CONTROLS, OV_TWEAKS, OV_OTHER */
@@ -42,8 +43,9 @@ typedef struct OverlayPaths {
 
 typedef struct OverlayGameInfo {
   const char *title, *platform;
-  int pad;                     /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD */
+  int pad;                     /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD, OV_PAD_PS1 */
   void (*paths)(OverlayPaths *out);   /* optional (NULL): the port's own folders, called once at load */
+  int stick_as_dpad;           /* 0 (the original feel): a host stick does nothing for OV_PAD_PS1; 1: the left stick also presses the D-pad */
 } OverlayGameInfo;
 
 /* One line of the controls table: a control of the source console (input_map.h), what it does here, its default key. */

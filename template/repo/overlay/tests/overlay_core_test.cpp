@@ -45,13 +45,15 @@ static void test_paths(OverlayPaths *p) {
   const char *g = getenv("T_GAME_DIR");
   if (g && *g) p->game = g;
 }
-static const OverlayGameInfo kInfo = {"Test Racer", "PlayStation 2", OV_PAD_PS, test_paths};
+static const OverlayGameInfo kInfo = {"Test Racer", "PlayStation 2", OV_PAD_PS, test_paths, 0};
+static const OverlayGameInfo kInfoPs1 = {"Test Racer", "PlayStation", OV_PAD_PS1, test_paths, 0};
+static const OverlayGameInfo *g_info = &kInfo;
 static const OverlayControl kControls[] = {
   {PS_CROSS, "Accelerate", "W"}, {PS_SQUARE, "Brake", "S"}, {PS_CIRCLE, "Handbrake", "Space"}, {PS_START, "Pause", "Return"},
 };
 extern "C" {
 const OverlayRow *overlay_game_rows(int *n) { *n = (int)(sizeof kRows / sizeof kRows[0]); return kRows; }
-const OverlayGameInfo *overlay_game_info(void) { return &kInfo; }
+const OverlayGameInfo *overlay_game_info(void) { return g_info; }
 const OverlayControl *overlay_game_controls(int *n) { *n = (int)(sizeof kControls / sizeof kControls[0]); return kControls; }
 const char *const *overlay_game_about(void) { return nullptr; }
 }
@@ -227,6 +229,34 @@ static void test_change_log() {
   remove(path);
   CHECK(log.find("[overlay] " + std::string(row(0).label) + " = ") != std::string::npos);
   CHECK(log.find("[overlay] " + std::string(row(3).label) + " = Off\n") != std::string::npos);
+}
+
+// items 12 to 14 in the menu: a PS1 digital game draws no sticks; hints and the chord follow the pad's family
+static void test_ps1_and_glyphs() {
+  RecordingDraw d;
+  g_info = &kInfoPs1;
+  fresh();
+  CHECK(core().map.console == CONSOLE_PS1 && !core().map.stick_as_dpad);
+  core().sec = OV_CONTROLS; core().test = true;
+  d.clear(); draw_menu(d, 1280, 720);
+  CHECK(!d.has_text_containing("Sticks:") && d.clips == 0);
+  core().test = false;
+  d.clear(); draw_menu(d, 1280, 720);
+  CHECK(!d.has_text_containing("L3") && !d.has_text_containing("Left stick"));
+  g_info = &kInfo;
+  fresh();
+
+  // the open chord and the hints use the connected pad's words
+  InputPad pad; pad.connected = true; pad.family = FAMILY_PS4; pad.layout = LAYOUT_PLAYSTATION;
+  menu_open();
+  post_pad(pad); drain(10);
+  d.clear(); draw_menu(d, 1280, 720);
+  CHECK(d.has_text_containing("Share + Options") && d.has_text_containing("L1 / R1"));
+  pad.family = FAMILY_XBOXONE; pad.layout = LAYOUT_XBOX;
+  post_pad(pad); drain(20);
+  d.clear(); draw_menu(d, 1280, 720);
+  CHECK(d.has_text_containing("View + Menu") && d.has_text_containing("LB / RB"));
+  CHECK(d.has_text_containing("Black") == false);          // the PS table has no Black; this only guards the lookups
 }
 
 static void test_reset_and_keys() {
@@ -474,7 +504,7 @@ static void test_draw_and_mouse() {
   }
   core().sec = OV_CONTROLS; core().item = 0;
   d.clear(); draw_menu(d, 1280, 720);
-  CHECK(d.has_text("Accelerate") && d.has_text("Cross") && d.has_text("Handbrake"));
+  CHECK(d.has_text("Accelerate") && d.has_text("Cross (A)") && d.has_text("Handbrake"));
 
   core().test = true; d.clear(); draw_menu(d, 1280, 720);  // the test and the exit box draw too
   CHECK(d.has_text_containing("Esc"));
@@ -534,6 +564,7 @@ int main() {
   test_settings_file();
   test_folder_paths();
   test_change_log();
+  test_ps1_and_glyphs();
   test_reset_and_keys();
   test_script_parsers();
   test_script_runs();

@@ -133,6 +133,18 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
 - **One log line per change (2026-12-14).** Every value change (a click, a key, Reset) writes
   `[overlay] <label> = <value>` to stderr (`<value>` is the choice's shown text). A setting audit can read the whole
   run from the log.
+- **Pad variants and the player's pad (2026-12-14).** `OverlayGameInfo.pad` also takes `OV_PAD_PS1`: a PS1 game that
+  reads only the digital pad (no sticks, no L3/R3, no pressure; L2/R2 are buttons). The diagram and the live test hide
+  what it never reads, and a host stick gives it nothing. `OverlayGameInfo.stick_as_dpad` (default 0) lets the port opt in
+  to the left stick also pressing the D-pad. `OV_PAD_PS` stays for PS2 and DualShock games. The table of a PS1 port uses
+  the `P1_*` control enums.
+- **Labels and prompts name the player's pad.** The diagram and the mapping table show the console's name and the
+  pad's own, when they differ ("Black (RB)", "Black (R1)" on a PS4, "L (LT)"; one name when they agree). Hints and help
+  text use the connected pad's family from SDL's gamepad type: Xbox 360/One A/B, LB/RB, Back + Start or View + Menu;
+  PS3/PS4/PS5 Cross/Circle, L1/R1, Select + Start, Share + Options or Create + Options; Switch position-correct; unknown
+  as Xbox. The logic is two pure functions (`control_label`, `pad_glyph`) with unit tests for every family. **Xbox,
+  Switch, PS3 and PS5 glyphs are unit-tested but not checked on a real pad** (only a PS4 pad was at hand on
+  2026-12-14). See [gamepads.md](gamepads.md#4-template-status-updated-2026-12-14).
 - **The bottom hint line** picks the longest of four wordings that fits the room left of the buttons, so it is never
   cut ("Q/E sec"); the shortest is `Enter, Esc, Q/E`.
 
@@ -201,8 +213,10 @@ typedef struct OverlayRow {
 } OverlayRow;
 
 typedef struct OverlayPaths { const char *game, *saves, *logs; } OverlayPaths;      /* NULL = not given */
-typedef struct OverlayGameInfo { const char *title, *platform; int pad; /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD */
-                                 void (*paths)(OverlayPaths *out); /* optional, NULL = none */ } OverlayGameInfo;
+typedef struct OverlayGameInfo { const char *title, *platform;
+                                 int pad; /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD, OV_PAD_PS1 */
+                                 void (*paths)(OverlayPaths *out); /* optional, NULL = none */
+                                 int stick_as_dpad; /* OV_PAD_PS1 only; 0 = off */ } OverlayGameInfo;
 typedef struct OverlayControl { int console_control; const char *function; const char *default_key; } OverlayControl;
 
 const OverlayRow     *overlay_game_rows(int *count);
