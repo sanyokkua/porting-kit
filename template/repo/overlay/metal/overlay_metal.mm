@@ -59,9 +59,11 @@ void shot(id<MTLCommandBuffer> cb, id<MTLTexture> tex, const std::string &path) 
  destinationBytesPerRow:row destinationBytesPerImage:row * h];
   [blit endEncoding];
   bool rgba = tex.pixelFormat == MTLPixelFormatRGBA8Unorm || tex.pixelFormat == MTLPixelFormatRGBA8Unorm_sRGB;
+  // by value: the handler runs after the caller's string is gone
+  std::string file = path;
   [cb addCompletedHandler:^(id<MTLCommandBuffer>) {
-    bool ok = ov::write_bmp(path.c_str(), (int)w, (int)h, (const uint8_t *)buffer.contents, rgba);
-    std::fprintf(stderr, "[overlay] shot %s %s\n", path.c_str(), ok ? "written" : "FAILED");
+    bool ok = ov::write_bmp(file.c_str(), (int)w, (int)h, (const uint8_t *)buffer.contents, rgba);
+    std::fprintf(stderr, "[overlay] shot %s %s\n", file.c_str(), ok ? "written" : "FAILED");
   }];
 }
 

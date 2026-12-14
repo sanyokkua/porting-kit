@@ -162,6 +162,7 @@ void set_value(const OverlayRow *r, int choice, bool save) {
     r->set(choice);
   }
   if (save) settings_save();
+  std::fprintf(stderr, "[overlay] %s = %s\n", r->label, r->choices ? r->choices[choice] : std::to_string(choice).c_str());   // setting audits read the logs
 }
 
 // ---------- the menu ----------
@@ -431,6 +432,13 @@ void core_load() {
   c.game_dir = path("game", "game");
   c.saves_dir = path("saves", "saves");
   c.logs_dir = path("logs", "logs");
+  if (c.info->paths) {                          // the port's own folders (its game-dir variable) beat paths.ini
+    OverlayPaths p = {nullptr, nullptr, nullptr};
+    c.info->paths(&p);
+    if (p.game && *p.game) c.game_dir = p.game;
+    if (p.saves && *p.saves) c.saves_dir = p.saves;
+    if (p.logs && *p.logs) c.logs_dir = p.logs;
+  }
   c.port_version = paths.count("port_version") ? paths["port_version"] : OVERLAY_PORT_VERSION;
   c.installer_version = paths.count("installer_version") ? paths["installer_version"] : "";
   c.installed = paths.count("installed") ? paths["installed"] : "";

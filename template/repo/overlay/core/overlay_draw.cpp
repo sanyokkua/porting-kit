@@ -541,7 +541,17 @@ void footer(Frame &f, float x, float y, float w, float h) {
       text_c(f, hx, cy, size, kDim, "LB / RB  Section");
       hx += text_w(f, size, "LB / RB  Section") + fs(f, 24);
     }
-    text_c(f, hx, cy, size, kDim, c.wait_key ? "Press the new key. Esc cancels." : "Up/Down choose, Left/Right change, Enter accept, Esc close, Q/E section");
+    // the longest wording that fits in the room left; the shortest still names the keys
+    static const char *const kHints[] = {"Up/Down choose, Left/Right change, Enter accept, Esc close, Q/E section",
+                                         "Arrows choose, Enter accept, Esc close, Q/E section",
+                                         "Enter accept, Esc close, Q/E section", "Enter, Esc, Q/E"};
+    const char *hint = "Press the new key. Esc cancels.";
+    if (!c.wait_key) {
+      hint = kHints[3];
+      for (const char *h : kHints)
+        if (text_w(f, size, h) <= limit - hx) { hint = h; break; }
+    }
+    text_c(f, hx, cy, size, kDim, hint);
   }
   d.pop_clip();
 }

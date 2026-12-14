@@ -126,6 +126,15 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
 - `paths.ini` in the player folder, written by the installer ([release-and-installer.md](release-and-installer.md#25-manifest-rollback-and-remove)): `game=`, `saves=`, `logs=`, `port_version=`,
   `installer_version=`, `installed=`. Other uses it for its folder rows and About text; the host uses it to find the
   game data. A missing file means the default layout.
+- **Folder paths, in order (2026-12-14).** The port's own `OverlayGameInfo.paths` hook (optional; it fills `game`,
+  `saves`, `logs` from the port's own variable, for example `<PREFIX>_GAME_DIR`, and leaves the rest NULL), then
+  `paths.ini` in the player folder, then the defaults under the player folder. Before this, the core used only a
+  HOME-based default, so the "Game files" row showed the wrong path in test runs that set the port's game-dir variable.
+- **One log line per change (2026-12-14).** Every value change (a click, a key, Reset) writes
+  `[overlay] <label> = <value>` to stderr (`<value>` is the choice's shown text). A setting audit can read the whole
+  run from the log.
+- **The bottom hint line** picks the longest of four wordings that fits the room left of the buttons, so it is never
+  cut ("Q/E sec"); the shortest is `Enter, Esc, Q/E`.
 
 ## 6. Input: mapping and the live test
 
@@ -191,7 +200,9 @@ typedef struct OverlayRow {
   int  (*visible)(void);       /* NULL = always; else hide the row when 0 */
 } OverlayRow;
 
-typedef struct OverlayGameInfo { const char *title, *platform; int pad; /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD */ } OverlayGameInfo;
+typedef struct OverlayPaths { const char *game, *saves, *logs; } OverlayPaths;      /* NULL = not given */
+typedef struct OverlayGameInfo { const char *title, *platform; int pad; /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD */
+                                 void (*paths)(OverlayPaths *out); /* optional, NULL = none */ } OverlayGameInfo;
 typedef struct OverlayControl { int console_control; const char *function; const char *default_key; } OverlayControl;
 
 const OverlayRow     *overlay_game_rows(int *count);

@@ -34,9 +34,16 @@ typedef struct OverlayRow {
   int  (*visible)(void);       /* NULL = always; else hide the row when 0 */
 } OverlayRow;
 
+/* Folder paths the port knows better than the overlay (its own game-folder variable, a test run's folders). The hook
+   fills only the fields it knows; a NULL field is left to paths.ini in the player folder, then to the defaults. */
+typedef struct OverlayPaths {
+  const char *game, *saves, *logs;
+} OverlayPaths;
+
 typedef struct OverlayGameInfo {
   const char *title, *platform;
   int pad;                     /* OV_PAD_PS, OV_PAD_XBOX, OV_PAD_X360, OV_PAD_KEYBOARD */
+  void (*paths)(OverlayPaths *out);   /* optional (NULL): the port's own folders, called once at load */
 } OverlayGameInfo;
 
 /* One line of the controls table: a control of the source console (input_map.h), what it does here, its default key. */

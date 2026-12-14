@@ -40,7 +40,12 @@ static const OverlayRow kRows[] = {
   {OV_OTHER, 0, "Debug logging", "Writes more to the logs.", "Nothing changes.", "Logs grow.", kOnOff, 2, 0, 0, 0, 0, 0, 0, get_debug, set_debug, 0, 0, 0},
   {OV_OTHER, 0, "Cache", "Clears saved shaders.", "A short pause.", "None.", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, run_action, "Clear", 0},
 };
-static const OverlayGameInfo kInfo = {"Test Racer", "PlayStation 2", OV_PAD_PS};
+// the port's own game-folder variable (a test run points it somewhere else than HOME)
+static void test_paths(OverlayPaths *p) {
+  const char *g = getenv("T_GAME_DIR");
+  if (g && *g) p->game = g;
+}
+static const OverlayGameInfo kInfo = {"Test Racer", "PlayStation 2", OV_PAD_PS, test_paths};
 static const OverlayControl kControls[] = {
   {PS_CROSS, "Accelerate", "W"}, {PS_SQUARE, "Brake", "S"}, {PS_CIRCLE, "Handbrake", "Space"}, {PS_START, "Pause", "Return"},
 };
@@ -54,7 +59,7 @@ const char *const *overlay_game_about(void) { return nullptr; }
 // ---- helpers ----
 static std::string g_dir;
 static void clear_env() {
-  for (const char *k : {"T_MODE", "T_ASPECT", "T_HIDE", "T_VIB", "T_INTRO", "TEST_OVERLAY_SCRIPT", "TEST_OVERLAY_PAD", "TEST_OVERLAY_SHOT"}) unsetenv(k);
+  for (const char *k : {"T_MODE", "T_ASPECT", "T_HIDE", "T_VIB", "T_INTRO", "TEST_OVERLAY_SCRIPT", "TEST_OVERLAY_PAD", "TEST_OVERLAY_SHOT", "T_GAME_DIR"}) unsetenv(k);
 }
 static void fresh(bool wipe_dir = true) {
   clear_env();
@@ -187,6 +192,41 @@ static void test_settings_file() {
   // a defaults run: no file, the table's defaults and their environment
   fresh();
   CHECK(row_value(&row(3)) == 1 && std::string(getenv("T_VIB")) == "1");
+}
+
+// item 8: the folder paths. The port's hook wins, then paths.ini in the player folder, then the defaults.
+static void test_folder_paths() {
+  fresh();
+  CHECK(core().game_dir == g_dir + "/game" && core().saves_dir == g_dir + "/saves" && core().logs_dir == g_dir + "/logs");
+  std::string c = "mkdir -p '" + g_dir + "' && printf 'game=/ini/game\\nsaves=/ini/saves\\n' > '" + g_dir + "/paths.ini'";
+  if (system(c.c_str())) {}
+  fresh(false);
+  CHECK(core().game_dir == "/ini/game" && core().saves_dir == "/ini/saves" && core().logs_dir == g_dir + "/logs");
+  setenv("T_GAME_DIR", "/port/game", 1);                   // the port's variable beats paths.ini, only for what it gives
+  core_reset(); core_set_player_dir(g_dir); core_load();
+  CHECK(core().game_dir == "/port/game" && core().saves_dir == "/ini/saves");
+  CHECK(core().text[5].find("/port/game") != std::string::npos);   // the "Game files" row shows it
+  unsetenv("T_GAME_DIR");
+}
+
+// item 10: every change is one log line, "[overlay] <label> = <value>"
+static void test_change_log() {
+  fresh();
+  char path[] = "/tmp/overlay_log_XXXXXX";
+  int fd = mkstemp(path);
+  if (fd < 0) return;
+  fflush(stderr);
+  int saved = dup(2);
+  dup2(fd, 2);
+  act(ACT_OPEN); core().sec = OV_GRAPHICS; core().item = 0;
+  act(ACT_RIGHT);
+  row_choose(&row(3), 0);
+  fflush(stderr);
+  dup2(saved, 2); close(saved); close(fd);
+  std::string log = slurp(path);
+  remove(path);
+  CHECK(log.find("[overlay] " + std::string(row(0).label) + " = ") != std::string::npos);
+  CHECK(log.find("[overlay] " + std::string(row(3).label) + " = Off\n") != std::string::npos);
 }
 
 static void test_reset_and_keys() {
@@ -409,6 +449,15 @@ static void test_draw_and_mouse() {
   CHECK(d.has_text("What it does") && d.has_text("What you will see") && d.has_text("Watch out"));
   CHECK(d.max_x <= 1280.5f && d.max_y <= 720.5f);
 
+  // item 9: the bottom hint line is never cut off, at any size (its last word is still drawn inside the clip)
+  for (float w : {320.0f, 400.0f, 480.0f, 640.0f, 800.0f, 1280.0f}) {
+    core().sec = OV_GRAPHICS; core().item = 0;
+    d.em = 0.95f;                                          // a wide font (the real one is wider than the default guess)
+    d.clear(); draw_menu(d, w, w * 9 / 16);
+    CHECK(d.has_text_containing("Enter") && d.text_clipped("Enter") == false);
+    d.em = 0.55f;
+  }
+
   // every section, on a small and a big drawable, with the focus on every item
   for (float w : {640.0f, 1280.0f, 2560.0f}) {
     float h = w * 9 / 16;
@@ -483,6 +532,8 @@ int main() {
   test_navigation();
   test_values_and_restart();
   test_settings_file();
+  test_folder_paths();
+  test_change_log();
   test_reset_and_keys();
   test_script_parsers();
   test_script_runs();
