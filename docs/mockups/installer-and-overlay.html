@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installer and overlay mockups</title>
+<meta name="claude:search" content="Clickable mockups of a macOS game installer window and an in-game settings overlay for console game ports. Step through the installer screens (drop a disc image, what was found, install paths, progress with stop, already installed) and use the overlay with keyboard or mouse: sections on the left, settings on the right, help text, a controller diagram. Looks like a native Mac app window and a dark semi-transparent game menu.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--ink:light-dark(#111,#eef1f3);--dim:light-dark(#4a535b,#9aa3ab);
+--win:light-dark(#f6f6f7,#2a2c2f);--win2:light-dark(#fff,#323538);--line:light-dark(#d9dbde,#44474b);--acc:#0a6cff;--red:#e8251a;--ok:#1f9d55;--warn:#c27700;
+--sys:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sys);overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header.band{padding-bottom:8px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--dim);margin:0;max-width:70ch}
+.tabs{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.tabs button,.chips button{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--win2);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}
+.chips b{font-size:13px;color:var(--dim);font-weight:600;margin-right:4px}
+.chips button{font-size:13px;padding:6px 12px;min-height:36px}
+.chips button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--dim);margin:10px 0 0}
+section[hidden]{display:none}
+/* macOS window */
+.win{max-width:780px;margin:0 auto;background:var(--win);border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.12);overflow:hidden}
+.tbar{display:flex;align-items:center;height:40px;padding:0 14px;border-bottom:1px solid var(--line);background:light-dark(#ececee,#25272a)}
+.lights{display:flex;gap:8px}.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.tbar span{flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--dim);margin-right:52px}
+.wb{padding:24px clamp(16px,3vw,32px);min-height:440px;display:flex;flex-direction:column}
+.wb h2{font-size:22px;margin:0 0 4px;line-height:1.2}
+.wb .lead{color:var(--dim);margin:0 0 18px;font-size:15px}
+.grow{flex:1}
+.foot{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:20px;flex-wrap:wrap}
+.foot .left{margin-right:auto;font-size:13px;color:var(--dim)}
+.btn{font:inherit;font-size:14px;padding:6px 16px;min-height:32px;border-radius:7px;border:1px solid var(--line);background:var(--win2);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.danger{color:var(--red)}
+.btn.dpri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sm{font-size:12px;padding:3px 10px;min-height:26px}
+.drop{flex:1;border:2px dashed light-dark(#a8b0b8,#5a6068);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:28px;cursor:pointer;transition:background .15s,border-color .15s}
+.drop.over{border-color:var(--acc);background:light-dark(#e8f0ff,#1d2a3d)}
+.drop strong{font-size:19px}
+.drop p{margin:0;color:var(--dim);font-size:14px;max-width:46ch}
+.found{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px}
+.cover{width:96px;height:96px;border-radius:14px;background:linear-gradient(140deg,#24324a,#0f1522);display:grid;place-items:center}
+.kv{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--dim)}.kv dd{margin:0;overflow-wrap:anywhere}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12.5px}
+.verdict{display:flex;gap:10px;padding:12px 14px;border-radius:10px;font-size:14px;margin-top:16px;align-items:flex-start}
+.verdict.ok{background:light-dark(#e3f5ea,#173323);color:light-dark(#11552f,#9fe0b8)}
+.verdict.bad{background:light-dark(#fff1dc,#3a2a10);color:light-dark(#7a4a00,#f5c77a)}
+.verdict b{display:block}
+.files{margin:10px 0 0;padding:0;list-style:none;font-size:13.5px;columns:2;column-gap:24px}
+.files li{padding:2px 0;break-inside:avoid}
+.files .miss{color:var(--red);font-weight:600}
+.paths{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:6px 12px;align-items:center;background:var(--win2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.prow b{font-size:14px}
+.prow .mono{overflow-wrap:anywhere}
+.prow .acts{display:flex;gap:6px}
+.prow small{grid-column:2/4;color:var(--dim);font-size:12.5px}
+.space{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:14px}
+.meter{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px}
+.chk input{width:18px;height:18px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;font-size:14.5px}
+.steps li.run{background:light-dark(#e8f0ff,#1d2a3d)}
+.steps li small{color:var(--dim);font-variant-numeric:tabular-nums}
+.ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.ic.done{background:var(--ok)}.ic.wait{border:2px solid var(--line)}.ic.fail{background:var(--red)}.ic.undo{background:var(--warn)}
+.ic.run{border:2px solid var(--acc);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ic.run{animation:none}.bar i{transition:none}}
+.log{margin-top:12px;background:light-dark(#111,#0c0d0e);color:#b9c2ca;border-radius:8px;padding:10px 12px;font:12px/1.5 ui-monospace,Menlo,monospace;max-height:110px;overflow:auto}
+.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding-top:40px}
+.sheet>div{background:var(--win);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(0,0,0,.35);padding:20px;max-width:420px;width:calc(100% - 32px)}
+.sheet h3{margin:0 0 6px;font-size:17px}.sheet p{margin:0 0 10px;font-size:14px;color:var(--dim)}
+.winwrap{position:relative}
+.big{font-size:56px;line-height:1;margin:10px 0}
+.center{text-align:center;align-items:center;justify-content:center}
+.card{background:var(--win2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.vers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.vers .card b{display:block;font-size:22px}
+.vers .card span{font-size:13px;color:var(--dim)}
+.vers .new{border-color:var(--acc)}
+.chg{margin:6px 0 0;padding-left:18px;font-size:14px}
+.acts4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:16px}
+.acts4 .btn{min-height:44px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--acc);color:#fff;margin-left:6px;vertical-align:2px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+/* overlay */
+.scroll{overflow-x:auto;padding-bottom:6px}
+.screen{position:relative;width:100%;min-width:820px;max-width:1180px;margin:0 auto;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.35);font-family:"Inter",var(--sys)}
+.game{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;transition:width .25s,filter .25s}
+.game svg{width:100%;height:100%;display:block}
+.crt{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px);mix-blend-mode:multiply}
+.glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 70% 30%,#ffd9a055,#0000 70%)}
+.hud{position:absolute;top:12px;left:14px;font:600 13px/1 ui-monospace,Menlo,monospace;color:#7dff8a;background:#0008;padding:5px 8px;border-radius:5px}
+.paused{position:absolute;top:12px;right:14px;font-size:12px;font-weight:700;color:#fff;background:#0009;padding:5px 10px;border-radius:999px}
+.hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:13px;color:#fff;background:#000a;padding:6px 12px;border-radius:999px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.12)}
+.ov{position:absolute;left:5%;right:5%;top:6%;bottom:6%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:rgba(14,17,22,.74);color:#e9edf1;border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.5);backdrop-filter:blur(2px)}
+.ovh{display:flex;align-items:baseline;gap:12px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.1)}
+.ovh b{font-size:18px}.ovh span{font-size:13px;color:#98a2ad}.ovh em{margin-left:auto;font-style:normal;font-size:12px;color:#98a2ad}
+.ovm{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:0}
+.secs{border-right:1px solid rgba(255,255,255,.1);padding:10px;display:flex;flex-direction:column;gap:3px}
+.secs button{all:unset;cursor:pointer;padding:11px 14px;border-radius:9px;font-size:15px;color:#c9d0d7;display:flex;align-items:center}
+.secs button small{font-size:11px;color:#7f8994}
+.secs button.sel{background:rgba(255,255,255,.08);color:#fff}
+.secs button.foc{box-shadow:inset 0 0 0 2px #4da3ff}
+.secs button.sel::before{content:"";width:3px;border-radius:2px;background:#4da3ff;margin:-2px 10px -2px -8px}
+.pane{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+.rows{overflow:auto;padding:8px 14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 250px;align-items:center;gap:12px;padding:0 12px;height:44px;border-radius:8px;cursor:pointer;font-size:15px}
+.row.foc{background:rgba(77,163,255,.16);box-shadow:inset 0 0 0 1px rgba(77,163,255,.5)}
+.row .lab{display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:#5a3a07;color:#ffcf7a}
+.pill.rs{background:#1d3550;color:#9fd0ff}
+.val{display:grid;grid-template-columns:28px minmax(0,1fr) 28px;align-items:center;text-align:center;color:#fff}
+.val i{font-style:normal;color:#98a2ad;cursor:pointer;user-select:none}
+.val i.off{opacity:.25}
+.val .act{grid-column:1/4;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:4px 0;font-size:13.5px}
+.grp{font-size:11.5px;font-weight:700;color:#7f8994;padding:12px 12px 4px}
+.help{background:rgba(10,12,16,.6);border-top:1px solid rgba(255,255,255,.1);padding:12px 26px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;font-size:13.5px;line-height:1.45;color:#c9d0d7;min-height:104px}
+.help b{display:block;color:#fff;font-size:12px;margin-bottom:3px}
+.help .risk b{color:#ffcf7a}
+.ovf{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.1)}
+.ovf .keys{font-size:12px;color:#98a2ad;margin-right:auto}
+.ovf button{all:unset;cursor:pointer;padding:8px 18px;border-radius:8px;font-size:14px;font-weight:600}
+.ovf .ex{color:#ff8a80;border:1px solid rgba(255,138,128,.4)}
+.ovf .cl{background:#4da3ff;color:#06121f}
+.ovf button.foc{box-shadow:0 0 0 3px #fff}
+.pad{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start;padding:6px 4px}
+.pad svg{width:100%;height:auto}
+.padsel{display:flex;gap:4px;margin:0 0 8px;flex-wrap:wrap}
+.padsel button{all:unset;cursor:pointer;font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.2);color:#c9d0d7}
+.padsel button.on{background:#4da3ff;color:#06121f;border-color:#4da3ff}
+.map{width:100%;border-collapse:collapse;font-size:13px}
+.map td,.map th{padding:5px 6px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
+.map th{font-size:11.5px;color:#7f8994}
+.map tr{cursor:pointer}
+.map tr.foc td{background:rgba(77,163,255,.16)}
+.map kbd{font:600 12px/1 ui-monospace,Menlo,monospace;background:rgba(255,255,255,.1);padding:3px 6px;border-radius:4px}
+.map tr.wait kbd{background:#4da3ff;color:#06121f}
+.modal{position:absolute;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center}
+.modal>div{background:#14181e;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:20px 22px;width:400px;color:#e9edf1}
+.modal h3{margin:0 0 6px;font-size:18px}.modal p{margin:0 0 16px;font-size:14px;color:#aeb7c0}
+.modal .ovf{border:0;padding:0;justify-content:flex-end}
+.aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 28px;max-width:1180px;margin:18px auto 0;font-size:14px;color:var(--dim)}
+.aside b{color:var(--ink);display:block}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Installer and overlay mockups</h1>
+<p class="sub">One installer and one overlay for every port. Click through them, or drive the overlay with the keyboard. A sample game, sample paths and our own placeholder picture stand in for a real port.</p>
+<div class="tabs" role="tablist">
+<button role="tab" id="t-inst" aria-selected="true">Installer</button>
+<button role="tab" id="t-ov" aria-selected="false">Overlay menu</button>
+</div>
+</header>
+
+<section id="p-inst" class="band" style="padding-top:12px">
+<div class="chips" id="ichips"></div>
+<div class="winwrap">
+<div class="win" id="win">
+<div class="tbar"><div class="lights"><i></i><i></i><i></i></div><span>Sample Racer (PS2) Installer</span></div>
+<div class="wb" id="wb"></div>
+</div>
+</div>
+<p class="note">Sample content: the game, versions, hashes and paths are made up. Buttons that would open Finder or a native panel show a note instead.</p>
+</section>
+
+<section id="p-ov" class="band" style="padding-top:12px" hidden>
+<div class="chips"><b>Try</b><span style="font-size:13px;color:var(--dim)">Up and Down choose · Left and Right change · Tab or Q and E switch sections · Enter accepts · Esc closes · F1 opens</span></div>
+<div class="scroll"><div class="screen" id="screen" tabindex="0" aria-label="Game screen with the overlay menu"></div></div>
+<div class="aside">
+<div><b>See-through</b>Graphics changes (brightness, aspect, CRT, bloom, scale, FPS) apply to the picture behind the menu right away.</div>
+<div><b>Paused</b>The game holds while the menu is open. Close Menu lets it go on; no key or button leaks into the game.</div>
+<div><b>Help on every row</b>What it does, what you will see, and what can go wrong, in plain words.</div>
+</div>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)};
+
+/* tabs */
+const tabs={inst:['#t-inst','#p-inst'],ov:['#t-ov','#p-ov']};
+const showTab=k=>{for(const [n,[t,p]] of Object.entries(tabs)){$(t).setAttribute('aria-selected',n===k);$(p).hidden=n!==k}if(k==='ov')$('#screen').focus();history.replaceState(null,'','#'+(k==='ov'?'overlay':'installer'))};
+$('#t-inst').onclick=()=>showTab('inst');$('#t-ov').onclick=()=>showTab('ov');
+
+/* ---------------- installer ---------------- */
+const I={scr:'choose',variant:'ok',src:'Sample Racer (USA).iso',prog:0,stepi:0,timer:null,sheet:null,fail:false,info:false,removeSaves:false,
+ paths:{app:'/Applications/Sample Racer (PS2).app',data:'~/Library/Application Support/Sample Racer (PS2)/game',saves:'~/Library/Application Support/Sample Racer (PS2)/saves',logs:'~/Library/Application Support/Sample Racer (PS2)/logs'}};
+const STEPS=[['Check Command Line Tools',2],['Check the disc',4],['Copy game files (1,248 files)',18],['Translate the game code to C',22],['Compile (8 cores)',38],['Build the app',10],['Finish',6]];
+const SCRS=[['choose','Choose'],['found','What we found'],['paths','Where it goes'],['install','Installing'],['done','Done'],['failed','Failed'],['again','Already installed']];
+const VARS=[['ok','Supported disc'],['region','Other region'],['folder','Folder, files missing'],['unknown','Not this game']];
+const disc='<svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="27" fill="#c9d3dd"/><circle cx="29" cy="29" r="27" fill="url(#g1)"/><circle cx="29" cy="29" r="8" fill="#24324a"/><circle cx="29" cy="29" r="3" fill="#c9d3dd"/><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#9fb4ff" stop-opacity=".25"/><stop offset="1" stop-color="#ffd2a8" stop-opacity=".5"/></linearGradient></defs></svg>';
+
+function ichips(){
+ $('#ichips').innerHTML='<b>Screen</b>'+SCRS.map(([k,n])=>`<button data-s="${k}" class="${I.scr===k?'on':''}">${n}</button>`).join('')+
+ (I.scr==='found'?'<b style="margin-left:10px">Case</b>'+VARS.map(([k,n])=>`<button data-v="${k}" class="${I.variant===k?'on':''}">${n}</button>`).join(''):'');
+}
+function foundBody(){
+ const v=I.variant, folder=v==='folder';
+ const kv=[['Game',v==='unknown'?'Other Game (PS2)':'Sample Racer'],['Platform','PlayStation 2'],['Region, edition',v==='region'?'Europe (PAL) · SLES-50000':v==='unknown'?'USA (NTSC-U) · SLUS-29999':'USA (NTSC-U) · SLUS-20000'],
+  ['Source',folder?'Folder of game files':'Disc image (ISO 9660), 3.9 GB'],['Path',folder?'~/Games/Sample Racer files':'~/Downloads/'+I.src],
+  ['SHA-1 of SLUS_200.00',v==='ok'||folder?'3f1c9a0e7b2d…a84c6e21':v==='region'?'9b07e1d4c5aa…0f3e77b2':'51aa02c9e8f1…dd94c013']];
+ let ver='';
+ if(v==='ok')ver='<div class="verdict ok"><span>✓</span><div><b>This port can use it.</b>It is the disc this port is built for. The hash matches.</div></div>';
+ if(v==='region')ver='<div class="verdict bad"><span>!</span><div><b>This is the European edition. This port supports only the US edition.</b>Supported: Sample Racer, USA (NTSC-U), SLUS-20000. The European one has different code, so the port would not run. Your image was not changed.</div></div>';
+ if(v==='unknown')ver='<div class="verdict bad"><span>!</span><div><b>This is a PlayStation 2 disc, but not Sample Racer.</b>This installer only builds Sample Racer (USA). Choose your Sample Racer disc image or game folder.</div></div>';
+ if(folder){const fl=[['SYSTEM.CNF',1],['SLUS_200.00',1],['DATA/CARS.BIG',1],['DATA/TRACKS.BIG',0],['MOVIES/INTRO.PSS',1],['AUDIO/MUSIC.BNK',0],['IOP/IOPRP.IMG',1],['DATA/FRONTEND.BIG',1]];
+  ver=`<div class="verdict bad"><span>!</span><div><b>2 of 8 expected files are missing.</b>The folder looks like Sample Racer (USA), but it is not complete. Copy the whole disc again, or drop the disc image instead.<ul class="files">${fl.map(([f,ok])=>`<li class="${ok?'':'miss'}">${ok?'✓':'✕ missing:'} <span class="mono">${f}</span></li>`).join('')}</ul></div></div>`}
+ const can=v==='ok';
+ return `<h2>What we found</h2><p class="lead">Check that this is your game before you go on.</p>
+ <div class="found"><div class="cover">${disc}</div><dl class="kv">${kv.map(([k,x])=>`<dt>${k}</dt><dd class="${/SHA|Path/.test(k)?'mono':''}">${esc(x)}</dd>`).join('')}</dl></div>${ver}
+ <div class="grow"></div><div class="foot"><span class="left">Nothing is written until you press Install.</span><button class="btn" data-go="choose">Choose another…</button><button class="btn" data-x="cancel">Cancel</button><button class="btn pri" data-go="paths" ${can?'':'disabled'}>Continue</button></div>`;
+}
+function pathsBody(){
+ const P=[['App','app','The game you open from Launchpad and Applications.'],['Game data','data','A copy of your disc\'s files and the translated game. About 4.1 GB.'],['Saves','saves','Your progress and settings. Kept when you remove or rebuild the game.'],['Logs','logs','Text files that help when something goes wrong.']];
+ return `<h2>Where it goes</h2><p class="lead">The default places work for most people. You can change any of them.</p>
+ <div class="paths">${P.map(([n,k,d])=>`<div class="prow"><b>${n}</b><span class="mono">${esc(I.paths[k])}</span><span class="acts"><button class="btn sm" data-rev="${k}">Reveal</button><button class="btn sm" data-chg="${k}">Change…</button></span><small>${d}</small></div>`).join('')}</div>
+ <div class="space"><span>Needs 4.6 GB</span><div class="meter"><i style="width:3%"></i></div><span>182 GB free</span></div>
+ <label class="chk"><input type="checkbox" id="openafter" checked> Open the game when it is ready</label>
+ <div class="grow"></div><div class="foot"><span class="left">Takes about 2 minutes on an M1.</span><button class="btn" data-go="found">Back</button><button class="btn" data-x="cancel">Cancel</button><button class="btn pri" data-go="install">Install</button></div>`;
+}
+function stepState(i){if(I.fail&&i===4&&I.stepi>=4)return'fail';return i<I.stepi?'done':i===I.stepi?'run':'wait'}
+function installBody(rollback){
+ const tot=STEPS.reduce((a,s)=>a+s[1],0);
+ const done=STEPS.slice(0,I.stepi).reduce((a,s)=>a+s[1],0)+(I.stepi<STEPS.length?STEPS[I.stepi][1]*I.prog:0);
+ const pct=Math.min(100,Math.round(done/tot*100));
+ const li=STEPS.map(([n,t],i)=>{let st=stepState(i);if(rollback)st=i<I.stepi?'undo':'wait';
+  const ic=st==='done'?'<span class="ic done">✓</span>':st==='fail'?'<span class="ic fail">✕</span>':st==='undo'?'<span class="ic undo">↺</span>':st==='run'?'<span class="ic run"></span>':'<span class="ic wait"></span>';
+  const tm=st==='done'?`${t} s`:st==='run'?'working…':st==='undo'?'removing…':'';
+  return `<li class="${st==='run'?'run':''}">${ic}<span>${n}</span><small>${tm}</small></li>`}).join('');
+ return `<h2>${rollback?'Stopping and cleaning up':'Installing Sample Racer'}</h2><p class="lead">${rollback?'Removing everything this installer wrote. Your disc image is not touched.':'You can keep using your Mac. Stop at any time; nothing is left behind.'}</p>
+ <div style="display:flex;justify-content:space-between;font-size:14px"><span>${rollback?'Rolling back':'Overall'}</span><span>${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div>
+ <ul class="steps">${li}</ul>
+ <details><summary style="font-size:13px;color:var(--dim);margin-top:10px;cursor:pointer">Show details</summary><div class="log">[12:04:01] disc ok: SLUS_200.00 sha1 3f1c9a0e…a84c6e21<br>[12:04:03] copied 1248 files, 3.9 GB<br>[12:04:21] recompiler: 18,412 functions, 0 errors<br>[12:04:43] clang: 212 files, 8 jobs</div></details>
+ <div class="grow"></div><div class="foot">${rollback?'':'<button class="btn danger" data-x="stop">Stop…</button>'}</div>`;
+}
+function doneBody(){return `<div class="grow center" style="display:flex;flex-direction:column"><div class="big" style="color:var(--ok)">✓</div><h2>Sample Racer is ready</h2><p class="lead">Installed in 1 min 40 s. Your saves and logs are in the player folder.</p></div>
+ <div class="foot"><button class="btn" data-rev="app">Show in Finder</button><button class="btn" data-x="close">Close</button><button class="btn pri" data-x="play">Play</button></div>`}
+function failedBody(){I.fail=true;I.stepi=4;
+ return `<h2>The install stopped at “Compile”</h2><p class="lead">The game code could not be compiled. This is usually a problem with Apple's Command Line Tools, not with your disc.</p>
+ <div class="verdict bad"><span>!</span><div><b>What you can do</b>Update the Command Line Tools in System Settings > General > Software Update, then press Try again. If it fails again, send the log with Copy details.</div></div>
+ <ul class="steps" style="margin-top:14px">${STEPS.map(([n],i)=>`<li>${i<4?'<span class="ic done">✓</span>':i===4?'<span class="ic fail">✕</span>':'<span class="ic wait"></span>'}<span>${n}</span><small>${i===4?'failed':''}</small></li>`).join('')}</ul>
+ <p class="note">We removed the files this attempt wrote. Nothing else on your Mac changed.</p>
+ <div class="grow"></div><div class="foot"><button class="btn" data-x="log">Show log</button><button class="btn" data-x="copy">Copy details</button><button class="btn" data-x="close">Close</button><button class="btn pri" data-go="install">Try again</button></div>`}
+function againBody(){
+ const info=I.info?`<dl class="kv card" style="margin-top:14px"><dt>Installed port</dt><dd>0.3.0, on 2 Nov 2026</dd><dt>Built by installer</dt><dd>0.3.0</dd><dt>This installer</dt><dd>0.4.0</dd><dt>Disc</dt><dd>Sample Racer, USA (NTSC-U), SLUS-20000</dd><dt>Disc SHA-1</dt><dd class="mono">3f1c9a0e7b2d…a84c6e21</dd><dt>App</dt><dd class="mono">${esc(I.paths.app)}</dd><dt>Game data</dt><dd class="mono">${esc(I.paths.data)}</dd><dt>Saves</dt><dd class="mono">${esc(I.paths.saves)} · 3 saves</dd></dl>`:'';
+ return `<h2>Sample Racer (PS2) is already installed</h2><p class="lead">What would you like to do?</p>
+ <div class="vers"><div class="card"><span>Installed</span><b>0.3.0</b><span>2 Nov 2026</span></div><div class="card new"><span>This installer</span><b>0.4.0 <span class="tag">newer</span></b><span>14 Dec 2026</span></div></div>
+ <div class="card"><b style="font-size:14px">What changed in 0.4.0</b><ul class="chg"><li>Fixed flickering shadows in night races</li><li>Added a CRT effect and 120 fps to the menu</li><li>Faster install</li></ul></div>
+ <div class="acts4"><button class="btn pri" data-go="install">Rebuild with 0.4.0 <span style="opacity:.8">(recommended)</span></button><button class="btn" data-x="info">${I.info?'Hide info':'Show info'}</button><button class="btn danger" data-x="remove">Remove…</button><button class="btn" data-x="close">Close, change nothing</button></div>${info}
+ <p class="note">Rebuild keeps your saves and settings and does not ask for the disc again.</p>`}
+function sheetHtml(){
+ if(I.sheet==='stop')return `<div class="sheet"><div><h3>Stop installing?</h3><p>Everything this installer wrote so far is removed. Your disc image and other files are not touched.</p><div class="foot" style="margin:0"><button class="btn" data-x="keep">Keep installing</button><button class="btn dpri" data-x="rollback">Stop and remove</button></div></div></div>`;
+ if(I.sheet==='remove')return `<div class="sheet"><div><h3>Remove Sample Racer?</h3><p>This removes:</p><ul class="chg" style="margin:0 0 10px;font-size:14px"><li>The app (85 MB)</li><li>Game data and the build (4.1 GB)</li>${I.removeSaves?'<li>Saves and settings (2 MB)</li>':''}</ul><label class="chk" style="margin:0 0 12px"><input type="checkbox" id="rmsaves" ${I.removeSaves?'checked':''}> Also delete my saves and settings</label><div class="foot" style="margin:0"><button class="btn" data-x="unsheet">Cancel</button><button class="btn dpri" data-x="doremove">Remove</button></div></div></div>`;
+ if(I.sheet==='cancel')return `<div class="sheet"><div><h3>Close the installer?</h3><p>Nothing has been installed yet, so nothing needs to be removed.</p><div class="foot" style="margin:0"><button class="btn" data-x="unsheet">Stay</button><button class="btn pri" data-x="close">Close</button></div></div></div>`;
+ return '';
+}
+function irender(){
+ const b=$('#wb');
+ const m={choose:()=>`<h2>Install Sample Racer</h2><p class="lead">Use your own disc image or a folder with the game's files. The game is built on this Mac.</p>
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Drop a disc image or folder here, or choose one">${disc}<strong>Drop your disc image or game folder here</strong><p>or click to choose it. Accepted: .iso, .bin with .cue, or a folder copied from the disc. Your files are only read, never changed or sent anywhere.</p><button class="btn pri" id="choosebtn">Choose…</button></div>
+  <div class="foot"><span class="left">Needs Apple's Command Line Tools. The installer offers them if they are missing.</span><button class="btn" data-x="close">Close</button></div>`,
+  found:foundBody,paths:pathsBody,install:()=>installBody(I.scr==='rollback'),rollback:()=>installBody(true),done:doneBody,failed:failedBody,again:againBody,
+  stopped:()=>`<div class="grow center" style="display:flex;flex-direction:column"><div class="big" style="color:var(--warn)">↺</div><h2>Stopped</h2><p class="lead">Everything the installer wrote was removed. Nothing was left on your Mac.</p></div><div class="foot"><button class="btn" data-x="close">Close</button><button class="btn pri" data-go="choose">Start again</button></div>`,
+  removed:()=>`<div class="grow center" style="display:flex;flex-direction:column"><div class="big" style="color:var(--ok)">✓</div><h2>Sample Racer was removed</h2><p class="lead">${I.removeSaves?'The app, game data, saves and settings are gone.':'The app and game data are gone. Your saves and settings are kept for a later install.'}</p></div><div class="foot"><button class="btn" data-x="close">Close</button></div>`,
+  closed:()=>`<div class="grow center" style="display:flex;flex-direction:column"><h2>The window closed</h2><p class="lead">In the real app the installer quits here.</p></div><div class="foot"><button class="btn pri" data-go="choose">Open it again</button></div>`};
+ b.innerHTML=(m[I.scr]||m.choose)();
+ const w=$('.winwrap');w.querySelector('.sheet')?.remove();if(I.sheet)w.insertAdjacentHTML('beforeend',sheetHtml());
+ ichips();
+ const d=$('#drop');
+ if(d){d.onclick=e=>{if(e.target.id!=='choosebtn'&&e.target!==d&&!d.contains(e.target))return;toast('Opens the native open panel (files and folders)');setTimeout(()=>{I.variant='ok';go('found')},700)};
+  d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();d.click()}};
+  d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+  d.ondrop=e=>{e.preventDefault();d.classList.remove('over');const f=e.dataTransfer.files[0];if(f)I.src=f.name;I.variant=f&&!f.name.includes('.')?'folder':'ok';go('found')}}
+ const rs=$('#rmsaves');if(rs)rs.onchange=()=>{I.removeSaves=rs.checked;irender()};
+}
+function run(){clearInterval(I.timer);I.timer=setInterval(()=>{
+ if(I.sheet)return;
+ I.prog+=0.2;if(I.prog>=1){I.prog=0;I.stepi++}
+ if(I.stepi>=STEPS.length){clearInterval(I.timer);go('done');return}
+ if(I.scr==='install')irender()},350)}
+function rollback(){clearInterval(I.timer);I.scr='rollback';irender();I.timer=setInterval(()=>{I.stepi--;if(I.stepi<=0){clearInterval(I.timer);go('stopped');return}irender()},380)}
+function go(s){clearInterval(I.timer);I.sheet=null;I.scr=s;if(s==='install'){I.fail=false;I.stepi=0;I.prog=0;run()}if(s!=='again')I.info=false;irender()}
+$('#p-inst').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ const d=t.dataset;
+ if(d.s){if(d.s==='install'){go('install')}else{if(d.s==='failed'){I.stepi=4}go(d.s)}return}
+ if(d.v){I.variant=d.v;irender();return}
+ if(d.go){go(d.go);return}
+ if(d.rev){toast('Opens Finder at '+(I.paths[d.rev]||'').replace(/\/[^/]*$/,''));return}
+ if(d.chg){toast('Opens the native folder picker');const alt={app:'~/Applications/Sample Racer (PS2).app',data:'/Volumes/Games/Sample Racer (PS2)/game',saves:'~/Documents/Sample Racer saves',logs:'~/Library/Logs/Sample Racer (PS2)'};I.paths[d.chg]=alt[d.chg];irender();return}
+ const x=d.x;
+ if(x==='cancel'){I.sheet='cancel';irender()}
+ else if(x==='stop'){I.sheet='stop';irender()}
+ else if(x==='keep'){I.sheet=null;irender()}
+ else if(x==='rollback'){I.sheet=null;rollback()}
+ else if(x==='unsheet'){I.sheet=null;irender()}
+ else if(x==='close'){go('closed')}
+ else if(x==='play'){toast('Opens Sample Racer and closes the installer')}
+ else if(x==='info'){I.info=!I.info;irender()}
+ else if(x==='remove'){I.sheet='remove';irender()}
+ else if(x==='doremove'){go('removed')}
+ else if(x==='log'){toast('Opens the install log in Console')}
+ else if(x==='copy'){navigator.clipboard?.writeText('Sample Racer installer 0.4.0: compile failed (clang exit 1). See the install log.').then(()=>toast('Details copied'),()=>toast('Copy is blocked here'))}
+});
+irender();
+
+/* ---------------- overlay ---------------- */
+const SEC=['Graphics','Sound','Controls','Tweaks','Other'];
+const R={
+Graphics:[
+ {g:'Display'},
+ {k:'mode',l:'Display mode',c:['Window','Fullscreen'],v:1,h:['Shows the game in a window or on the whole screen.','Fullscreen hides the Dock and the menu bar.','None. Cmd+F also switches.']},
+ {k:'aspect',l:'Aspect ratio',c:['Original 4:3','16:9 wide','16:10'],v:0,r:1,h:['Sets the shape of the picture.','4:3 keeps black bars at the sides. Wide uses the whole screen.','Wide shows more at the sides; a few menus may look stretched. Needs a restart.']},
+ {k:'scale',l:'Scaling',c:['Original','2x','3x','4x'],v:2,h:['Draws the game at a higher resolution than the console did.','Sharper edges and text.','4x can drop frames on older Macs.']},
+ {k:'res',l:'Resolution',hide:1},
+ {g:'Effects'},
+ {k:'crt',l:'CRT effect',c:['Off','Light','Strong'],v:0,h:['Adds the lines of an old TV screen.','A softer, retro picture.','Makes small text harder to read.']},
+ {k:'bloom',l:'Bloom',c:['Off','On'],v:1,h:['Lets bright lights glow, as on the console.','Headlights and the sky glow softly.','None known.']},
+ {k:'bright',l:'Brightness',c:['80%','90%','100%','110%','120%'],v:2,h:['Makes the whole picture darker or brighter.','Night races are easier to see at 110% or more.','Too high washes out colours.']},
+ {g:'Frame rate'},
+ {k:'fps',l:'Show FPS',c:['Off','On'],v:0,h:['Shows the frames per second in a corner.','A small green number.','None.']},
+ {k:'rate',l:'Frame rate',c:['30','60','120','Unlimited'],v:1,h:['How many pictures per second the game draws.','60 and up feels smoother.','120 and Unlimited need Scaling 2x or less on older Macs.']},
+ {k:'vsync',l:'VSync',c:['Off','On'],v:1,h:['Waits for the screen before showing each picture.','No tearing lines when the camera turns.','Adds a little input delay.']}],
+Sound:[
+ {k:'vol',l:'Volume',c:['0','10','20','30','40','50','60','70','80','90','100'],v:8,h:['The game\'s overall loudness.','Music, cars and voices all change together.','None.']},
+ {k:'stereo',l:'Output',c:['Stereo','Mono'],v:0,h:['Sends sound to both speakers in stereo or the same to each.','Mono helps with one earbud.','None.']},
+ {k:'music',l:'Music',c:['On','Off'],v:0,h:['Turns the menu and race music on or off.','Engines and voices stay.','None.']},
+ {k:'crackle',l:'Fix engine crackle',c:['Off','On'],v:1,h:['Smooths a crackle the original game has in the engine sound at high speed.','A cleaner engine sound.','Engines sound a little softer than on the console.']}],
+Controls:[
+ {k:'padview',l:'Controller',pad:1},
+ {k:'vib',l:'Vibration',c:['Off','On'],v:1,h:['Lets your controller rumble on crashes and bumps.','You feel hits through the pad.','Uses more battery on wireless pads.']},
+ {k:'dead',l:'Stick dead zone',c:['5%','10%','15%','20%','25%'],v:1,h:['How far you must move the stick before the car steers.','Higher stops drift from a worn stick.','Too high makes steering feel slow.']},
+ {k:'mouse',l:'Mouse steering',c:['Off','On'],v:0,h:['Steer by moving the mouse left and right.','Fine control on a desk.','Hard to use for long races.']},
+ {k:'kbreset',l:'Keyboard keys',act:'Reset to default',h:['Puts every keyboard key back to the port\'s default.','The table above changes back.','Your own key choices are lost.']}],
+Tweaks:[
+ {k:'intro',l:'Skip intro movies',c:['Off','On'],v:1,t:1,h:['Jumps over the logo and intro films at start.','The main menu shows in a few seconds.','Changes the original game: you will not see the intro.']},
+ {k:'cars',l:'Unlock all cars',c:['Off','On'],v:0,t:1,h:['Makes every car usable from the start.','All cars are in the garage.','Changes the original game: career goals lose their reward. Saves made with it on keep the cars.']},
+ {k:'cam',l:'Fix camera shake',c:['Off','On'],v:1,t:1,h:['Removes a shake the original camera has at high frame rates.','A steady chase camera at 60 fps and up.','Changes the original game: the camera may feel stiffer in crashes.']},
+ {k:'slots',l:'Extra save slots',c:['Off','On'],v:0,t:1,r:1,h:['Gives you 8 save slots instead of 3.','More slots in the Load menu.','Changes the original game. Needs a restart. Saves stay readable when it is off again.']}],
+Other:[
+ {k:'debug',l:'Debug logging',c:['Off','On'],v:0,h:['Writes more detail to the log files.','Nothing changes in the game.','Logs grow faster. Turn it on only when reporting a problem.']},
+ {g:'Folders'},
+ {k:'fgame',l:'Game files',act:'Open',path:'~/Library/Application Support/Sample Racer (PS2)/game',h:['Opens the folder with the game\'s files in Finder.','A Finder window.','Do not move or rename files there.']},
+ {k:'fsave',l:'Saves',act:'Open',path:'~/Library/Application Support/Sample Racer (PS2)/saves',h:['Opens your saves in Finder.','A Finder window.','Copy saves before you change them by hand.']},
+ {k:'flog',l:'Logs',act:'Open',path:'~/Library/Application Support/Sample Racer (PS2)/logs',h:['Opens the log files in Finder.','A Finder window.','None.']},
+ {g:'About'},
+ {k:'about',l:'Sample Racer (PS2) for Mac',info:'0.4.0 · 14 Dec 2026',h:['Port version 0.4.0, built on 14 Dec 2026 by installer 0.4.0 from your SLUS-20000 disc.','No game files are part of this port.','Uses SDL (Zlib), Dear ImGui (MIT), MoltenVK (Apache-2.0).']},
+ {k:'reset',l:'All settings',act:'Reset to default',h:['Puts every setting in this menu back to its default.','All sections change back.','Key choices and tweaks are reset too.']}]
+};
+const PADS={
+ ps:{n:'PS1 / PS2',b:{a:'✕',b:'○',x:'□',y:'△',lb:'L1',rb:'R1',lt:'L2',rt:'R2',back:'SELECT',start:'START'},sh:'ps'},
+ xb:{n:'Xbox',b:{a:'A',b:'B',x:'X',y:'Y',lb:'White',rb:'Black',lt:'L',rt:'R',back:'BACK',start:'START'},sh:'xb'},
+ x360:{n:'Xbox 360',b:{a:'A',b:'B',x:'X',y:'Y',lb:'LB',rb:'RB',lt:'LT',rt:'RT',back:'BACK',start:'START'},sh:'xb'},
+ kb:{n:'Keyboard',kb:1}};
+const MAP=[['a','W','Accelerate'],['x','S','Brake, reverse'],['b','Space','Handbrake'],['y','C','Change camera'],['rb','Shift','Nitro'],['lb','Q','Look back'],['rt','E','Shift up'],['lt','Z','Shift down'],['start','Return','Pause'],['back','Tab','Map']];
+const O={open:true,sec:0,row:0,zone:'rows',bar:1,modal:null,pad:'ps',mapi:-1,wait:false,map:MAP.map(m=>m[1])};
+const rows=()=>R[SEC[O.sec]].filter(r=>!r.g&&!r.hide);
+const val=k=>{for(const s of SEC)for(const r of R[s])if(r.k===k)return r.v};
+const scr=$('#screen');
+function gameSvg(){return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2450"/><stop offset=".62" stop-color="#e2795b"/></linearGradient>
+ <linearGradient id="rd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2f3a"/><stop offset="1" stop-color="#14151b"/></linearGradient></defs>
+ <rect width="1600" height="560" fill="url(#sky)"/><circle cx="1120" cy="420" r="90" fill="#ffd28a" opacity=".85"/>
+ <path d="M0 500 L180 380 L330 470 L520 330 L720 470 L900 360 L1100 480 L1300 350 L1600 470 L1600 560 L0 560Z" fill="#3a2f5e" opacity=".8"/>
+ <path d="M0 540 L260 450 L480 520 L760 430 L1020 520 L1320 440 L1600 520 L1600 560 L0 560Z" fill="#2a2347"/>
+ <rect y="540" width="1600" height="360" fill="#1d2b26"/><path d="M700 540 L900 540 L1500 900 L100 900Z" fill="url(#rd)"/>
+ <path d="M796 560 L804 560 L830 900 L770 900Z" fill="#f1e7c0" opacity=".7"/>
+ <g transform="translate(800 760)"><path d="M-170 40 Q-160 -40 -90 -60 L90 -60 Q160 -40 170 40 Z" fill="#c62f3a"/><path d="M-100 -58 L-70 -110 L70 -110 L100 -58Z" fill="#1d1f2a"/><rect x="-175" y="30" width="350" height="40" rx="12" fill="#8e1f28"/><rect x="-150" y="40" width="60" height="16" rx="5" fill="#ffb0a0"/><rect x="90" y="40" width="60" height="16" rx="5" fill="#ffb0a0"/><rect x="-170" y="66" width="60" height="30" rx="8" fill="#0b0c10"/><rect x="110" y="66" width="60" height="30" rx="8" fill="#0b0c10"/></g>
+ <text x="40" y="860" font-family="sans-serif" font-weight="800" font-size="54" fill="#fff" opacity=".9">142 <tspan font-size="26">MPH</tspan></text><text x="1360" y="70" font-family="sans-serif" font-weight="800" font-size="40" fill="#fff" opacity=".9">LAP 2/3</text></svg>`}
+function frame(){
+ const g=$('#gm');if(!g)return;
+ const asp=val('aspect'),sc=val('scale');
+ g.style.width=asp===0?'75%':asp===2?'90%':'100%';
+ g.style.filter=`brightness(${[.8,.9,1,1.1,1.2][val('bright')]}) blur(${[1.6,.7,.25,0][sc]}px) ${val('bloom')?'saturate(1.15)':''}`;
+ $('#crt').style.opacity=[0,.45,1][val('crt')];
+ $('#glow').style.display=val('bloom')?'block':'none';
+ const h=$('#hud');h.hidden=!val('fps');h.textContent=['30','60','120','187'][val('rate')]+' FPS';
+}
+function helpHtml(r){if(!r||!r.h)return'';return `<div><b>What it does</b>${esc(r.h[0])}</div><div><b>What you will see</b>${esc(r.h[1])}</div><div class="risk"><b>Watch out</b>${esc(r.h[2])}</div>`}
+function padSvg(){
+ const p=PADS[O.pad];if(p.kb)return '<svg viewBox="0 0 360 170" aria-label="Keyboard keys"><rect x="4" y="10" width="352" height="150" rx="12" fill="#1c222b" stroke="#3a4350"/>'+
+  [['Q',30,40],['W',72,40],['E',114,40],['Tab',150,40],['A',40,82],['S',82,82],['Z',50,124],['C',134,124],['Shift',190,124],['Space',100,140],['Return',270,82]].map(([k,x,y])=>{const w=k.length>1?60:34;const hit=O.map.includes(k);return `<rect x="${x}" y="${y-22}" width="${w}" height="30" rx="5" fill="${hit?'#28425f':'#262d37'}" stroke="${hit?'#4da3ff':'#3a4350'}"/><text x="${x+w/2}" y="${y-2}" fill="#e9edf1" font-size="13" text-anchor="middle" font-family="sans-serif">${k}</text>`}).join('')+'</svg>';
+ const b=p.b,hi=O.mapi>=0?MAP[O.mapi][0]:null;
+ const btn=(id,x,y,r,col)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${hi===id?'#4da3ff':'#262d37'}" stroke="${col||'#59636f'}" stroke-width="2"/><text x="${x}" y="${y+5}" fill="${hi===id?'#06121f':col||'#e9edf1'}" font-size="${b[id].length>2?9:15}" font-weight="700" text-anchor="middle" font-family="sans-serif">${b[id]}</text>`;
+ const sh=(id,x,y,w)=>`<rect x="${x}" y="${y}" width="${w}" height="20" rx="8" fill="${hi===id?'#4da3ff':'#262d37'}" stroke="#59636f"/><text x="${x+w/2}" y="${y+14}" fill="${hi===id?'#06121f':'#c9d0d7'}" font-size="11" font-weight="700" text-anchor="middle" font-family="sans-serif">${b[id]}</text>`;
+ const ps=p.sh==='ps',cols=ps?{a:'#7fb2ff',b:'#ff7f8a',x:'#ff9ad5',y:'#6fe0b0'}:{a:'#6fdc6f',b:'#ff6b6b',x:'#6fa8ff',y:'#ffd24d'};
+ return `<svg viewBox="0 0 360 230" aria-label="${p.n} controller">
+ ${sh('lt',52,4,70)}${sh('rt',238,4,70)}${sh('lb',52,28,70)}${sh('rb',238,28,70)}
+ <path d="M60 60 Q180 40 300 60 Q350 70 352 140 Q356 210 310 222 Q280 228 262 196 L238 160 L122 160 L98 196 Q80 228 50 222 Q4 210 8 140 Q10 70 60 60Z" fill="#1c222b" stroke="#3a4350" stroke-width="2"/>
+ <g transform="translate(${ps?80:118} ${ps?110:160})"><rect x="-10" y="-30" width="20" height="60" rx="3" fill="#2d3540"/><rect x="-30" y="-10" width="60" height="20" rx="3" fill="#2d3540"/></g>
+ <circle cx="${ps?130:80}" cy="${ps?165:110}" r="20" fill="#2d3540" stroke="#59636f"/><circle cx="230" cy="165" r="20" fill="#2d3540" stroke="#59636f"/>
+ ${btn('y',285,82,15,cols.y)}${btn('x',258,108,15,cols.x)}${btn('b',312,108,15,cols.b)}${btn('a',285,134,15,cols.a)}
+ ${sh('back',140,100,40)}${sh('start',184,100,40)}
+ </svg>`}
+function padHtml(){
+ const p=PADS[O.pad];
+ return `<div class="pad"><div><div class="padsel">${Object.entries(PADS).map(([k,v])=>`<button data-pad="${k}" class="${O.pad===k?'on':''}">${v.n}</button>`).join('')}</div>${padSvg()}</div>
+ <table class="map"><tr><th>${p.kb?'Pad button':'Button'}</th><th>Key</th><th>In this game</th></tr>${MAP.map(([id,,fn],i)=>`<tr data-map="${i}" class="${O.mapi===i&&O.zone==='rows'?'foc':''} ${O.mapi===i&&O.wait?'wait':''}"><td>${esc((PADS[O.pad].b||PADS.ps.b)[id])}</td><td><kbd>${O.mapi===i&&O.wait?'press a key…':esc(O.map[i])}</kbd></td><td>${fn}</td></tr>`).join('')}</table></div>`}
+function orender(){
+ const open=O.open;
+ let h=`<div class="game" id="gm">${gameSvg()}<div class="crt" id="crt"></div><div class="glow" id="glow"></div></div><div class="hud" id="hud" hidden></div>`;
+ if(!open)h+='<div class="hint">Menu: F1, Cmd+, or Back + Start</div>';
+ else{
+  const list=R[SEC[O.sec]],vis=rows(),cur=vis[O.row];
+  h+=`<div class="paused">Paused</div><div class="dim"></div><div class="ov" role="dialog" aria-label="Settings menu">
+  <div class="ovh"><b>Sample Racer (PS2)</b><span>PlayStation 2 port · v0.4.0 · installer 0.4.0</span><em>F1 · Cmd+, · Back + Start</em></div>
+  <div class="ovm"><nav class="secs">${SEC.map((s,i)=>`<button data-sec="${i}" class="${i===O.sec?'sel':''} ${O.zone==='secs'&&i===O.sec?'foc':''}">${s}</button>`).join('')}</nav>
+  <div class="pane"><div class="rows" id="rows">${list.map(r=>{
+   if(r.g)return `<div class="grp">${r.g}</div>`;
+   if(r.hide)return '';
+   const i=vis.indexOf(r),f=O.zone==='rows'&&i===O.row&&!(r.pad&&O.mapi>=0);
+   if(r.pad)return `<div class="row ${f?'foc':''}" data-row="${i}" style="height:auto;padding:6px 12px;display:block">${padHtml()}</div>`;
+   let v;
+   if(r.act)v=`<div class="val"><span class="act">${r.act}</span></div>`;
+   else if(r.info)v=`<div class="val"><span style="grid-column:1/4;color:#98a2ad">${r.info}</span></div>`;
+   else v=`<div class="val"><i data-d="-1" class="${r.v?'':'off'}">◀</i><span>${r.c[r.v]}</span><i data-d="1" class="${r.v<r.c.length-1?'':'off'}">▶</i></div>`;
+   return `<div class="row ${f?'foc':''}" data-row="${i}"><span class="lab">${r.l}${r.t?'<span class="pill">changes game</span>':''}${r.r?'<span class="pill rs">restart</span>':''}</span>${v}</div>`}).join('')}
+   ${O.sec===0?'<p class="note" style="padding:4px 12px;color:#7f8994">Not shown for this game: Resolution (for PC games; console games use Scaling).</p>':''}</div>
+   <div class="help">${O.zone==='bar'?`<div><b>${O.bar?'Close Menu':'Exit Game'}</b>${O.bar?'Hides this menu. The game goes on where it paused.':'Quits the game safely. Your settings are saved.'}</div><div><b>What you will see</b>${O.bar?'The race, right where you left it.':'A question first, then the game closes.'}</div><div class="risk"><b>Watch out</b>${O.bar?'None.':'Progress since your last save in the game is lost.'}</div>`:O.mapi>=0?`<div><b>Remap a key</b>Press Enter, then the new key for “${MAP[O.mapi][2]}”.</div><div><b>What you will see</b>The key changes in the table and on the keyboard picture.</div><div class="risk"><b>Watch out</b>A key used twice is swapped with the old one.</div>`:helpHtml(cur)}</div></div></div>
+  <div class="ovf"><span class="keys">↑↓ choose · ←→ change · Q E or LB RB section · A or Enter accept · B or Esc close</span><button class="ex ${O.zone==='bar'&&O.bar===0?'foc':''}" data-x="exit">Exit Game</button><button class="cl ${O.zone==='bar'&&O.bar===1?'foc':''}" data-x="closeov">Close Menu</button></div></div>`;
+  if(O.modal)h+=`<div class="modal"><div><h3>Exit Sample Racer?</h3><p>Progress since your last save in the game is lost. Your settings are saved.</p><div class="ovf"><button class="cl foc" data-x="nomodal">Cancel</button><button class="ex" data-x="doexit">Exit Game</button></div></div></div>`;
+ }
+ scr.innerHTML=h;frame();
+ const fr=scr.querySelector('.row.foc, .map tr.foc');fr?.scrollIntoView({block:'nearest'});
+}
+function change(d){const r=rows()[O.row];if(!r||!r.c)return;const n=Math.max(0,Math.min(r.c.length-1,r.v+d));if(n!==r.v){r.v=n;orender()}}
+function accept(){
+ if(O.zone==='secs'){O.zone='rows';O.row=0;O.mapi=-1;return orender()}
+ if(O.zone==='bar'){return O.bar?closeOv():(O.modal=1,orender())}
+ const r=rows()[O.row];if(!r)return;
+ if(r.pad){if(O.mapi<0)O.mapi=0;else O.wait=true;return orender()}
+ if(r.act){if(r.path)toast('Opens Finder: '+r.path);else{if(r.k==='kbreset')O.map=MAP.map(m=>m[1]);if(r.k==='reset')for(const s of SEC)for(const x of R[s])if('d' in x)x.v=x.d;toast('Back to defaults');orender()}return}
+ if(r.c){r.v=(r.v+1)%r.c.length;orender()}
+}
+function closeOv(){O.open=false;O.modal=null;orender()}
+function move(d){
+ if(O.zone==='secs'){O.sec=(O.sec+d+SEC.length)%SEC.length;O.row=0;O.mapi=-1;return orender()}
+ if(O.zone==='bar'){if(d<0){O.zone='rows';O.row=rows().length-1}return orender()}
+ const r=rows()[O.row];
+ if(r&&r.pad&&O.mapi>=0){const n=O.mapi+d;if(n>=0&&n<MAP.length){O.mapi=n;return orender()}O.mapi=-1;}
+ const n=O.row+d;
+ if(n<0){O.row=0;return orender()}
+ if(n>=rows().length){O.zone='bar';O.bar=1;return orender()}
+ O.row=n;const nr=rows()[n];if(nr.pad)O.mapi=d>0?0:MAP.length-1;orender();
+}
+function sec(d){O.sec=(O.sec+d+SEC.length)%SEC.length;O.row=0;O.mapi=-1;if(O.zone==='bar')O.zone='rows';if(rows()[0]?.pad)O.mapi=-1;orender()}
+for(const s of SEC)for(const r of R[s])if('v' in r)r.d=r.v;
+scr.addEventListener('keydown',e=>{
+ const k=e.key;
+ if(O.wait){e.preventDefault();if(k!=='Escape'){const nk=k===' '?'Space':k.length===1?k.toUpperCase():k;const old=O.map.indexOf(nk);if(old>=0&&old!==O.mapi)O.map[old]=O.map[O.mapi];O.map[O.mapi]=nk}O.wait=false;return orender()}
+ if(!O.open){if(k==='F1'||(k===','&&e.metaKey)){e.preventDefault();O.open=true;orender()}return}
+ if(O.modal){if(k==='Escape'||k==='Backspace'){O.modal=null;orender()}else if(k==='Enter'){O.modal=null;orender()}e.preventDefault();return}
+ const map={ArrowUp:()=>move(-1),ArrowDown:()=>move(1),w:()=>move(-1),s:()=>move(1),
+  ArrowLeft:()=>O.zone==='bar'?(O.bar=0,orender()):O.zone==='rows'?(O.mapi>=0?(O.mapi=-1,O.zone='secs',orender()):change(-1)):0,
+  ArrowRight:()=>O.zone==='bar'?(O.bar=1,orender()):O.zone==='secs'?(O.zone='rows',O.row=0,orender()):change(1),
+  a:()=>O.zone==='rows'?change(-1):0,d:()=>O.zone==='rows'?change(1):0,
+  Enter:accept,' ':accept,q:()=>sec(-1),e:()=>sec(1),PageUp:()=>sec(-1),PageDown:()=>sec(1),
+  Tab:()=>sec(e.shiftKey?-1:1),Escape:closeOv,Backspace:closeOv,F1:closeOv};
+ const f=map[k]||(k===','&&e.metaKey?closeOv:null);if(f){e.preventDefault();f()}
+});
+scr.addEventListener('click',e=>{
+ scr.focus();
+ const t=e.target;
+ const x=t.closest('[data-x]')?.dataset.x;
+ if(x==='exit'){O.modal=1;return orender()}
+ if(x==='closeov')return closeOv();
+ if(x==='nomodal'){O.modal=null;return orender()}
+ if(x==='doexit'){O.modal=null;O.open=false;orender();return toast('Settings saved, game closed safely (mockup)')}
+ if(!O.open){O.open=true;return orender()}
+ const s=t.closest('[data-sec]');if(s){O.sec=+s.dataset.sec;O.zone='rows';O.row=0;O.mapi=-1;return orender()}
+ const p=t.closest('[data-pad]');if(p){O.pad=p.dataset.pad;return orender()}
+ const m=t.closest('[data-map]');if(m){O.zone='rows';O.row=rows().findIndex(r=>r.pad);O.mapi=+m.dataset.map;O.wait=true;return orender()}
+ const rw=t.closest('[data-row]');if(rw){O.zone='rows';O.row=+rw.dataset.row;O.mapi=-1;const dd=t.closest('[data-d]');if(dd)return change(+dd.dataset.d);return accept()}
+});
+scr.addEventListener('wheel',e=>{if(O.open&&!e.target.closest('.rows')){}},{passive:true});
+orender();
+if(location.hash==='#overlay')showTab('ov');
+}
+</script>
+</body>
+</html>
