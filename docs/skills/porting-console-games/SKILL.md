@@ -35,8 +35,8 @@ Do the phases in order. A phase is done only when its output exists. Write the o
 | 2. Generate | 0 fatal / 0 unhandled-instruction markers; per-binary config (boundaries, stubs, jump tables) in the repo | [recompiler-and-runtime.md](../../recompiler-and-runtime.md), platform file |
 | 3–4. Build, boot | Title screen; each blocker logged in `PORTING.md` with cause and fix | [platforms/](../../platforms/), [top-issues.md](../../top-issues.md) |
 | 5. Gate | A scripted, repeatable test in `ctest` (replay or smoke), run after every change; unresolved indirect calls counted | [testing-and-debugging.md](../../testing-and-debugging.md), [reverse-engineering.md §7](../../reverse-engineering.md#7-finding-used-and-unused-code) |
-| 6–7. Play, features | Before/after evidence per fix; settings rows each proven in the running game | [process.md](../../process.md#the-play-test-loop-phase-6), [settings-overlay.md](../../settings-overlay.md) |
-| 8. Release | DMG with no game code (test passes), clean install in a throwaway HOME, notes | [release-and-installer.md](../../release-and-installer.md) |
+| 6–7. Play, features | Before/after evidence per fix; the overlay in the shared layout (Graphics, Sound, Controls, Tweaks, Other), every row proven in the running game and with plain-language help | [process.md](../../process.md#the-play-test-loop-phase-6), [principles.md §2](../../principles.md#2-overlay-menu), [settings-overlay.md](../../settings-overlay.md) |
+| 8. Release | The shared installer (what was read, paths, Stop and rollback, Remove/Rebuild); DMG with no game code (test passes), clean install in a throwaway HOME, notes; GPL blockers listed in `PORTING.md` | [principles.md §1, §4](../../principles.md#1-installer), [release-and-installer.md](../../release-and-installer.md) |
 
 ### The five searches of phase 0 (run them, in parallel read-only agents if you can)
 
@@ -61,6 +61,8 @@ Do the phases in order. A phase is done only when its output exists. Write the o
 | "Patch the generated C, it's faster" | Never hand-edit generated output. Fix the recompiler or add a hook/config entry and regenerate; last resort is a scripted post-lift patch kept in the repo and re-run on every lift. |
 | "It worked once" / "looks fixed in a screenshot" | Reproduce at the reported place and conditions, several runs (races: 50+ boots), before/after shots. |
 | "CPU-bound by game code" | Profile first; the first bottleneck has twice been the runtime. [performance.md](../../performance.md) |
+| "Copy the upstream's installer/menu/tool, it already works" | Use it as a reference and write our own ([principles.md §3](../../principles.md#3-our-own-code)). Vendor only what we cannot reasonably write (a runtime, a recompiler, a library), and credit it. |
+| "We read this address in someone's repo, so we must credit or license it" | Public facts about a game version are not code: no credit, no licence. Code copied from them is. |
 | "Skipping the cutscene = ending it" | Fast-forward the game clock or use the game's own skip; ending it skips script events. |
 
 ## Debugging loop (phases 3–7)
@@ -80,7 +82,8 @@ Do the phases in order. A phase is done only when its output exists. Write the o
 - An engine named without strings/formats/SDK evidence.
 - A hand edit inside generated output (not a scripted post-lift patch), or game files / generated code staged in git.
 - "Fixed" without a before/after at the reported place.
-- A settings row with no proof it does anything in this game.
+- A settings row with no proof it does anything in this game, or with no plain-language help.
+- Someone else's code copied in where we could write our own, or a new GPL/LGPL dependency with no written reason.
 - A push or release without the repo owner's explicit go-ahead for that action.
 
 ## After each session

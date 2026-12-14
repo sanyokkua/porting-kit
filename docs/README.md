@@ -5,7 +5,8 @@ platform, engine and game facts.
 
 ## Read in this order
 
-1. [strategy.md](strategy.md): recompilation vs emulation, other projects, choosing a base, reusing a finished port.
+1. [principles.md](principles.md): the rules every port follows (installer, overlay, own code, MIT target).
+   Then [strategy.md](strategy.md): recompilation vs emulation, other projects, choosing a base, reusing a finished port.
 2. [process.md](process.md): phases of a port with "done when", the play-test loop, after-session routine.
    For an unknown platform or engine, then: [preparation.md](preparation.md) (research before code),
    [reverse-engineering.md](reverse-engineering.md) (tools, finding code), [recompiler-and-runtime.md](recompiler-and-runtime.md)
@@ -29,6 +30,7 @@ through these docs, phase by phase, with the output each phase must leave.
 
 | File | What it holds |
 |---|---|
+| [principles.md](principles.md) | installer and overlay principles, own code first, licence target MIT, migration |
 | [strategy.md](strategy.md) | approach, base selection, reuse, engine survey |
 | [process.md](process.md) | phases, play-test loop, rules for fixes |
 | [preparation.md](preparation.md) | phases 0-1: identify platform/engine, hunt references and symbols, go/no-go, the research dossier |
@@ -72,6 +74,7 @@ through these docs, phase by phase, with the output each phase must leave.
 | a lesson for any port (method, tool, workflow) | `lessons-learned.md`, `pitfalls.md` or `testing-and-debugging.md` |
 | a recurring symptom with a known cause | `top-issues.md` |
 | macOS host, build or shell trap | `macos.md` |
+| a change to the installer/overlay/own-code/licence rules | `principles.md` |
 | overlay code or rows | `settings-overlay.md` |
 | installer, DMG, release step | `release-and-installer.md` |
 | a reverse-engineering tip or tool | `reverse-engineering.md` |

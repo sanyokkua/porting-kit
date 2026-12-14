@@ -23,15 +23,24 @@ Other consoles (GameCube, N64, PS3, …) follow the same route: [docs/preparatio
    made is in `docs/upstream-patches/`, nothing is cloned or fetched at build time. Generated code and game files are
    never committed. See [docs/project-structure.md](docs/project-structure.md).
 4. **Clean ports.** Original assets only; engine fixes and optional tweaks are fine.
-5. **Same UX in every port.** The settings overlay (Dear ImGui; Back+Start, F1, Cmd+,), the player folder
-   `~/Library/Application Support/<Game>/`, logs, the README structure. When the kit's repos port one game on several
-   platforms, `<Game>` (app name and player folder) ends in the platform, `<title> (PC)` / `<title> (PS1)`, and the
-   bundle ids differ. See
-   [docs/settings-overlay.md](docs/settings-overlay.md). Exception: ports on the SpeedBreaker Xbox 360 runtime keep its
-   own menu (same keys) and `settings.toml`; their folder is `SpeedBreaker <Game>/` for ProStreet and Undercover and
-   `<full game title>/` for the Harry Potter Xbox 360 ports ([docs/platforms/xbox360.md](docs/platforms/xbox360.md)).
-6. **Licences.** GPL-3.0-or-later for port code; keep every upstream credit and licence; a "no game files" notice.
-   See [docs/licensing-and-credits.md](docs/licensing-and-credits.md).
+5. **Same UX in every port.** One native installer (drop or pick the disc image or game folder, show what was read and
+   where it goes, step-by-step progress with Stop and rollback, Remove / Rebuild / Info on a second run) and one overlay
+   layout (header; Graphics, Sound, Controls, Tweaks, Other on the left; rows with plain-language help on the right;
+   Exit Game / Close Menu at the bottom; Back+Start, F1, Cmd+,). The player folder is
+   `~/Library/Application Support/<Game>/`; logs and the README structure are shared too. The rules are in
+   [docs/principles.md](docs/principles.md). When the kit's repos port one game on several platforms, `<Game>` (app name
+   and player folder) ends in the platform, `<title> (PC)` / `<title> (PS1)`, and the bundle ids differ. Ports made
+   before 2026-12-14 are migrated one by one. Until then the SpeedBreaker Xbox 360 ports keep their own menu (same keys)
+   and `settings.toml`; their folder is `SpeedBreaker <Game>/` for ProStreet and Undercover and `<full game title>/`
+   for the Harry Potter Xbox 360 ports ([docs/platforms/xbox360.md](docs/platforms/xbox360.md)).
+6. **Licences.** The target is MIT. Code that is fully ours is MIT (`SPDX-License-Identifier: MIT`); a port stays
+   GPL-3.0-or-later while it holds vendored GPL code, and lists those "GPL blockers". Code we really use keeps its
+   credit and licence; a "no game files" notice. See [docs/principles.md](docs/principles.md#4-licence-target-mit) and
+   [docs/licensing-and-credits.md](docs/licensing-and-credits.md).
+7. **Own code first.** Write installers, overlays, lifters and tools ourselves; other projects are references, not
+   code to copy. Ideas are free. Public facts about a game version (addresses, tables, formats) are not dependencies:
+   no credit, no licence. A rewrite drops the credit of the code it replaced. Fewer dependencies, permissive ones only
+   ([docs/principles.md](docs/principles.md#3-our-own-code)).
 
 ## Phases (details in [docs/process.md](docs/process.md))
 

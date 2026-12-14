@@ -11,9 +11,12 @@ Phases, the play-test loop, working rules and the after-session routine. Strateg
   code.
 - Self-contained repo: upstream vendored in `engine/` or `runtime/`, with the way it was made in `docs/upstream-patches/`. No clone
   or fetch at build time. Copy code with per-file provenance.
+- Own code first, MIT target: write it ourselves where we can, keep credits only for code we really use
+  ([principles.md](principles.md#3-our-own-code)).
 - Original assets only. Engine fixes and optional tweaks are fine.
-- Same UX in every port: settings overlay, player folder, logs, README structure. Exception: ports on the SpeedBreaker
-  Xbox 360 runtime keep its own menu (same keys) and `settings.toml`. Their player folder is
+- Same UX in every port: the installer and overlay of [principles.md](principles.md), player folder, logs, README
+  structure. Until they are migrated, ports on the SpeedBreaker Xbox 360 runtime keep its own menu (same keys) and
+  `settings.toml`. Their player folder is
   `~/Library/Application Support/SpeedBreaker <Game>/` for ProStreet and Undercover, and
   `~/Library/Application Support/<full game title>/` (`game/`, `save/`, `settings.toml`, `logs/`, `build/`) for the Harry
   Potter Xbox 360 ports ([platforms/xbox360.md](platforms/xbox360.md)).

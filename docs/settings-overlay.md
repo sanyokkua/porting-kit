@@ -1,10 +1,15 @@
 # The settings overlay
 
+> **Being replaced (2026-12-14).** The new overlay (header; Graphics, Sound, Controls, Tweaks, Other; rows with
+> plain-language help; Exit Game / Close Menu; our own core, MIT) is defined in [principles.md](principles.md#2-overlay-menu).
+> This page describes the overlay the finished ports have today; it stays valid for them until they are migrated, and
+> its testing and row-proof rules (sections 6 and 9) carry over unchanged.
+
 One in-game settings menu, drawn with Dear ImGui over the game's picture, for the Mac-side settings (display, scale,
 effects, input, tweaks). Every port has the same one: same keys, same look, same settings file. The game's own menus stay
 for the game's own options; the player never edits a file by hand.
 
-**Exception:** ports on the SpeedBreaker Xbox 360 runtime keep that runtime's own settings menu (`ui.cpp`, the design this
+**Exception (temporary, until migrated):** ports on the SpeedBreaker Xbox 360 runtime keep that runtime's own settings menu (`ui.cpp`, the design this
 overlay copies) with the same keys (F1, Cmd+, and Back+Start) and its `settings.toml`; they do not add this overlay. Their
 player folder: ProStreet and Undercover keep `~/Library/Application Support/SpeedBreaker <Game>/`; the Harry Potter Xbox
 360 ports use `~/Library/Application Support/<full game title>/` (`game/`, `save/`, `settings.toml`, `logs/`, `build/`).

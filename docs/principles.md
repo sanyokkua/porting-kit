@@ -1,0 +1,128 @@
+# Principles: installer, overlay, own code, licence
+
+The rules every port follows, new or old. This file is the single source; other files link here and give the
+details. Adopted 2026-12-14. Ports made before that date are migrated to them one by one
+(see [Migration](#5-migration-of-existing-ports)).
+
+Related: [release-and-installer.md](release-and-installer.md) (installer detail), [settings-overlay.md](settings-overlay.md)
+(overlay detail), [licensing-and-credits.md](licensing-and-credits.md) (notices).
+
+## 1. Installer
+
+One installer app, the same in every port, our own code (SwiftUI, prebuilt in the DMG; it holds no game code).
+The game-specific work (disc check, recompile, compile, assemble) stays in the port's scripts, which the app runs and
+whose progress it shows.
+
+| Screen | What it must do |
+|---|---|
+| **Choose** | A normal macOS window titled "<Game> Installer". Drop a disc image **or** a folder of unpacked game files on it, or click to pick one in the native open panel (files and folders). |
+| **What we found** | Show what was read: game name, path, SHA (of the file the port checks), region and edition, platform, size. Say plainly whether this port can use it. If not, say why and what is expected (supported regions, editions, image types). For a folder: the files expected, the files found, the files missing. |
+| **Where it goes** | Show the four targets: the app (default `/Applications`), the game data (default `~/Library/Application Support/<Game>/game`), saves and logs (default in the same player folder). Each has **Reveal in Finder** (the nearest existing folder when the target does not exist yet) and **Change...**. Change is offered for every target unless the port cannot work from another place; then the row says why. Show the space needed and free. |
+| **Installing** | An overall progress bar and a step list (check disc, copy files, translate code, compile, build app, finish), each step with its state (waiting, running, done, failed) and time. **Stop** at any moment: it asks once, then rolls back what this run wrote. |
+| **Done / failed** | Done: Play, Reveal app, Close. Failed: the step that failed in plain words, Show log, Copy details, Close. A failure also rolls back. |
+| **Already installed** | When the installer finds an earlier install it offers: **Remove** the game (app, game data, build; saves kept unless the player ticks them), **Reinstall / Rebuild** (shown as recommended when this installer is newer, with what changed since the installed version), **Show info** (installed port version, the installer version that made it, this installer's version, what changed between them, paths, date, disc SHA), **Close** without changes. |
+
+Rules:
+
+- **Close or cancel works on every screen.** Nothing is written before the player presses Install. Quitting during
+  install is Stop.
+- **Rollback is exact.** The installer writes an install manifest (`install.json` in the player folder: versions,
+  paths, disc SHA, every file and folder it created). Stop, failure, Remove and Reinstall use it; they never delete what
+  the installer did not create. Saves and settings are kept unless the player asks otherwise.
+- **The installer is the same in every port.** A port gives a config (title, prefix, platform, accepted disc hashes and
+  regions, expected files, default paths, steps) and its step scripts. It does not fork the app.
+- **Headless mode stays** for tests (`<PREFIX>_NO_UI=1`, `<PREFIX>_IMPORT_ISO`, `<PREFIX>_INSTALL_DIR`).
+- **Plain words.** Every message says what happened and what the player can do, without jargon.
+
+## 2. Overlay menu
+
+One in-game menu for the port's settings, the same layout in every port, filled per game. The game's own menus stay
+for the game's own options.
+
+```
++--------------------------------------------------------------+
+| <Game> · <platform> port · v<port version> (installer v<x>)  |  header
++--------------+-----------------------------------------------+
+| Graphics     | Setting name            <  value  >           |
+| Sound        | Setting name            <  value  >           |
+| Controls     | ...                                           |
+| Tweaks       |-----------------------------------------------|
+| Other        | What it does / effect / possible problems     |  help of the chosen row
++--------------+-----------------------------------------------+
+| hints                              [Exit Game] [Close Menu]  |  bottom bar
++--------------------------------------------------------------+
+```
+
+- **Header:** game name, source platform, port version and the installer version that built it.
+- **Left:** sections in this order: Graphics, Sound, Controls, Tweaks, Other. A section with no rows is hidden.
+- **Right:** the rows of the chosen section, label and value; under them, the chosen row's help.
+- **Bottom:** Exit Game and Close Menu, plus the input hints.
+- **See-through:** the panel is semi-transparent, so a change (resolution, effect, brightness) shows behind it at once.
+  Text always stays readable: the panel behind text is dark enough for any game frame (about 85% opaque), while the
+  rest of the screen is only lightly dimmed.
+- **Pause:** opening the menu pauses the game where the port can (the game's own pause, or holding the game thread at
+  the frame boundary). Where it cannot, the menu says so in Other and the game input stays blocked.
+- **Navigation:** keyboard, mouse and gamepad each reach every section, row and button. Same keys in every port: open
+  with Back+Start, F1 or Cmd+,; close with the same keys, Esc or B.
+- **Help on every row,** in simple, non-technical words: what it does, what the player will see, what can go wrong
+  (for example "may cause stutter on older Macs", "needs a restart").
+- **Close Menu** hides the menu and returns to the game with no input leaking into it.
+- **Exit Game** asks once, then quits through the same path as the app's normal quit: settings saved, threads stopped,
+  audio and GPU released, no crash on the way out.
+- **Every visible row works in this game,** proven in the running game, and has its help text. The port's row-proof
+  table lists both ([settings-overlay.md](settings-overlay.md)); the scripted overlay test walks every section.
+
+What each section holds (include a row only if it works in this game):
+
+| Section | Rows |
+|---|---|
+| **Graphics** | Window / fullscreen. Aspect (4:3, 16:9, 16:10, ...). Resolution: original or custom (mostly PC games). Scaling: original, 2x, 3x, 4x... (console games, and PC games without their own resolution option). Effects the source allows (CRT, bloom, HDR, smoothing...). Frame rate: show FPS, 30 / 60 / 120 / unlimited, VSync. |
+| **Sound** | Volume. Stereo / mono where it makes sense. Sound tweaks (turn parts off, fixes). |
+| **Controls** | Keyboard to gamepad mapping for console games. Custom gamepad mapping. Each mapping shows the button **and what it does in this game** ("Cross: accelerate"). Mouse where the game can use it. A diagram of the source console's controller (PS1, PS2, Xbox, Xbox 360 pad), or for PC games the layout chosen per game. |
+| **Tweaks** | Things that change the original game: skip intros and videos, cheats, special settings, bug fixes that change behaviour, save tweaks. Each says it changes the original game and what may break. |
+| **Other** | Debug logging. Paths of the game, saves and logs, each with Open. About: port, version, date, installer version, credits for code we really use. Anything else this port needs. |
+
+## 3. Our own code
+
+- **Write it ourselves where we can.** Installers, overlays, lifters, tools, scripts. Other projects are references
+  and sources of ideas, not code to copy.
+- **Ideas are free.** A design, a flow or a method that is not patented can be used without credit. Credit is for
+  code and assets.
+- **Public facts are not dependencies.** The common release of a game has the same addresses, function places, tables,
+  formats and tweak values everywhere. Using them, wherever we read them, needs no credit and brings no licence.
+  We take the facts and write our own files from them (or regenerate the tables with our own tools); we do not copy
+  someone's source or data files whole.
+- **Writing our own means writing it.** Read a reference for the idea and the facts, then write the code fresh: no
+  line-by-line translation, no copied comments, names or structure. Code written that way is ours. Code that is not
+  stays credited.
+- **Code we really use keeps its credit and licence.** Vendored or linked code (runtimes, recompilers, libraries) is
+  credited as [licensing-and-credits.md](licensing-and-credits.md) says, for as long as it is in the port.
+- **A rewrite drops the credit of the code that left.** When our own code replaces someone's, their credit and
+  licence text leave with it, in the same commit. Never drop a credit while their code, or code adapted from it, is
+  still there.
+- **Fewer dependencies.** Add a library only when writing it ourselves is clearly worse. Examples we keep: SDL (Zlib),
+  Dear ImGui as the overlay's drawing layer (MIT), MoltenVK (Apache-2.0), FFmpeg (LGPL-2.1, relinkable).
+
+## 4. Licence target: MIT
+
+The goal is the most open licence we can reach, so anyone can reuse our code. Today the ports are GPL-3.0-or-later,
+because several are built on GPL code (for example SpeedBreaker, PS2Recomp). Until that code is replaced:
+
+- **New code that is fully ours is MIT:** the installer, the overlay core, template scripts and tools, each file headed
+  `SPDX-License-Identifier: MIT`. MIT files may sit inside a GPL port; the files stay MIT and anyone can take them,
+  while the built app as a whole is GPL as long as GPL code is linked into it.
+- **New dependencies are permissive** (MIT, BSD, Zlib, Apache-2.0, public domain). A GPL or LGPL dependency needs a
+  written reason in the port's `docs/PORTING.md`.
+- **Each port lists its GPL blockers** in `docs/PORTING.md`: the vendored GPL code that keeps it GPL. Replacing them
+  with our own code is the way to MIT. When none are left, the port can move to MIT.
+
+## 5. Migration of existing ports
+
+- New ports start on the new installer and overlay from the template.
+- Existing ports move one by one, in an order the owner sets: simpler ones first to prove the template, then the rest,
+  including the SpeedBreaker Xbox 360 ports (ProStreet, Undercover, Harry Potter 5 to 7), whose own menu,
+  `settings.toml` and player-folder names are a temporary exception until then. Moving a player folder or settings file
+  needs a one-time migration that keeps saves and settings.
+- A migrated port drops the credits of the code it no longer has (NFSU2Deadware's installer, SpeedBreaker's menu)
+  and keeps every credit of code it still has.
+- Until a port is migrated, its current installer, menu and credits stay as they are.

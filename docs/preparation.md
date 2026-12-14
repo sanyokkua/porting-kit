@@ -106,7 +106,7 @@ Answer each question with evidence, not hope:
 | What is the **GPU approach**? | Register/command-stream execution on Metal or Vulkan already proven for this GPU, or a shader translator | A GPU with exotic state (PS2 GS + VU1 microcode) and no reference |
 | Is there a **reference for the game's own code**? | Addresses, hooks, a matching decomp | None; you reverse everything |
 | **Compile time** of the recompiled output with Apple clang | Measured, acceptable for an install on a player's Mac | Not measured. Measure first ([platforms/xbox360.md](platforms/xbox360.md) section 9) |
-| **Legal** | User's own disc; no leaked SDK; reference licences compatible with GPL-3.0-or-later ([licensing-and-credits.md](licensing-and-credits.md)) | A reference with no licence or a non-commercial one *(ask the author, or write it fresh from its facts only)* |
+| **Legal** | User's own disc; no leaked SDK; code we copy has a licence compatible with the port's (permissive preferred, for the MIT target); facts need none ([licensing-and-credits.md](licensing-and-credits.md)) | A reference with no licence or a non-commercial one *(ask the author, or write it fresh from its facts only)* |
 | Scope | One platform stack you know | A new CPU, a new GPU and a new engine at once |
 
 Decide one of: **go** (base chosen), **go small** (a boot-to-title goal first), **wait** (a key reference is missing),

@@ -98,7 +98,8 @@ game-side concurrency (render thread and render jobs). Undercover also has an op
 - Player folder: `~/Library/Application Support/SpeedBreaker <Game>/` in ProStreet and Undercover;
   `~/Library/Application Support/<full game title>/` in the Harry Potter ports (`game/` the disc's files, `save/`,
   `settings.toml`, `logs/`, `build/` the installer's work folder; shader caches in `~/Library/Caches/<full game title>/`).
-  Every port keeps SpeedBreaker's settings menu (`ui.cpp`) and its keys: F1, Cmd+, and Back+Start.
+  Every port keeps SpeedBreaker's settings menu (`ui.cpp`) and its keys: F1, Cmd+, and Back+Start, until it is
+  migrated to the kit's own overlay and installer ([../principles.md](../principles.md#5-migration-of-existing-ports)).
 - Throwaway profile (never touch real saves): `HOME=<scratch>`; copy a tester's `save` and `settings.toml` from the
   player folder into it for career states.
 - Input script: `NFSMW_INPUT_SCRIPT="15-230/1.5:A,185-186/1:START"`; mashing A from a save reaches races.
@@ -409,7 +410,7 @@ libmspack from `tools/XenonRecomp/thirdparty/libmspack`) as of prostreet-v0.1.3 
 them to the kit is open. The prebuilt model is not for a new port.
 
 - **Keep:** self-contained repos (vendored XenonRecomp + patches, runtime, configs), SpeedBreaker's settings menu
-  (`ui.cpp`), the in-app disc import (`runtime/install/`), the player folder and logs, credits (project(u), hedge-dev,
+  (`ui.cpp`, until the port moves to the kit's overlay), the in-app disc import (`runtime/install/`), the player folder and logs, credits (project(u), hedge-dev,
   Xenia) and a "no game files" notice.
 - **DMG = installer + kit:** a prebuilt XenonRecomp (arm64, minos 15); the game TOML and hand-made jump tables (addresses
   only); the runtime as objects plus a link list (the `tools/kit.py` approach of the NFSU2 port); FFmpeg-xma and SDL3

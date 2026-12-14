@@ -111,6 +111,8 @@ them: rename to what your runtime reads) and the NFSU2 engine's `xbox_input_bloc
 
 ## Licences
 
-The template is GPL-3.0-or-later like the ports it comes from (`COPYING`), keeps their credits (SpeedBreaker's menu design,
-NFSU2Deadware's installer model, MIT) and carries Dear ImGui (MIT) and Roboto Medium (Apache-2.0) with their licence texts.
-Each extracted file says where it came from at the top. A port keeps these credits and adds its own upstreams.
+The template is GPL-3.0-or-later like the ports it comes from (`COPYING`). Its current overlay and installer files are
+extracted from those ports and keep their credits (SpeedBreaker's menu, NFSU2Deadware's installer scripts, MIT) as long
+as they are in it. It carries Dear ImGui (MIT) and Roboto Medium (Apache-2.0) with their licence texts. Each extracted
+file says where it came from at the top. These files are being replaced by the kit's own MIT installer and overlay
+([../docs/principles.md](../docs/principles.md)); the credits leave with the code they cover.

@@ -1,11 +1,18 @@
 # Release model: the installer that builds the game on the player's Mac
 
+> **Installer being replaced (2026-12-14).** The new installer is a native SwiftUI app of our own (drop or pick an image
+> or folder, what was read, where it goes, step progress with Stop and rollback, Remove / Rebuild / Info), defined in
+> [principles.md](principles.md#1-installer). Section 2 below describes the bash/JXA installer the finished ports have
+> today. The release model, disc checks, DMG test and release checklist stay as they are.
+
 A release never contains game code or data. It is a DMG with an installer app and a kit. The player picks their own disc
 image; the installer checks it, recompiles the game's executable, compiles the result with the Command Line Tools
 (CLT) clang, and assembles the app in `/Applications`.
 
-The model comes from NFSU2Deadware (MIT, by LeoDeadware) and was first built for a PS2 port, then reused for Xbox and
-Xbox 360 ports. Credit it ([licensing-and-credits.md](licensing-and-credits.md)).
+The current installer scripts adapt NFSU2Deadware's (MIT, by LeoDeadware); they were first built for a PS2 port, then
+reused for Xbox and Xbox 360 ports. A port credits NFSU2Deadware while it still ships those adapted scripts, and drops
+the credit when it moves to the new installer ([principles.md](principles.md#3-our-own-code)). The model itself (the
+player's Mac builds the game from their own disc) is an idea and needs no credit.
 
 Games and ports as examples: [games/README.md](games/README.md).
 Related: [project-structure.md](project-structure.md), [settings-overlay.md](settings-overlay.md),
