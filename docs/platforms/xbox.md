@@ -322,7 +322,7 @@ route the few counter reads that feed game state (effect seeds, frame deltas) to
 **allow-list** found by tracing; all other reads keep the real counter. A constant-`dt` variant (60 fps) can be offered
 as a tweak that changes physics (NFSU: 1-3 %). Prove it with a fixed random seed, a step-indexed pad script and logs of
 every car compared word by word, including a run with host stalls
-([games/nfs-underground-xbox.md](games/nfs-underground-xbox.md#game-clock-the-xbox-step-lock-2026-12-15)).
+([games/nfs-underground-xbox.md](../games/nfs-underground-xbox.md#game-clock-the-xbox-step-lock-2026-12-15)).
 
 **Present pacing.** The flip reaches Metal just after the emulated vblank. Showing it at the first refresh after the GPU
 finished makes a 30 fps picture alternate 3 and 5 refreshes on a 120 Hz panel, and a phase lock that measures its error
