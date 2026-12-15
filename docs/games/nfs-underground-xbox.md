@@ -36,7 +36,7 @@
 
 Not portable from NFSU2 without new reverse engineering (NFSU2 addresses): 120 fps clock, step lock, draw distance, car LOD,
 cube schedule, hold-A skip, HUD widening, button glyph hashes. NFSU1 needs its own addresses for: 120 fps (title vblank
-counter + step floor), a HUD mover for 16:10 Fill, draw distance.
+counter + step floor), draw distance. (The 16:10 picture no longer needs a HUD mover: see "Picture shape" below.)
 
 ## Problems found and fixes
 
@@ -127,9 +127,20 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 
 ## Open
 
-- 120 fps, HUD for 16:10, draw distance (all need new addresses).
+- 120 fps, draw distance (both need new addresses).
 - One loading screen showed a flat yellow rectangle instead of its picture once (0.2.0 play test); not reproduced on the
-  test route or in the recording. Light glares sometimes look smudged (minor). Both unexplained.
+  test route or in the recording; unexplained. Soft, smeared light glares are the game's own halo and speed blur (also
+  with Effects Off); not compared with a real Xbox.
+
+## Picture shape (2026-12-15)
+
+- Fill (zoom the 16:9 picture, cut the sides) hid the race display's edges and the pause menu on a 16:10 Mac. Replaced by
+  drawing the game at the chosen shape: Picture = 4:3, 16:9 (default) or Screen (the display's, 4:3..16:9). One value,
+  `xbox_video_aspect()`, drives every 16:9 constant: Hor+ projection m00 x 3/(4 x shape) in races (front end: m11 x
+  shape x 3/4), the race 2D pass the same, HUD objects move by 320 x (shape x 3/4 - 1) (106.7 at 16:9, 64 at 16:10),
+  FEng menus un-squeeze by shape x 3/4, square pixels widen 640 by the same. 16:9 keeps its exact factors.
+- Verified with presented-frame shots in a scripted race and the pause menu at 16:9, 16:10-ish (1.547) and 4:3. Not
+  checked: displays wider than 16:9, every front-end screen.
 
 ## Controls (official manual, page 5)
 

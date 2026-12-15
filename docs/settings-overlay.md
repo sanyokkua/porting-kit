@@ -158,6 +158,12 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
   scroll to 0, so on a long key table (18 lines) the focused lines at the bottom were hidden. The unit tests check, for
   many window shapes, that the rows area ends above the panel and that every focus of every section is visible
   (`Core::focus_top/focus_bottom/view_bottom/help_top` are the last frame's pixels for this).
+- **The help strip shows every help text in full (2026-12-15).** It was 4 lines high and dropped the rest silently (a
+  long "What you will see", the About text). `menu_layout(W, H, help_lines)` now makes it as tall as the longest help
+  text of the section needs (4 to 16 lines; the rows area shrinks and scrolls), measured at the strip's column width.
+  The About row spreads its text over the three columns: version (and "No game files"), the port's own lines, the
+  licences. The table tests check that every help text is drawn to its last word at several window sizes. Keep help
+  texts short anyway: a strip of 8+ lines leaves little room for the rows.
 - **Open-folder rows say what happened (2026-12-15).** The folder opens behind a full-screen game, so the core shows
   "Opened in Finder. It is behind the game window." in the footer for 4 s (`Core::notice`), and the rows' help says
   the window opens behind the game (Cmd+Tab shows it).

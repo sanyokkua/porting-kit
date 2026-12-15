@@ -78,6 +78,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Renderer
 
+- **Never fill a screen by cutting the picture.** A "Fill" that zooms a 16:9 picture onto a 16:10 screen cuts the sides,
+  and the HUD, the pause menu and the menus' edges go with them (NFSU Xbox 0.2.0). Draw the game at the screen's shape
+  instead: one aspect value for the view (Hor+), the 2D HUD positions, menu scaling and the present area, limited to the
+  range that was tested (4:3..16:9), with bars outside it. Keep the old shape's factors bit-exact (work 1/x out in double).
 - PS1 widescreen by the GTE hack (screen X times 3/4) leaves both sides empty when the game culls in camera space
   against its 4:3 view (NFS II): scale the camera matrix's X row instead. Even then, check the edges next to the car:
   a game can drop near track pieces it never had to show at 4:3.
