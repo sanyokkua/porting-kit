@@ -48,6 +48,9 @@ step_copy() {
 step_translate() {
   make_dir "$PORT_WORK"
   # TODO(port): run the recompiler on the main executable in PORT_DATA; write its output under PORT_WORK.
+  # A long step must print "PROGRESS <percent> <text>" every 2 to 5 seconds and "LOG <line>" for what the tool says
+  # (docs/release-and-installer.md section 2.4): run the tool in the background with its output in a file, and
+  # loop `while kill -0 $pid` printing the progress it has made. Without that the window looks frozen.
   echo "PROGRESS 100 TODO(port): run the recompiler"
 }
 

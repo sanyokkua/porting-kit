@@ -151,6 +151,21 @@ player had. An existing game file that fails the hash list is a failure with a p
 installer deletes only announced paths, so no Swift change is needed; `ExistingDataFolderTests` and
 `install_steps.example.sh` (`make_new`) show it.
 
+**Long steps must show life (rule, 2026-12-15).** A step that can take more than a few seconds (translate, compile)
+prints a `PROGRESS` line **at least every 2 to 5 seconds** while its tool runs, even when the tool prints nothing:
+the percent from what can be measured (functions or files done of the total; objects counted in the output folder;
+the tool's own `[i/N]` lines), and a text such as `Compiling the game: 400 of 1200 files`. When nothing can be
+measured, give the percent of the phase the tool is in and the phase's name. Run the tool in the background with its
+output in a file in `PORT_WORK`, and a small loop that reads the file and prints the lines (this also keeps the
+script's stdout free of the tool's noise). Also print `LOG` lines for every phase and for the tail of the tool's
+output, one line at a time.
+
+What the app shows from that: the step's own bar with its percent and your text, the elapsed time of the running step
+(it ticks every second, also between `PROGRESS` lines), and the overall bar, which moves with the step's percent. The
+**Show details** button lists, live and also after Done or Failed, the step starts and ends, every `LOG` line, every
+`ERROR`, and every line that is not in the table (up to the last 2000). `PROGRESS` lines are not listed there: they are
+shown as the step's text. The stderr of the script is written to the install log file only, not shown.
+
 Any other line is logged. The script's stderr goes to the install log
 (`<logs>/install-<date>.log`). Overall progress is the weighted sum of finished steps plus the current step's
 `PROGRESS`. Exit 0 after the last `DONE` means success. Any other exit, or an `ERROR`, means failure.
