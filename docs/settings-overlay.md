@@ -151,6 +151,16 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
   as Xbox. The logic is two pure functions (`control_label`, `pad_glyph`) with unit tests for every family. **Xbox,
   Switch, PS3 and PS5 glyphs are unit-tested but not checked on a real pad** (only a PS4 pad was at hand on
   2026-12-14). See [gamepads.md](gamepads.md#4-template-status-updated-2026-12-14).
+- **The list never goes under the help panel (2026-12-15).** `menu_layout(W, H)` (pure, in `overlay_draw.cpp`) gives the
+  parts: the rows area ends exactly where the help panel starts, the panel ends where the footer starts. The list scrolls
+  by `scroll_to_show()` so the focused line (a row, or the focused line of the key table) is always fully inside the rows
+  area, also after a window resize and after the focus left the rows and came back. Before, the first item forced the
+  scroll to 0, so on a long key table (18 lines) the focused lines at the bottom were hidden. The unit tests check, for
+  many window shapes, that the rows area ends above the panel and that every focus of every section is visible
+  (`Core::focus_top/focus_bottom/view_bottom/help_top` are the last frame's pixels for this).
+- **Open-folder rows say what happened (2026-12-15).** The folder opens behind a full-screen game, so the core shows
+  "Opened in Finder. It is behind the game window." in the footer for 4 s (`Core::notice`), and the rows' help says
+  the window opens behind the game (Cmd+Tab shows it).
 - **The bottom hint line** picks the longest of four wordings that fits the room left of the buttons, so it is never
   cut ("Q/E sec"); the shortest is `Enter, Esc, Q/E`.
 
@@ -216,7 +226,10 @@ The rules are in [principles.md](principles.md#gamepad-mapping). How the templat
   - prints "The game receives: ✕ → Accelerate".
 
   It also names the connected pad and its layout ("DualShock 4, PlayStation layout"). Game input is blocked while it
-  runs; Esc, a mouse click or Back+Start ends it. B (east) does not, so that button can be tested too.
+  runs. Ways out: **hold B / Circle (east) for 1 s** (`TEST_EXIT_HOLD_MS`; the test shows a bar filling while it is held),
+  Esc, a mouse click, or Back+Start (which also closes the menu). A short press of B only lights it, so that button can be
+  tested too. The test's hint line and the row's help say all this. Before 2026-12-15 only Esc, a click or Back+Start
+  ended it, and a player on a pad without those buttons had to close the menu.
 - **Diagram.** The core draws the source console's pad (PS1/PS2, Xbox, Xbox 360) or, for a PC game without a console
   pad, a keyboard and the pad layout chosen in the game's table. Simple shapes, our own.
 - **Tests** (`tests/input_map_test.cpp`):
