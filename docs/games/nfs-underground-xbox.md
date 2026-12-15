@@ -119,10 +119,17 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 - In the last 2 s of a drag race ended by a blown engine the clock runs but the game ignores Start; the menu does not
   pause there. Not run: a circuit or sprint finish, real pad play. With the menu never opened, step logs are identical
   before and after the change.
+- 0.2.0 (2026-12-15): the owner played Quick Race in several modes and Career at 30 and 60 fps with a PS4 pad, vibration
+  included; physics felt unchanged at both rates. The play test found the clip-range cull bug (road and garage floor
+  missing near the camera, see [pitfalls](../pitfalls.md#renderer)), overlay rows out of view in Controls, no pad exit from
+  the controller test, an opaque FPS box, and an installer that looked frozen while translating (2 min with no progress).
+  All fixed before release.
 
 ## Open
 
 - 120 fps, HUD for 16:10, draw distance (all need new addresses).
+- One loading screen showed a flat yellow rectangle instead of its picture once (0.2.0 play test); not reproduced on the
+  test route or in the recording. Light glares sometimes look smudged (minor). Both unexplained.
 
 ## Controls (official manual, page 5)
 
