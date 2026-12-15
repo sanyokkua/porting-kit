@@ -8,6 +8,7 @@
 | Built on | antoxa2584x/nfsu1-sw `d597e08f` (v0.4.0; Linux/Switch; a fork of nfsu2-sw with the same `NFSU2_*` glue names), plus the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) |
 | Public repo | github.com/sanyokkua/nfsu-xbox-port |
 | Latest release | v0.1.4, 2026-11-28 (Motion Blur row removed). Earlier: 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25 |
+| Migration to the kit's installer, overlay and own code | in progress as of 2026-12-15, not released (branch `migrate/kit-installer-overlay`); method in [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite) |
 
 ## Disc facts
 
@@ -70,6 +71,54 @@ Motion Blur; Frame Rate 60/30. See [settings overlay](../settings-overlay.md).
 - A patch with Dear ImGui is 3.6 MB, over the publish check's 2 MB limit: the patch record leaves `third_party/` out.
 - Renaming `NFSU2_` names to `NFSU1_` also broke CMake's `-DNFSU2_GEN_DIR`: only regen's and the installer's names are
   `NFSU1_*`; the shared glue keeps `NFSU2_*`.
+
+## Game clock: the Xbox step lock (2026-12-15)
+
+Facts of the Underground 1 title (addresses are for this XBE; the Underground 2 addresses differ):
+- The main loop (`sub_0004DF80`) measures each iteration's wall time and passes it to `sub_001410D0(dt)`, which makes the
+  game step: `t = dt x 1.0167 + carry`, clamped to 1/60-3/60 s, whole 1/3600 s ticks at `[0x2CA428]`, rounding carry at
+  `[0x2CA430]`. With the Mac's wall time the physics step changed from run to run and with every hitch.
+- On the Xbox the title flips every **2 NTSC vblanks in a race** (1 in the front end). One Xbox step is therefore 2 x
+  1001/60000 s = 1001/30000 s: 122 ticks on average (121/122/123 by the carry), 29.97 steps a second.
+- **Default (original game):** every step gets that frame time; flips are paced to the vblanks the steps owe (on time: the
+  title's interval; late: 1 vblank until caught up; more than 4 steps behind: given up, a pause and never a burst). The
+  carries `[0x2CA430]`, `[0x2CA42C]` are zeroed before a race's first step so every race starts in the same phase.
+- **Tweak "60 fps"** (off, "changes game"): constant `dt` 0.01672076 s (float `0x3C88F9FC`), flipped every vblank. `dt x
+  1.0167` is 68/4000 s, the carry stays 0, every step is 61 ticks. Physics differ **about 1-3 %** from the Xbox's
+  122-tick steps. The owner accepted this as an experimental tweak (2026-12-15). No Frame Rate row; old `fps` settings
+  lines are dropped on update so an old 60 cannot switch the tweak on.
+- **Step clock (allow-list):** in a race, on the step thread only, the 11 counter reads that feed game state (an
+  effect-element seed, frame deltas, timer stamps) read a counter driven by the steps; every other read (profiling,
+  streaming, the loop's own frame time, the replay wait, other threads, menus) keeps the real counter. The list of
+  readers is an allow-list found by tracing: a read not on it is never redirected. Without it the shared random state
+  drifted in 2 of 4 full races (an extra draw when an effect element outlived its wall-clock seed), though no car changed.
+  Readers of the stamps at +0x294, +0x238, +0x7C were not found; not seen to matter.
+- Loading screens and the race intro flip at the title's own interval (2), as on the Xbox; menus stay at 1 vblank.
+
+Proven by determinism runs (fixed seed, step-indexed pad script from the green light, M1 Pro; every racer's position and
+velocity, the player's angular velocity and orientation, race clock, step and random state compared word by word): two
+default runs identical over 5365 steps; two 60 fps runs over 10362; default runs with host stalls of 150-300 ms identical
+to the run without; a run with the step clock off identical too (so the step clock guards the random state, not the
+cars). Speed: 29.99 steps a second (default), 60.0 (tweak). Career, replays and split screen were not run with the lock.
+
+## Pause from the settings menu (2026-12-15)
+
+The overlay's menu pauses a race by making the game pause itself: after the title's own `XInputGetState`
+(`sub_001ED1F7`, once per step; only the first successful read of a step counts) the first read after the menu opened
+decides once. If the flow `[0x283434]` is 6 (driving) and the race clock `[[0x273868]+0x14]` is non-zero and changed since
+the previous step, Start (`0x10`) is ORed into the returned buttons with an unseen packet number, for at most 3 reads,
+and let go as soon as the clock stops. Otherwise nothing is sent: a stopped clock is never "driving", so the press can
+not un-pause the game's own pause or act on the finish, and before the green light (clock 0) a button would skip the race
+intro. The game's pause menu stays on close; the player drives on with Start. Back + Start (the chord that opens the menu)
+is held back from the game until both are let go; Back or Start alone reach it 120 ms late.
+
+Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
+- The race clock advances 120 or 160 a step while driving and stops while the game's pause menu is up; the game clock
+  `[0x2CA448]` and the 60 Hz counter `[0x253144]` keep running; the random state does not change while paused.
+- Start held 3 steps while driving: the clock stops 3-4 steps later. Start in the pause menu: it runs again 9 steps later.
+- In the last 2 s of a drag race ended by a blown engine the clock runs but the game ignores Start; the menu does not
+  pause there. Not run: a circuit or sprint finish, real pad play. With the menu never opened, step logs are identical
+  before and after the change.
 
 ## Open
 
