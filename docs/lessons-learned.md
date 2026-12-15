@@ -456,4 +456,18 @@ One line each; the detail lives in the page linked.
 - Same day, from the owner's pad notes: a PS1 digital pad variant, host names in labels, glyphs by pad family.
 - A timing test (`stopBeforeTheSpawnIsNotLost`, 5.08 s against 5 s) now waits on the event.
 
+## NFSU Xbox migration 2026-12-15: test method
+
+- A test run length outside the range the game's smoke timer accepts is ignored: the timer never fires and the run looks
+  like a hang (NFSU1: `NFSU2_SMOKE_SECONDS` takes 1 to 600). Check a run's exit reason in the log (`smoke time limit
+  reached`) before calling it a hang.
+- Editing a bash script while it runs breaks the running copy (bash reads a script as it goes). Copy the script before a
+  long run, or edit only between runs.
+- Several agents testing one game need one machine-wide lock so only one game instance runs at a time; timing and
+  determinism evidence from a run that shared the machine says "no timing claims".
+- Every run of a built game uses a throwaway `HOME` and never the real saves.
+- Compare frame dumps by pixels: BMP headers differ in `biSizeImage` between writer versions (0 or filled), so use
+  `cmp -i 54` (skip the 54-byte header).
+- Remove other ports' code by the clean-room method in [migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite).
+
 Symptom lookup: [top-issues.md](top-issues.md).

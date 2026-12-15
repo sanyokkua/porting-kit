@@ -247,6 +247,14 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   2026-12-14). Always pass the overrides and check `/Applications` afterwards.
 - A release Swift binary keeps debug symbols with the builder's folders; `strip -S` it, sign again, and run `strings`
   on it before a DMG content check.
+- A run length outside the game's smoke-timer range is ignored and the run never ends: it looks like a hang (NFSU1:
+  1 to 600 s). Look for the timer's log line.
+- Editing a bash script while it runs breaks the running copy; edit between runs or run a copy.
+- Two game instances at once (parallel agents) distort timing and can share a shader cache or save: take a machine-wide
+  lock around every game run, one game at a time.
+- Always run with a throwaway `HOME`; the real `~/Library/Application Support/<Game>/` holds the owner's saves.
+- Frame dump BMP headers can differ in `biSizeImage` (0 or filled by the writer's version): compare pixels with
+  `cmp -i 54`, not the whole file.
 
 ## Screen capture
 
