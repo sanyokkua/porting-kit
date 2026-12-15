@@ -144,6 +144,13 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   with the picture and keep the original margins.
 - **Per-column re-layout of a cockpit bitmap:** check every car's art. Rims and gauges differ per car, and an edge band
   that is safe for one car smears another's wheel (NFS SE PC Diablo, Viper).
+- Screen-space values in a homogeneous pipeline: Metal and Vulkan interpolate every varying with perspective correction.
+  A value the guest GPU interpolates linearly in screen space (window depth for a depth-range cull or W-buffer test, or
+  anything already divided by w) must be passed as `value*w` together with `w` and divided per pixel. Passed plainly, the
+  near corners of big triangles that reach past the near plane outweigh the rest, and in-range pixels are culled across the
+  whole triangle: road or floor near the camera missing with straight edges, showing the clear colour or an earlier
+  reflection pass (NFSU Xbox, 2026-12-15). Find it by turning each per-pixel cull off in turn on a frame with the hole;
+  guard it with a GPU unit test of a near/far triangle whose range must cut it between rows.
 
 ## Input
 
@@ -163,6 +170,13 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   explicitly (or use an array) in test scripts.
 - **DirectInput 5 games may read joysticks only through buffered data** (`GetDeviceData`) and probe axes and buttons
   with `GetObjectInfo`: an implementation of `GetDeviceState` alone shows no pad (NFS II SE PC).
+- Overlay lists: the focused row must stay fully visible in every case (first item, focus moving to the footer, window
+  resize), and the rows area ends where the help panel starts. Test it as a pure layout function over many window shapes.
+- An overlay mode that captures the pad (the controller test) needs a way out on the pad itself that the test does not
+  need to show (hold B for 1 s; a short press still shows B), plus Esc, and both said on screen.
+- An action that opens a Finder window from a full-screen game must say so in the menu: the window opens behind the game.
+- An FPS counter needs no opaque box (outline the digits), a corner and size choice, and help that says what each number
+  is (NFSU: frames shown in the last second; the slowest frame of that second in ms). Check it against the frame log once.
 
 ## Host and build
 
