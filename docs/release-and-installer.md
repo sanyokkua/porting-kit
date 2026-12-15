@@ -211,7 +211,9 @@ so does a manifest install, whatever targets its `install.json` recorded. Paths 
 targets are refused by the path guard, never deleted. A run whose `HOME` is not the player's own (a test) and whose app
 folder would be `/Applications` is refused with exit 2 and the message to set `<PREFIX>_INSTALL_DIR`: a test run must not
 reach the real `/Applications` (found 2026-12-14: a headless legacy rebuild ignored the overrides). It runs the same model
-without a window, prints one line per state change, and exits:
+without a window, prints one line per state change and per event (`state:`, `step:`, `done:`, `error:`, `failed:`,
+`progress: <step> <percent>% overall <percent>% elapsed <time> <text>` for each `PROGRESS` line and `log: <text>` for each
+`LOG` line, so a test can check that a long step keeps reporting), and exits:
 - 0: done;
 - 2: the probe said no;
 - 3: the install failed and was rolled back;
