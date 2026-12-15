@@ -311,6 +311,47 @@ Which scripts exist varies by port; copy them from the nearest one.
   `build/cleaninst` after use.
 - Running 6 instances in parallel is a good way to shake out races (and slows each one).
 
+## Game clock and presentation (from NFS Underground, 2026-12-15)
+
+**Step lock.** A title that makes its game step from the measured frame time (`dt`) follows the Mac: the physics differ
+from run to run and with every hitch. The pattern: hook the step function's `dt`, give every step the console's own frame
+time (the title's flip interval in NTSC vblanks of 1001/60000 s), keep the title's own arithmetic for ticks, and pace the
+flips to the vblanks the steps owe (late: one vblank until caught up; more than 4 steps behind: give up and pause, never
+burst). Zero the title's rounding carries before a race so every race starts in the same phase. In the title's race, also
+route the few counter reads that feed game state (effect seeds, frame deltas) to a counter driven by the steps, as an
+**allow-list** found by tracing; all other reads keep the real counter. A constant-`dt` variant (60 fps) can be offered
+as a tweak that changes physics (NFSU: 1-3 %). Prove it with a fixed random seed, a step-indexed pad script and logs of
+every car compared word by word, including a run with host stalls
+([games/nfs-underground-xbox.md](games/nfs-underground-xbox.md#game-clock-the-xbox-step-lock-2026-12-15)).
+
+**Present pacing.** The flip reaches Metal just after the emulated vblank. Showing it at the first refresh after the GPU
+finished makes a 30 fps picture alternate 3 and 5 refreshes on a 120 Hz panel, and a phase lock that measures its error
+modulo 60 Hz never settles. Pattern: show each frame `lead` refreshes after its own vblank (start 2, grows by one when
+a frame came a refresh late, at most 4, never shrinks) with `presentDrawable:atTime:`, and **snap the time to the
+panel's refresh grid**: a whole number of refreshes after the last frame actually shown (`presentedTime`). A ProMotion
+panel shows a frame at its own next step after the requested time (seen 0.6 ms early to 3.4 ms late), so a request off
+its grid comes out a refresh early or late by turns. Take the refresh period from the screen's highest rate. Measure with
+`presentedTime` intervals, not with the time the frame was handed over. Result on an M1 Pro 120 Hz: 30 fps intervals 4
+refreshes in 5365 of 5366 frames (before: 3/4/5 mixed); about 9 ms more delay. Not measured: a 60 Hz panel, an external
+display.
+
+**USB done queue.** If the guest's USB driver uses a host-controller model (OHCI), keep the done queue as the real
+controller does: completed descriptors are pushed to a held list, `HcDoneHead` survives the guest's WDH acknowledge, and
+the list is published to the HCCA only while WDH is clear. The guest's write-1-to-clear of `HcInterruptStatus` and the
+controller thread's sets race: use atomic set and clear. A short IN transfer without bufferRounding completes with DATA
+UNDERRUN (9); the descriptor read during enumeration shows it once, which is normal. Run the interrupt service routine
+under the guest lock and pin its thread as an interrupt thread.
+
+**`RECOMP_PAD_SCRIPT` keeps only 64 entries** (a limit of the test tool, not of the game). A long scripted route (several
+race round trips) needs a step-indexed script or a pad command file (`RECOMP_PAD_CMD`).
+
+**xboxrecomp (sp00nz) pitfalls found on the Mac** (2026-12-15, in kept upstream code; check each port on this base):
+- `RECOMP_EXT_VMA=1` (extended VMA) hangs the boot on POSIX: `host_free_run` loops while the host reports free memory,
+  and the POSIX shim reports free memory with size 0, so it never advances. Leave that case to the fixed-address
+  reservation, which fails safely if the range is taken.
+- AC'97 plain mode unmapped the APU's 512 KB registers (meant for the Windows fault trap); the lifter's block copies then
+  crashed on them. Skip the unmap in plain mode.
+
 ## 10. Release model
 
 Installer kit, no game code in the DMG ([../release-and-installer.md](../release-and-installer.md)): the kit holds the
