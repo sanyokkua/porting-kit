@@ -78,6 +78,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Renderer
 
+- **Model swaps that show at high resolution are the game's own level of detail, not a renderer bug.** Console games pick
+  a model by its size on a 480-line screen; at 2000+ lines the swap to a coarser model (often lit differently, so it looks
+  "highlighted") is easy to see. Check a 60 fps recording frame by frame: a whole object changes on one frame. Find the
+  size function and the thresholds, then scale the size (a setting, Original first), and prove with a step log that the
+  game itself is unchanged (NFS Underground Xbox, 2026-12-15).
 - **Never fill a screen by cutting the picture.** A "Fill" that zooms a 16:9 picture onto a 16:10 screen cuts the sides,
   and the HUD, the pause menu and the menus' edges go with them (NFSU Xbox 0.2.0). Draw the game at the screen's shape
   instead: one aspect value for the view (Hor+), the 2D HUD positions, menu scaling and the present area, limited to the

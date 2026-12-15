@@ -36,7 +36,7 @@
 
 Not portable from NFSU2 without new reverse engineering (NFSU2 addresses): 120 fps clock, step lock, draw distance, car LOD,
 cube schedule, hold-A skip, HUD widening, button glyph hashes. NFSU1 needs its own addresses for: 120 fps (title vblank
-counter + step floor), draw distance. (The 16:10 picture no longer needs a HUD mover: see "Picture shape" below.)
+counter + step floor). Draw distance and car LOD were found on 2026-12-15 ("Detail distance" below). (The 16:10 picture no longer needs a HUD mover: see "Picture shape" below.)
 
 ## Problems found and fixes
 
@@ -53,8 +53,9 @@ counter + step floor), draw distance. (The 16:10 picture no longer needs a HUD m
 
 ## Settings overlay rows shipped
 
-As [NFSU2](nfs-underground-2-xbox.md), plus **Picture** (restart; Fit by default); no Draw Distance, no Vibration row, no
-Motion Blur; Frame Rate 60/30. See [settings overlay](../settings-overlay.md).
+As [NFSU2](nfs-underground-2-xbox.md), plus **Picture** (4:3, 16:9 default, Screen; restart) and **Detail Distance**
+(Original, 2x, 4x default); no Vibration row, no Motion Blur; 60 fps is a Tweaks row (off; races run at the Xbox's 30).
+See [settings overlay](../settings-overlay.md).
 
 ## Verified
 
@@ -127,7 +128,7 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 
 ## Open
 
-- 120 fps, draw distance (both need new addresses).
+- 120 fps (needs new addresses).
 - One loading screen showed a flat yellow rectangle instead of its picture once (0.2.0 play test); not reproduced on the
   test route or in the recording; unexplained. Soft, smeared light glares are the game's own halo and speed blur (also
   with Effects Off); not compared with a real Xbox.
@@ -141,6 +142,19 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
   FEng menus un-squeeze by shape x 3/4, square pixels widen 640 by the same. 16:9 keeps its exact factors.
 - Verified with presented-frame shots in a scripted race and the pause menu at 16:9, 16:10-ish (1.547) and 4:3. Not
   checked: displays wider than 16:9, every front-end screen.
+
+## Detail distance (2026-12-15)
+
+- Objects that seem to "light up" or change as the car closes in (far road, barriers, buildings, a traffic pickup) are the
+  game's own model swaps, not a renderer fault: it picks a model by the object's size on a 640x480 screen, which shows at
+  Mac resolutions. Diagnosed from a 60 fps recording: whole objects change on one frame.
+- Scenery: `sub_0004C0E0` (cdecl: view, centre, radius) returns the size; its only caller `sub_0004C1B0` takes the first of
+  four models (+0x24) whose threshold (signed words at +0x18) the size reaches, else draws nothing. Cars: `sub_001298F0`
+  steps down while the size is under the .rdata table {120, 45, 20, 0} at 0x2047F4; 18 at 0x204804 is the same measure.
+  NFSU2's equivalents (`sub_001C6900`, `sub_001C69C0`, 0x35EBA4) do not match byte for byte: found by instruction shape.
+- The port's Detail Distance (Original, 2x, 4x default) multiplies the scenery size and divides the car table. Drawing only:
+  1544 race steps identical x1 vs x4 with the race seeded; no frame or GPU cost measured on an M1 Pro (4x scale, Bloom + AO,
+  60 fps). The swaps still happen, farther out.
 
 ## Controls (official manual, page 5)
 
