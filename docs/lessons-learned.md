@@ -470,4 +470,18 @@ One line each; the detail lives in the page linked.
   `cmp -i 54` (skip the 54-byte header).
 - Remove other ports' code by the clean-room method in [migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite).
 
+## NFSU Xbox installer test 2026-12-15: a long step looked frozen
+
+- The window showed "working…" and an overall bar stuck at 11 % for minutes during translate. Causes: the script printed
+  one `PROGRESS 5` and the lifter's driver (`regen.sh`) sent all tool output to a file; the app showed no time and no
+  step bar, and "Show details" listed only `LOG` lines, of which the script printed none. Fix: a long step prints
+  `PROGRESS` every 2 s and `LOG` lines from the tool's output; the app shows the step bar, a ticking elapsed time and
+  the log (rule in [release-and-installer.md](release-and-installer.md#24-install-script-and-its-line-protocol)).
+- The lifter reports nothing between "Loading data files" and the first `[i/N]` line (about 35 s on an M1 Pro for NFSU1)
+  unless run with `-v`; run its tools with `-v` and watch the output file instead of guessing a percent.
+- Measured 2026-12-15 (NFSU1, headless install, 8 cores, machine shared with other builds): translate 120 s, compile
+  12 s, whole install 135 s. The player's Mac may be several times slower: show elapsed time, not an estimate.
+- A background `until mkdir lock` waiter that is killed after it won the lock leaves the lock behind and blocks every
+  other agent: never `pkill` a waiter by a pattern; remove a stale lock only after checking no process of yours holds it.
+
 Symptom lookup: [top-issues.md](top-issues.md).
