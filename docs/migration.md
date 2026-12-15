@@ -57,3 +57,51 @@ One port per branch; one agent per port ([agent-workflow.md](agent-workflow.md))
 - [ ] `tests/dmg_no_game_code.sh` and the release checklist ([release-and-installer.md](release-and-installer.md#9-release-checklist)).
 - [ ] Record in `docs/games/<game>.md` the date the port moved, and anything the template needed. Fix the template
       in the kit too.
+
+## Removing other ports' code: the clean-room rewrite
+
+Used on NFS Underground (Xbox) on 2026-12-14 and 2026-12-15 to remove code that came from other ports (a Mac host, a
+Metal renderer and shader translator, picture effects, a pushbuffer executor, USB and pad code, guest kernel code).
+Upstream MIT code of the base project (xboxrecomp) is not removed; recompilers, emulators and maintained MIT libraries
+stay credited ([principles.md](principles.md#3-our-own-code)). Status: [games/nfs-underground-xbox.md](games/nfs-underground-xbox.md).
+
+**Method, per package of files**
+1. **Fact agent.** Reads the foreign code and writes a fact sheet: behaviour, boot order, constants, value ranges, env
+   switches, log formats, the game's addresses, and what was proven. Every item is marked as inferred or unverified. It
+   does not quote code or name the old file's private helpers. Then it **excises** the foreign hunks (found by blame
+   against the import commit; the upstream text and our own lines stay), leaving a marker per hunk that points to a
+   fact-sheet item. The tree still builds and the tests pass where possible.
+2. **Writer.** A fresh agent that sees the fact sheet and the declarations of the rest of the tree, never the removed
+   files, the git history before the removal, other repositories or upstream copies. Tests first, from the sheet.
+3. **Name gate.** A script reports identifiers of the new files (code and string literals; comments, printf conversions
+   and the strings of logging calls dropped) that occur in a **blocklist** taken from the old code and kept outside the
+   repository. An **allowlist** holds the words that cannot be avoided (hardware register names, API names). Hits are
+   renamed and the blocks around them rewritten in the writer's own structure. Target: 0 hits. The gate proves names
+   only, not structure.
+4. **Independent review.** A reviewer who did not take part compares new and old code by structure: 6-gram containment
+   of token streams plus a `difflib` ratio, per file. The noise baseline between unrelated files of the same kind was
+   containment 0.3-0.46 and ratio 0.4-0.56; only a file clearly above that is a finding. Findings go to a fresh writer.
+   Repeat until the review is clean.
+5. **Proof of behaviour.** The same route and static-frame comparisons as before the removal (a baseline binary built
+   from the commit before the excision), unit tests that can fail, the game's determinism logs. Record what was
+   changed on purpose and what is not proven.
+6. **Docs.** Remove the credit and licence text of code that is gone (only when the gate and the review agree); keep the
+   rest. The port's `docs/PORTING.md` says what was removed, what was taken from upstream, and what is not proven.
+
+**Lessons**
+- A first writer who saw the old code (as patches, or in the tree) produced a translation of it; a second writer who
+  never saw it did not. Never give a writer the history.
+- Detailed fact sheets force structure (order of passes, field layout of a shared struct, formula order). A reviewer
+  counts forced structure as the same logic. Accept it where the sheet says the order is the hardware's or the game's,
+  but **token-identical helpers and the old local names must be rewritten**.
+- Keep the blocklist and its source outside the repository and out of the writer's reach.
+- The gate's allowlist grows as the work goes on; note its state in the evidence.
+
+**Order used, and merge conflicts**
+1. Renderer (shader translator and effects first, then the rest of the Metal renderer), then the Mac host. These touch
+   shared files, so they ran one after the other.
+2. Pushbuffer executor, USB and pad code, and guest kernel code in parallel: one worktree and branch each, each with its
+   own build directory, merged one by one.
+3. Expect text conflicts in `NOTICE`, `THIRD_PARTY_NOTICES.md` (each branch removes credit rows) and `docs/PORTING.md`
+   (each branch appends its section at the end). Keep every branch's section and remove each credit once. After the last
+   merge run the gate, `ctest` and the smoke test again.
