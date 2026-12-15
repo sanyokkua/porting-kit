@@ -7,8 +7,34 @@
 | Region / edition | USA, title id `0x45410047` |
 | Built on | antoxa2584x/nfsu1-sw `d597e08f` (v0.4.0; Linux/Switch; a fork of nfsu2-sw with the same `NFSU2_*` glue names), plus the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) |
 | Public repo | github.com/sanyokkua/nfsu-xbox-port |
-| Latest release | v0.1.4, 2026-11-28 (Motion Blur row removed). Earlier: 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25 |
-| Migration to the kit's installer, overlay and own code | in progress as of 2026-12-15, not released (branch `migrate/kit-installer-overlay`); method in [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite) |
+| Latest release | v0.2.0, 2026-12-15 (the kit migration). Earlier: 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-28 |
+| Migration to the kit's installer, overlay and own code | done, released as v0.2.0 on 2026-12-15 (the pilot); method in [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), summary below |
+
+## The migration to the kit, in short (v0.2.0, 2026-12-14 to 2026-12-15)
+
+The pilot for the kit's principles. What changed, in the order it was done, and where each lesson went:
+
+1. **Installer:** the kit's SwiftUI app replaced the bash/JXA installer: read-only probe (XDVDFS read in place, 10 section
+   digests), copy, translate, compile, app, finish; Stop rolls back; Rebuild keeps saves; legacy 0.1.x installs found by a
+   marker. Saves moved out of `game/` (`Partition1\UDATA` rule). Template fixes: legacy keep list, app swapped in last,
+   live step progress and "Show details" ([release-and-installer.md](../release-and-installer.md)).
+2. **Overlay:** the kit's ImGui overlay with five sections, three-part help, a pad diagram and live test, keyboard map,
+   Back+Start / F1 / Cmd+,; the game's pad report built from the overlay's input map; the game's own pause when opened in a
+   race. Template fixes: rows hidden under the help panel, a pad exit from the controller test, folder feedback, a see-through
+   FPS counter with corner and size ([settings-overlay.md](../settings-overlay.md), [pitfalls.md](../pitfalls.md)).
+3. **Own code:** the Metal renderer and effects, the Mac host, the guest kernel and timing, the pushbuffer executor, USB and
+   the game hooks were written again clean-room (fact sheet by one agent, code by another, a structure review); the other
+   ports' code and credits left. The recompiler (xboxrecomp, MIT) and the audio chip (xemu, LGPL) stayed.
+4. **Game clock:** the Xbox step lock: 30 Hz races exactly as the Xbox, the step clock (the game's counters follow steps, so
+   a race replays the same), 60 fps as a tweak (1-3 % physics change). Proof tools: seeded races, pad input by race step,
+   step logs (see "Game clock" below).
+5. **Picture:** 4:3, 16:9 or the screen's shape, never cut (Fill was removed); Detail Distance (the game's LOD moved out);
+   every setting live; Resolution Scale up to 8x.
+6. **Play tests by the owner** (four rounds, with recordings) found the renderer's clip-range bug, the overlay layout issues,
+   the installer's silent steps, the Fill crop and the LOD swaps; each was fixed and re-tested before the next round.
+
+Measured on the M1 Pro: install 133-135 s; races at a steady 30 fps (p99 34 ms, no stutters) at 4x with every effect; the
+scale ladder in "Every setting live" below.
 
 ## Disc facts
 
