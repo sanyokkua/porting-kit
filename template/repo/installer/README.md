@@ -51,6 +51,9 @@ work). The app shows the screens, keeps the manifest, and rolls back exactly wha
    `keep` is optional: paths relative to the data folder where the game keeps its own saves (older Xbox ports:
    `UDATA`, `TDATA`). Remove (legacy or not) and rollback never delete them unless the player ticks "delete saves";
    the data folder stays if one is inside it. Paths that are empty, absolute or have `..` are ignored. The example `installer.json` does not set it.
+- Remove (any install) deletes what the record lists, and the player folder's `cache/`. With "delete saves" ticked it
+  also deletes the saves folder and `player/` (settings). Both are written by the game after the install, so they are
+  never in the record; their names are fixed. Logs and any other file in the player folder stay.
 5. Put a `CHANGELOG.md` with `## <version> (<date>)` sections and `- ` items in the app, for the "what changed" list.
 
 Notes on what the app does:
