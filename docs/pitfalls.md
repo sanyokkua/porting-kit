@@ -75,6 +75,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   in lockstep with the frames ([testing-and-debugging.md](testing-and-debugging.md#determinism-gate-for-a-host-timed-game)).
 - **A gate hash over nothing** prints the same value in every run: FNV-1a over an empty range is `811c9dc5`. Check that
   the hash changes during a race before trusting "equal".
+- A "read once at start" setting is usually only read once by our own code. Before keeping a restart, test whether the
+  game itself needs the value at boot (shots and step logs with the value on and off); NFSU1's widescreen flag did not
+  change a single pixel, so its Picture row became live. A frame-step mode can change live only between races, never in one.
+- Under a step lock (game steps paced by presented frames), a GPU that cannot hold the frame rate slows the whole game, not
+  just the picture. Say so in the help of every quality step that can get there (NFSU1: Resolution Scale 8x on an M1 Pro).
 
 ## Renderer
 

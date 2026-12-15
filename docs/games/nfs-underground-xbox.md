@@ -152,9 +152,20 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
   four models (+0x24) whose threshold (signed words at +0x18) the size reaches, else draws nothing. Cars: `sub_001298F0`
   steps down while the size is under the .rdata table {120, 45, 20, 0} at 0x2047F4; 18 at 0x204804 is the same measure.
   NFSU2's equivalents (`sub_001C6900`, `sub_001C69C0`, 0x35EBA4) do not match byte for byte: found by instruction shape.
-- The port's Detail Distance (Original, 2x, 4x default) multiplies the scenery size and divides the car table. Drawing only:
+- The port's Detail Distance (Original, 2x, 4x default, 6x, 8x) multiplies the scenery size and divides the car table. Drawing only:
   1544 race steps identical x1 vs x4 with the race seeded; no frame or GPU cost measured on an M1 Pro (4x scale, Bloom + AO,
   60 fps). The swaps still happen, farther out.
+
+## Every setting live; scale up to 8x (2026-12-15)
+
+- The Xbox widescreen flag does not change NFSU1's frames: with the flag on and the shape at 4:3 the race and front-end
+  frames equal those with the flag off (difference 0), race steps equal. So the flag stays on and Picture switches live
+  (`xbox_video_set_aspect`); every user of the shape reads it each frame; square-pixel surfaces are rebuilt on a change.
+- 60 fps switches between races: the wanted mode is taken only outside a race (race step < 0), with the lock's timing
+  state reset. Switched in the front end, the race equals one started at 60 fps (2055 steps).
+- Resolution Scale up to 8x (5120x3840, about 6827 wide with square pixels; Apple GPU texture limit 16384). M1 Pro, race
+  with AO: GPU p50 / memory 6.0 ms / 375 MB (1x), 9.7 / 517 (4x), 20.4 / 707 (6x), 37.8 / 969 (8x). At 8x the Mac makes
+  28 fps and, as race steps are paced by frames, the game runs about 8 % slower. Race steps equal 1x at every scale.
 
 ## Controls (official manual, page 5)
 
