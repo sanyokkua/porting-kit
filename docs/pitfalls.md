@@ -17,6 +17,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   Run an immediate scan on every new lift.
 - False function starts: switch-table data that decodes as a plausible prologue; C++-exception functions with data
   bytes before them that decode as code ("switch jumps outside function" by the hundred): declare them as data ranges.
+- **A byte table right after a jump table decodes as code** and shows up as a "code" stub (NFSU2: after `sub_002571EC`'s
+  jump table). Seed the real function start found by disassembly, and give the stub check a reviewed class for table
+  bytes (`TABLE_MISDECODE`) so a reviewed table is not counted as real code again. One seed (`0x150106`) was also
+  needed in that lift.
 - Kernel import scans can read code bytes as imports: accept only small ordinals.
 - Unknown opcodes, wrong operand sizes and wrong FPU semantics fall through silently. Test with an independent model.
 - A recompiler that silently drops a branch to a non-function address produces a deterministic crash far later. Make it
@@ -42,6 +46,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - ARM64 reorders stores that x86 and PowerPC kept ordered: A/B with guest memory-ordering on first.
 - **Wait order matters.** A dispatcher where any thread can take a released semaphore lets a releaser take its own
   release back; NT satisfies threads already waiting. Boot stalled at frame 2 on this.
+- **One shared random state is drawn by timers the host decides.** Sound code (on the sound hardware's and the music
+  stream's own clocks) and a render-side particle emitter drew from NFSU2's one random state, so a race's sequence
+  depended on audio timing. For a determinism proof, give those callers a state of their own (found by wrapping the draw
+  function and printing return addresses); do not change it for players unless the owner decides so.
+- **A game that floors each step at 1/60 s runs at 2x when asked for 120 steps a second.** Check the floor (and what
+  rewrites it) before offering 120.
 - Wake-ups: waking every thread on every release is a CPU cost ([performance.md](performance.md)).
 - Timers: signal inside the lock before the DPC; periodic timers must really be periodic (an empty stub left every
   logo waiting for its timeout).
@@ -95,6 +105,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - PS1 widescreen by the GTE hack (screen X times 3/4) leaves both sides empty when the game culls in camera space
   against its 4:3 view (NFS II): scale the camera matrix's X row instead. Even then, check the edges next to the car:
   a game can drop near track pieces it never had to show at 4:3.
+- **A game's own widescreen may be Vert-** (NFSU2: the horizontal angle stays the 4:3 one, the vertical angle shrinks, so
+  4:3 shows the same width with more height). Offer both, "Game's own" and Hor+, as a row; do not call one of them
+  "the original" without checking the projection words.
 - A game's own widescreen option may letterbox and skip parts of the scene (NFS III PC skips the sky). With the port's
   16:9 on top the picture gets bars on all four sides: let one switch drive both.
 - A game's letterbox "wide screen" under the port's wide framebuffer may draw a second set of gauges at the sides (NFS5
@@ -264,6 +277,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - A packaging script that refuses uncommitted `engine/` needs a copy run from inside `tools/` to test before commit.
 - Parallel agents in one tree need their own build directories and commit only their own files
   ([agent-workflow.md](agent-workflow.md)).
+- Symlinks in a worktree (`.venv`, `game`, `build/deps`) need `.gitignore` entries **without a trailing slash**
+  (`/game`, not `/game/`): a slash pattern matches only directories, so git stages the link.
+- **Lock hygiene.** A machine-wide lock folder (`mkdir` lock around every game run) left by a script that was SIGKILLed
+  blocks every agent. Take the lock with `trap '...rmdir...' EXIT INT TERM` and never SIGKILL a lock holder; before
+  removing a lock by hand, check that no process of yours holds it.
 - Stale upstream clones can hold older code: grep `engine/` only.
 - Name-pattern renames can hit build flags: only per-game build variables are renamed; engine env var names keep their
   prefix.
@@ -280,6 +298,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Editing a bash script while it runs breaks the running copy; edit between runs or run a copy.
 - Two game instances at once (parallel agents) distort timing and can share a shader cache or save: take a machine-wide
   lock around every game run, one game at a time.
+- Old release DMGs carry the quarantine attribute, and running an old installer from a mounted DMG can stall while it
+  loads its bundled capstone (NFSU2, 2026-12-16): test with the current installer. Clearing the attribute on a
+  test copy (`xattr -cr`) is a likely workaround, not verified.
 - Always run with a throwaway `HOME`; the real `~/Library/Application Support/<Game>/` holds the owner's saves.
 - Frame dump BMP headers can differ in `biSizeImage` (0 or filled by the writer's version): compare pixels with
   `cmp -i 54`, not the whole file.

@@ -484,4 +484,32 @@ One line each; the detail lives in the page linked.
 - A background `until mkdir lock` waiter that is killed after it won the lock leaves the lock behind and blocks every
   other agent: never `pkill` a waiter by a pattern; remove a stale lock only after checking no process of yours holds it.
 
+## NFSU2 Xbox migration 2026-12-15/16: clock, determinism, clean room, installer
+
+- **Report a speed change as two numbers.** A 60 fps mode for NFSU2 ran 0.39 % slower in wall time and reached 100 km/h
+  about 2.6 % later for the one racer that touched nothing; after a collision that happened only at 60, the race was a
+  different race (a lap 13 % longer). The second is chaos, not a physics bias: write the steady magnitude and the
+  divergence apart in the Tweak's help. The owner found the stricter wording misleading.
+- **Check the title's own step floor before a 120 fps mode.** A floor of 1/60 s makes 120 steps a second run the game at 2x.
+- **A bit-identical race needs three things off the host:** the step length (the lock), the callers that read counters and
+  draw random numbers on real-time moments (sound, one particle emitter), and the load length (a fixed wait at the race
+  setup, a fixed clock value there). Whether to make that the default is the owner's call; it stayed proof-only for
+  NFSU2 (2026-12-16) because players' races differ anyway by the boot seed.
+- **Fact sheets that read like a recipe carry design across a clean-room rewrite** (call order, log strings, fake return
+  addresses, the old author's row-recognition method). Have a second person mark title facts against the old author's
+  design before the writer gets the sheet. Measure the rewrite with **rare 6-gram containment**: leave out the 6-grams
+  that also occur in the generic runtime, and compare against a baseline of unrelated files. Plain containment is 0.69
+  to 0.84 for any C, so it cannot separate copy from style ([migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite)).
+- **Lifter seeds and misdecodes:** a "code" stub right after a jump or byte table is a misdecode; seed the real function
+  start found by disassembly ([pitfalls.md](pitfalls.md#code-coverage-recompilers-miss-code)).
+- **A fact sheet can have a flag backwards** (NFSU2's video-standard flag: non-zero is NTSC). Check a polarity by the code
+  that branches on it, and by a run.
+- **Template bugs seen in a second port:** the update screen's changelog list pushed the buttons off the window; wrapped
+  changelog items were cut and `**bold**` showed asterisks; Remove with "delete saves" left an empty player folder. The
+  Choose screen's footer said the installer "offers" the Command Line Tools while the script only says how to get them.
+  All four are fixed in the template ([release-and-installer.md](release-and-installer.md)).
+- **Process:** a lock folder left by a SIGKILLed script blocked every agent (use `trap` and never SIGKILL a holder);
+  worktree symlinks need slashless `.gitignore` entries; a timing test of the installer's Stop (under 5 s) fails under
+  load in the full parallel suite and passes alone, so rerun it alone once before treating it as a regression.
+
 Symptom lookup: [top-issues.md](top-issues.md).

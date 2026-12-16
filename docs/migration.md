@@ -94,6 +94,12 @@ stay credited ([principles.md](principles.md#3-our-own-code)). Status: [games/nf
 - Detailed fact sheets force structure (order of passes, field layout of a shared struct, formula order). A reviewer
   counts forced structure as the same logic. Accept it where the sheet says the order is the hardware's or the game's,
   but **token-identical helpers and the old local names must be rewritten**.
+- **Measure with rare 6-grams.** Plain 6-gram containment is 0.69 to 0.84 between unrelated C files, so a threshold on
+  it hides copies or flags style. Leave out the 6-grams that also occur in the generic runtime (the shared base), then
+  compare each file against a baseline of unrelated files of the same kind (NFSU2, 2026-12-16).
+- A fact sheet that reads like a recipe (call order, log strings, fake return addresses, how the old author recognised
+  rows) carries the old design over. A second person marks title facts against the old author's design before the
+  writer sees the sheet.
 - Keep the blocklist and its source outside the repository and out of the writer's reach.
 - The gate's allowlist grows as the work goes on; note its state in the evidence.
 
