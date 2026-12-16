@@ -49,6 +49,37 @@ Shared topics: [top issues](../top-issues.md), [settings overlay](../settings-ov
 | Language | switch the menu language | a `SetCurrentLanguage` function; speech lookup falls back to English when only one bank is on disc |
 | `GetExitCodeThread` | the game reads KTHREAD fields the runtime does not fill | override by recording exit codes (Xbox 360) |
 
+## The two game clocks (Underground and Underground 2, Xbox)
+
+Both Xbox titles measure each pass of the main loop with the CPU counter and run one variable step per presented frame;
+the step turns the time into whole 1/3600 s ticks with a rounding carry. Addresses differ ([NFSU1](../games/nfs-underground-xbox.md#game-clock-the-xbox-step-lock-2026-12-15),
+[NFSU2](../games/nfs-underground-2-xbox.md#game-clock-what-the-step-does)).
+
+| | Underground | Underground 2 |
+|---|---|---|
+| `dt` | wall time of the previous pass, times 1.0167 | counter time of the previous pass, no factor |
+| clamp | 1/60 to 3/60 s | floor 1/60 s (1/30 s in scripted camera sequences, written by the title), cap 3 units |
+| Xbox race tick sequence | 121/122/123 (mean 122) | 120/121 (mean 120.4667) |
+| game clock | not recorded here | 1/4000 s counter (`0x428A20`) tied to `dt` exactly by the carry |
+| video flag | not recorded here | non-zero = NTSC (a fact sheet had it reversed: check by the code) |
+| random state | one shared state (its seeding is not recorded here) | one shared state, seeded once at boot from the counter, never per race |
+
+Shared lessons:
+- A race flips every 2 NTSC vblanks on an Xbox, so the lock gives each step the title's own flip interval; a race replays
+  bit for bit at any host frame rate, scale or stall when the lock and a step clock for the counter readers are in
+  place (NFSU1 over 5,365 steps, NFSU2 over 7,554).
+- **60 fps changes the game** (one vblank per step; the integration step halves). NFSU1: physics about 1-3 % different.
+  NFSU2: 0.39 % slower in wall time, acceleration 2-6 % later, and a collision at 60 that does not happen at 30, after
+  which the race diverges. Offer it as a Tweak marked "changes game" with measured wording: the steady difference
+  (acceleration, a clean lap) apart from the chaotic divergence after a contact.
+- **120 fps is not reachable** where the title floors each step at 1/60 s: a 1/120 s `dt` is raised to 1/60 and the game
+  runs at 2x. Check the floor before promising a 120 mode.
+- **The shared random state is polluted by audio and render timers.** Sound code draws on the game's one random state when
+  the sound hardware and the music stream say so; one car-render particle emitter does too. A proof run needs these on
+  a state of their own. Find the draw sites by wrapping the draw function and printing the return address. Left as the
+  title has it for players.
+- **Check the game's own widescreen:** NFSU2's 16:9 is Vert- (the vertical angle shrinks); offer "Game's own" and Hor+.
+
 ## Lessons that carry to the next game on this engine
 
 1. **Fingerprint, do not guess.** A year-older sibling's hooks were found in the next game by running parallel read-only
