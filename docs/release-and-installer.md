@@ -67,6 +67,8 @@ an **install script**, and puts all game-specific logic in them. Mockup:
 | Already installed | Installed version and date, this installer's version, what changed (from the bundled `CHANGELOG.md`, sections newer than the installed version) | Rebuild (recommended when newer; "Reinstall" when the same), Show info, Remove…, Close |
 | Remove… | What will be removed, with sizes; "Also delete my saves and settings" (off) | Cancel, Remove |
 
+The changelog list on the Already installed screen scrolls (a legacy install lists every section, which pushed the buttons off the window) and shows an item that wraps over several lines whole, with `**bold**` and `` `code` `` rendered (fixed in the template 2026-12-16).
+
 Every screen can be closed. Before Install, nothing is written. During install, closing the window or Cmd+Q asks the
 Stop question.
 
@@ -191,7 +193,9 @@ stop or crash between the two renames; the old app is then in `PORT_WORK/app.old
   first install also removes `install.json`.
 - **Remove:** the same deletion from the manifest. Saves and settings are removed only if the player ticked the box.
   `install.json` goes last. Without the tick, the `keep` paths of 2.2 are never deleted, in a legacy remove, a normal
-  remove or a rollback; a folder that holds one (the data folder) is emptied around it and stays. With the tick they go.
+  remove or a rollback; a folder that holds one (the data folder) is emptied around it and stays. With the tick they go,
+  and the player folder itself goes too when nothing else is left in it (`rmdir`; a folder with the player's own files
+  stays; fixed in the template 2026-12-16, a Remove used to leave an empty `Application Support/<Game>`).
   A legacy remove (no `install.json`) deletes only the app and the data folder, so `keep` is what protects saves there.
 - **Rebuild:** runs the script with `PORT_MODE=rebuild` against the installed targets. Saves and settings stay.
   The manifest gets the new versions and the new `created` entries. A failed or stopped rebuild rolls back only what
@@ -218,6 +222,13 @@ without a window, prints one line per state change and per event (`state:`, `ste
 - 2: the probe said no;
 - 3: the install failed and was rolled back;
 - 4: stopped and rolled back.
+
+Limits of the headless mode (found 2026-12-16): the window app (not the headless mode) has no folder override, so a
+test of the window itself would write to the real `/Applications`; a headless stop (`STOP_AFTER`) happens only between steps, not inside one; killing the
+installer process (not Stop) leaves the install script running and a half install with its `install.json`, so a test
+must stop it through the app's own path. An installer test that checks a group stop within 5 s
+(`stopEndsTheWholeGroupWithSigterm`) can fail in the full parallel suite under load and passes alone: rerun it alone
+once before calling it a regression.
 
 ### 2.7 Build, tests, signing
 
@@ -423,7 +434,7 @@ Release body template:
 
 ```markdown
 ## What you need
-Apple Silicon Mac, macOS 15 or later, Command Line Tools (the installer offers them), your own disc image of <Game>.
+Apple Silicon Mac, macOS 15 or later, Command Line Tools (if they are missing, the installer says how to get them), your own disc image of <Game>.
 
 ## Install
 Open the DMG, run the installer, pick your disc image. First run: System Settings > Privacy & Security > Open Anyway.
