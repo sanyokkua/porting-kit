@@ -8,7 +8,133 @@
 | Built on | myUdav4iik/nfsu2-ios `85d2cbf` (nfsu2-sw v0.5.13 by antoxa2584x + Apple host `src/apple/` + `nv2a_metal`) and the xboxrecomp lifter; engine patches from NFSU2Deadware (MIT) |
 | Public repo | github.com/sanyokkua/nfsu2-xbox-port |
 | Latest release | v0.1.5, 2026-11-28 (Frame Rate help text). 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26 |
+| Migration to the kit's installer, overlay and own code | done on the port's branch `migrate/kit-0.2.0` (2026-12-15 to 2026-12-16), **not merged, not released**: waits for the owner's play test. Method: [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), model: [NFSU1](nfs-underground-xbox.md#the-migration-to-the-kit-in-short-v020-2026-12-14-to-2026-12-15) |
 | Role | **the reference Xbox port**: the settings overlay, installer kit and engine are copied from here |
+
+## The migration to the kit, in short (branch `migrate/kit-0.2.0`, 2026-12-15 to 2026-12-16)
+
+The second port moved after the NFSU1 pilot, in the same order. Not released: the branch waits for the owner's play test.
+
+1. **Installer and overlay:** the kit's SwiftUI installer and ImGui overlay replaced the bash/JXA installer and the
+   Settings window; the game's saves moved out of `game/` (`UDATA`/`TDATA` of title id `4541005a`). Two template
+   installer bugs surfaced here and were fixed in the kit ([release-and-installer.md](../release-and-installer.md)).
+2. **Own code:** the Mac host, the Metal renderer and effects, the kernel and timing, the pushbuffer executor, USB and the
+   hooks were rewritten clean-room; the recompiler (xboxrecomp) and the audio chip code stayed.
+3. **Lift:** one extra seed was needed (`0x150106`), and a byte table after the jump table of `sub_002571EC` decodes as
+   code: stubcheck gained a reviewed `TABLE_MISDECODE` class (generic lesson in [pitfalls.md](../pitfalls.md)).
+4. **Game clock:** the Xbox step lock (30 Hz races, the Xbox's own tick sequence), proof tools, 60 fps as a Tweak
+   (sections below).
+5. **Picture and rows:** Picture shape, a Wide view row, Detail Distance, Motion Blur and Car Reflections rows
+   (Every frame), game-side Options > Video rows, hold-A movie skip, volumes kept across starts.
+
+## Hooks and addresses (NTSC-U `default.xbe`; addresses are for this XBE only)
+
+Marks: **[code]** read in the disassembly, **[log]** seen in a run, **[inferred]** concluded, not proven.
+
+| What | Address | Note |
+|---|---|---|
+| main loop (front end and races) | `sub_0018A8C0` | one pass per presented frame; `dt` is the CPU counter's time of the previous pass [code] |
+| step | `sub_001890C0` | takes `dt` in seconds, makes ticks (1/3600 s) and the carry [code] |
+| title's counter | `sub_0004ADA0` | `rdtsc` shifted right by the value at `0x3E434C` (5 here) [code] |
+| game clock | `0x428A20` | 1/4000 s, advanced in `sub_00184150` after the world update [code] |
+| step floor | float at `0x428EE8` | 1/60 s; 1/30 s during scripted camera sequences (the race intro) [code, log] |
+| video standard flag | `0x3A4C50` | non-zero = NTSC (the first fact sheet had it backwards) [code] |
+| random state | `0x38E094` | one xorshift state; seeded once at boot in `sub_00189220` (counter plus `0x12345678`); never re-seeded per race [code] |
+| opponents and grid | `sub_0014AED0` | draws from the shared state at the end of the front end [log] |
+| race setup | `sub_001FA720` | draws the race's own seed, places cars and traffic [log] |
+| pad read | `XInputGetState` = `sub_00337EEC` | one caller (`sub_001C2270`) [code] |
+| game flow | `0x428E34` | 3 front end, 4-5 loading, 6 racing, 7 leaving [log] |
+| world clock | `0x3A4C74` | world steps; stops in the game's pause menu; stands in for a race timer, which was not found [log] |
+| scenery LOD size | `sub_001C6900` | only caller `sub_001C69C0` [code] |
+| car LOD tables | `0x35EBA4`, `0x35EBB4`, `0x35EBC4` | read by `sub_0020BC50` and `sub_00204D60` only [code] |
+| projection | `sub_000A33F0` | reads video flag bit 0 (`0x3EA5DC`) every frame, so the picture shape can change live [code] |
+| HUD side shift | `sub_0013A3C0` | moves each object of a HUD package by -106.67 / +106.67 at 16:9 [code] |
+| saves | `UDATA` / `TDATA`, title id `4541005a` | |
+
+## Game clock (what the step does)
+
+- **Model:** one variable step per presented frame, from the CPU counter, in the front end and in races. Same family as
+  NFSU1 ([engine page](../engines/nfs-blackbox.md#the-two-game-clocks)), but there is no 1.0167 factor: a rounding carry
+  ties the 1/4000 s game clock to `dt` exactly. Ticks are `(int)(t x 3600 + 0.5)` with the floor 1/60 s (1/30 s in
+  camera sequences) and a cap of 3 units.
+- **Xbox reference [inferred]:** a race flips every 2 NTSC vblanks, so `dt` is 1001/30000 s and the replayed tick
+  sequence is 120/121 ticks a step (mean 120.4667; the front end steps 60 ticks). On a console that never misses a
+  vblank the game clock runs at 1.0000 x wall time and the simulation at 1.0029 x. A Mac's 60.00 Hz vblank gives a
+  locked race 30.00 steps a second, simulation 1.0039 x (0.1 % faster than an Xbox, as NFSU1).
+- **The lock (default):** `dt` is the title's last flip interval in NTSC vblanks, the title's own code makes ticks and
+  carry, flips are paced to the vblanks the steps owe (a pause, never a burst). The carry and the 60 Hz remainder are
+  zeroed at the first race step so every race starts in the same phase. Seen in logs: every race step's ticks equal the
+  replay (23,459 steps in five runs).
+- **A step clock** gives the counter readers that feed game state a counter driven by the steps (on the step thread, in
+  a race): the collision support search's tag (`0x1BA1C7`) and a car sound object's timers (`sub_0006D910`). All other
+  readers (profiling, streaming, statistics, audio stamps) keep real time. The readers were classified by tracing; the
+  `rdtsc` sites inside libraries (D3D and others) were not probed.
+- **Pause:** the overlay opens the game's own pause with Start when the world clock moves; NFSU1's pure decision function
+  is reused unchanged. The timer watchdog of NFSU1 was not ported (no reference found in this XBE); the race end,
+  split screen and career were not checked.
+
+## Determinism (proof tools, off for players)
+
+- **Result [log]:** with a fixed seed and a race-step-keyed pad script, two Quick Race runs are bit-identical over 7,554
+  race steps (all 16 cars, the random state, the clocks), also with a 250 ms host stall and at resolution scale 4x
+  against 1x. Every racer completed at least one lap in the compared range. One track, one car, one input script.
+- **Two host-timed inputs had to be removed:** (a) the sound code (about 19 draw sites) and one car-render particle
+  emitter (`sub_00203150`) draw from the game's one random state on real-time moments, so a race's random sequence
+  depended on audio and render timing; (b) the length of the race load (how many steps stage 6 waits). The proof mode
+  gives sound and the emitter a random state of their own, sets the game clock (`0x100000`) and the 60 Hz counter at the
+  race setup, seeds the state where the opponents are picked and again at the race setup, and waits a fixed time at
+  the setup. The emitter's cause (why it draws a host-dependent number of times) was not found.
+- **Owner's decision, 2026-12-16:** the separate random state and the fixed race start stay **proof-only**
+  (`NFSU2_SEED`). Players run the title's own code: their race seed comes from the boot counter, so every race differs
+  anyway. Whether the absolute game clock changes a race when left free was not tested.
+- Settings meant to be "drawing only" gave identical step logs [log]: resolution scale 1x against 4x (7,553 steps),
+  Motion Blur On/Off and Car Reflections On/Every frame (4,500 or more steps, at 1x and 4x). Picture shape and
+  Detail Distance were not compared by step logs in the notes read here [unverified].
+
+## Frame rate
+
+- **30 (default):** the Xbox's own step sequence.
+- **60 fps** is a Tweak marked "changes game", off by default. One vblank per step gives 60 ticks every step; the intro
+  keeps 2 vblanks (floor 1/30 s), otherwise it would play at double speed. Measured against the 30 lock [log, one
+  track, one car, one script]: 60 steps a second, simulation 1.0000 x wall time on a 60 Hz display, so the game runs
+  **0.39 % slower in wall time** than the lock; the one racer that hit nobody in either run (an AI car) reaches 100 km/h about 2.6 % later
+  (8.341 s against 8.131 s) and 60 km/h 5.9 % later; its first lap takes 0.46 % less time. A
+  collision happened at 60 and not at 30 (about 14.5 s in), after which the race diverges completely (the player's first
+  lap 125 s against 111 s). That divergence is chaos after a different contact, not a steady physics bias, and the
+  wording of the Tweak says so with the measured numbers. 60 mode is itself deterministic (identical over 15,149 steps).
+  Not measured: a clean straight line (top speed, braking), other cars, the manual gearbox.
+- **120 fps is not offered.** The title floors each step at 1/60 s: a 1/120 s `dt` is raised to 1/60, which runs the
+  game at 2x [sim]. A 120 mode would have to override a floor the title rewrites at every camera sequence and race
+  setup, and the 60 Hz counter (at least 1 a step) would run at twice its rate; its readers were not traced. Possible
+  in the arithmetic, not prototyped, not run.
+
+## Picture shape
+
+- **The title's own widescreen is Vert-** [code, frames]: at 16:9 the horizontal angle is the 4:3 one and the vertical
+  angle shrinks (a 4:3 picture shows the same width with more height). Its 2D is drawn 853 wide and squeezed into 640; the
+  HUD's side objects move to the 16:9 edges.
+- The device reads the video flags once at creation, but `sub_000A33F0` reads bit 0 every frame, so the shape changes
+  live; the HUD packages already loaded are shifted again by the difference.
+- Rows: **Picture** (4:3, 16:9, Screen) and **Wide view** ("Game's own", "Hor+"). Owner's choice: Hor+ is the default. Hor+
+  scales the camera's angle word so the vertical angle stays the 4:3 one and the horizontal one grows; the car LOD
+  focal length widens with it. Checked: projection words at three shapes, frames; not checked under Hor+: culling at the
+  picture edges while driving, cut scenes. Shapes other than 1.547 (display here), 4:3 and 16:9 were not run; split
+  screen and the front end at `Screen` not checked by frame.
+
+## Other findings
+
+- **Detail Distance** (scenery size from `sub_001C6900`, car tables divided by the factor): live and exact (x1 equals
+  the title's own values); at x8 about 650 more scenery sizes a frame pass the top cut-off; no visible pop-in was found
+  to compare, so the effect on a frame is not shown. Whether the two car functions that read the tables feed anything but
+  the model choice is not settled [unverified].
+- **Motion Blur:** the title's speed blur is one blend draw per frame from a 320x240 target, starting near 58 mph with a
+  weight growing with speed (at most 31/255 up to 90 mph). The 0.1.5 skip matched other targets and never fired
+  [inferred]. The new row drops exactly that composite.
+- **Car Reflections:** the title redraws cube faces 1-3 every frame and 0, 4, 5 every other frame; "Every frame" sets all
+  flags. 0.09-0.26 % of pixels differ, on the car only.
+- **Movies:** the lifted VP6 decoder is fast enough (FMVOpening 2.8-3.2 ms a frame); holding A for 1.5 s skips a movie.
+- **Volumes:** the six levels are floats in a block at `0x406CE8`, handed to the audio manager by `sub_00076A70`;
+  saved in the port's options file and put back once at start. The profile-load hand-over is written, not seen run.
 
 ## Disc facts
 
@@ -64,4 +190,7 @@ machine (3 min 42 s at 0.1.0), app 29 MB.
 
 ## Open
 
-- Overlay core/backend split (like HP2's).
+- Owner's play test of the migration branch, then merge and release (not done).
+- Overlay core/backend split (like HP2's): done on the branch with the kit's overlay.
+- Not proven: the emitter's cause, the PAL branch of the clock (never run), the pause at the race end, split screen,
+  a career race, other tracks for every number above.
