@@ -11,7 +11,9 @@ Related: [release-and-installer.md](release-and-installer.md) (installer detail)
 
 One installer app, the same in every port, our own code (SwiftUI, prebuilt in the DMG; it holds no game code).
 The game-specific work (disc check, recompile, compile, assemble) stays in the port's scripts, which the app runs and
-whose progress it shows.
+whose progress it shows. It is not a launcher: it runs from the DMG (copying it to Applications is optional), is needed
+only to install, update (Rebuild) or remove, and the installed game never needs it, so a copied installer is safe to
+delete. Every port's README, DMG read-me and the installer's first and last screens say this.
 
 | Screen | What it must do |
 |---|---|

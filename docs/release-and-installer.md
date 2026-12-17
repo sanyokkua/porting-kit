@@ -4,6 +4,11 @@ A release never contains game code or data. It is a DMG with an installer app an
 image; the installer checks it, recompiles the game's executable, compiles the result with the Command Line Tools
 (CLT) clang, and assembles the app in `/Applications`.
 
+**The installer is not a launcher.** It runs straight from the DMG; copying it to Applications is optional and not needed
+(the read-me, the README and the installer's first and last screens say so). It is needed once to install
+and again to update (Rebuild) or remove; the installed game never needs it. A copied installer is safe to delete. Owner's
+rule, 2026-12-17.
+
 The installer is the kit's own SwiftUI app (MIT), the same in every port; the port supplies a config and its step
 scripts (section 2). Ports made before 2026-12-14 still ship the older bash/JXA installer adapted from NFSU2Deadware
 (MIT, by LeoDeadware) and credit it until they move ([section 2.8](#28-ports-not-yet-migrated)). The model itself (the

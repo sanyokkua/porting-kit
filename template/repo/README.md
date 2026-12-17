@@ -28,9 +28,8 @@ You need:
 - your own disc image (ISO) of the **TODO(port) release** of *@GAME_TITLE@*. Nothing of the game is included: the installer
   builds it on your Mac from your disc.
 
-1. Download `@REPO@-<version>.dmg` from [Releases](https://github.com/@GITHUB_USER@/@REPO@/releases), open it and drag
-   **@GAME_TITLE@ Installer** to Applications.
-2. **Open it.** The installer isn't notarized by Apple, so the first time macOS refuses. Close that message (don't move it
+1. Download `@REPO@-<version>.dmg` from [Releases](https://github.com/@GITHUB_USER@/@REPO@/releases) and open it.
+2. **Open @GAME_TITLE@ Installer** right from the disk image: there is no need to copy it to Applications. The installer isn't notarized by Apple, so the first time macOS refuses. Close that message (don't move it
    to the Trash), go to **System Settings > Privacy & Security**, scroll to the message about it, click **Open Anyway** and
    confirm.
 3. **Drop your disc image or game folder** on the installer's window, or click to choose it. It shows what it found
@@ -39,8 +38,9 @@ You need:
    `~/Library/Application Support/@GAME_TITLE@/`. You can change each place. Press Install.
 5. The installer copies the game's files, translates the game's program and compiles it, step by step. You can stop at
    any moment; it then removes what it wrote. If Apple's Command Line Tools are missing, it tells you how to get them.
-6. **@GAME_TITLE@** opens when it is ready. You can delete the disc image and the installer afterwards. Opening the
-   installer again offers Rebuild (after an update), Remove, or information about the installed game.
+6. **@GAME_TITLE@** opens when it is ready. The installer is not a launcher: the game runs without it, so you can delete
+   the disc image, the DMG and the installer afterwards (a copied installer too). To update or remove the game, open the
+   installer from a DMG again: it offers Rebuild (after an update), Remove, or information about the installed game.
 
 The app's icon is made from the game's own title image on your disc.
 
