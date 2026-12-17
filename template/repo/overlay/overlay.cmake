@@ -80,7 +80,8 @@ if(OVERLAY_TARGET)
   target_compile_features(${OVERLAY_TARGET} PRIVATE cxx_std_17)
 endif()
 
-# The headless tests: the core, the layout, the input map and the Resolution Scale help with a recording draw backend. No SDL, no GPU.
+# The headless tests: the core, the layout and the input map with a recording draw backend, and the Resolution
+# Scale help. No SDL, no GPU.
 if(OVERLAY_BUILD_TESTS)
   enable_testing()
   set(OVERLAY_INPUT_SOURCES ${OVERLAY_DIR}/input/input_map.cpp ${OVERLAY_DIR}/input/consoles.cpp)
