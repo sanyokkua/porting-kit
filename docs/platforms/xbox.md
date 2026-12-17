@@ -156,8 +156,10 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   still unresolved is a loud lift-time warning (`WARNING flag join: ...`). Runtime test: lifted joins compiled against the
   runtime header and checked against a model of the x86 flags (27 setter and condition cases, 324 register sets each).
   41 functions changed (10 + 31). **Check the lift of every Xbox port for this fallback** (grep the lifted C for
-  `_flags` used as a condition, and read the lifter's warning count). Not yet done for NFS Underground (Xbox), which
-  shares this lifter: open item. Race replays recorded before the fix may not replay the same race afterwards, because
+  `_flags` used as a condition, and read the lifter's warning count). NFS Underground (Xbox), relifted 2026-12-17: 3 of
+  13,016 functions change (no warning left); none of them runs on its Quick Race and garage routes, and its races are
+  identical step for step, so the number of joins a title has says nothing about their effect: probe each changed join
+  at run time before judging it. Race replays recorded before the fix may not replay the same race afterwards, because
   the game now follows its own code.
 
 ## 5. Kernel / XAPI pitfalls
@@ -258,7 +260,8 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
 - **Ambient occlusion units:** the AO pass assumes near 0.5 / far 10000 (NFS). A title with near 10 / far about 10010
   (about 62 units a metre) needs `NFSU2_AO_NEAR` / `NFSU2_AO_FAR` per game; correct units darken the picture, so it is a
   taste call. In NFSU2 the pass shaded long flat road in hard bands (owner play test 2026-12-17) and was removed from the
-  menu; treat screen-space AO as a risk on racing games with long grazing surfaces.
+  menu; NFS Underground showed the same bands in its AO view (under an overpass, along the road) and lost the choice
+  too (2026-12-17). Treat screen-space AO as a risk on racing games with long grazing surfaces.
 - Post effects keyed on "3D scene" draw counts need per-game thresholds (`NFSU2_POST_MIN_DRAWS`).
 
 ## 7. Input

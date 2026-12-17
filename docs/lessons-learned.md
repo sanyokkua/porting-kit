@@ -535,4 +535,17 @@ One line each; the detail lives in the page linked.
 - **Wide view and 60 fps are deviations; say how big.** Hor+ changes traffic handling slightly; 60 fps adds about 3 to 6 %
   to the time to 60 and 100 km/h. Default to the game's own, label the option.
 
+## Backporting a sibling port's fixes (NFSU2 -> NFSU1, 2026-12-17)
+
+- **Diff from the fork point, not from file names.** The sibling took this port's engine at one commit; `git diff
+  <fork>..HEAD` of the shared folders applied cleanly. Then check each game-layer fix against this game's own code: two of
+  NFSU2's fixes (HUD, About text) were for bugs NFSU1 never had.
+- **A lifter fix needs a lift-only build.** Build the new source once with the old generated code: then "old lift vs new
+  lift" isolates the lifter, and "old release vs new source + old lift" proves the other changes.
+- **Probe the changed functions at run time.** Temporary prints in the lifted C of each changed join (scratch build only)
+  showed that none ran on the test routes; without that, "races identical" does not say whether the fix was exercised.
+- **Test the game's own answer before porting a host behaviour.** NFSU2's countdown pause rested on a clock that runs from
+  the race load; NFSU1 has none before the green light, and its title also pauses in the intro. The port needs its own
+  signal first.
+
 Symptom lookup: [top-issues.md](top-issues.md).

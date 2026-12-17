@@ -158,7 +158,25 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 - One loading screen showed a flat yellow rectangle instead of its picture once (0.2.0 play test); not reproduced on the
   test route or in the recording; unexplained. Soft, smeared light glares are the game's own halo and speed blur (also
   with Effects Off); not compared with a real Xbox.
-- Relift and check for the lifter flag-join fallback found in NFSU2 on 2026-12-16/17 (this port shares the lifter; not yet done): [xbox.md section 4](../platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class).
+- The menu pause before the green light: the title takes Start in the race intro and the countdown (see below), but no
+  signal is known that tells its pause from a running intro, so the menu sends nothing there.
+
+## Backport from NFS Underground 2 (0.2.1, 2026-12-17)
+
+- **Lifter flag joins** ([xbox.md section 4](../platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class)):
+  3 of 13,016 functions change, no warning left: `sub_00045D90` (a one-time race-start cue choice; the changed path is
+  reached only with more than one player or special flags, inferred), `sub_000837D0` (toggle that also negates a pair of
+  vectors in a car's frame; an event handler at `0x285218`, events 9-0xC, 0x22-0x25, 0x60; the screen is not identified)
+  and `sub_001EF455` (XPP USB transfer completion). A probe build saw none of them run on boot, menus, Customize Ride or
+  the Quick Race; races are identical to 0.2.0 at 30 fps (4,319 race steps) and 60 fps (9,267).
+- **AO removed**: the AO view showed hard straight bands on flat road under an overpass; Effects is Off / Bloom.
+- **Start before the green light** (pad-only, `NFSU1_PAD_REPLAY`): Start at race step 200 (fly-by) or 330 (countdown)
+  opens the title's pause menu, the random state stops, the green light moves from race step 391 to 701 or 626. Unlike
+  NFSU2, the intro is paused too. The random state also stands still on its own for up to 95 steps before the green light,
+  so it cannot tell a pause; a RAM diff (paused vs running at the same race steps) found no anchored flag.
+- Not needed here: NFSU2's HUD fixes (this port's per-draw HUD shift follows a Picture change and already sits at the
+  edges: lap panel 3.3 % from the left at 16:9), the About and help text fixes (they fit at 960x720).
+- New proof tools: `NFSU1_PAD_RECORD` / `NFSU1_PAD_REPLAY`, `NFSU1_SHOTS`, `NFSU1_FREEZE` / `NFSU1_DEBUG_CTL`.
 
 ## Picture shape (2026-12-15)
 
