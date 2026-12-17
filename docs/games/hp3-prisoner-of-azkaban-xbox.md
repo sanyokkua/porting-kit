@@ -79,6 +79,21 @@ Master Volume. **Input:** Vibration, Keyboard as Controller. **Tweaks:** Skip Lo
 play to their own end about six times as fast, silent; also the levels' scripted scenes). **Advanced:** Performance Overlay,
 Logs. See [settings overlay](../settings-overlay.md).
 
+## Resolution Scale
+
+Base 640×480 (4:3), as the overlay row states ("1x (640x480)"); not re-measured for this table. Steps offered: 1x to
+4x. How the steps are explained: [settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17).
+
+| Scale | Size | Tier |
+|---|---|---|
+| 1x | 640×480 | SD |
+| 2x | 1280×960 | HD 720p |
+| 3x (default) | 1920×1440 | QHD 1440p |
+| 4x | 2560×1920 | QHD 1440p |
+
+Best step: MacBook Air 13" (2560×1664) 4x, 1440p monitor 3x, 4K TV 4x (the highest; 1920 of 2160 lines). Frame times
+per step: not measured.
+
 ## Verified
 
 Audio by RMS and spectrograms (0 underruns); game clock x1.000 at 30 and 60 fps; saves load. Release DMG 5.0 MB, no-game-code

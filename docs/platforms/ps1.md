@@ -291,6 +291,20 @@ resolution) is uploaded and shown by a short chain of own shaders (`runtime/host
 - **Cost:** the software renderer on one thread, M1 Pro, headless race: 4x internal resolution 119 fps (needs 59.8),
   8x 34 fps. Post effects added no audio underruns in 85 s runs with four instances at once.
 
+### Typical render sizes (for Resolution Scale)
+
+Typical, not measured per game. The PS1 GPU's display widths are 256, 320, 368, 512 and 640; heights are 240
+(NTSC) or 256 (PAL) progressive, 480 or 512 interlaced. Pixels are not square: every mode is shown at 4:3.
+- 3D games: mostly 320×240 (PAL 320×256); some 512×240 or 640×240.
+- Menus, title screens and stills: sometimes 640×480 interlaced, while the races or levels use 240 lines.
+- In the kit: NFS1 (PS1) draws 240 lines (its integer aspect mode shows 4 × 240 = 960).
+- A base of 240 lines needs 6x for a 1440p monitor and more than 8x for a 4K TV (8x = 1920 lines).
+
+Measure each game's own base at 1x and record it with its scale table in the game page
+([games/README.md](../games/README.md#resolution-scale-table),
+[settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17)). These are starting guesses, not facts about
+a game.
+
 ## 7. Several games in one repo
 
 PS1 games share the recompiler and the runtime, so one repo can hold several: `recomp/` and `runtime/` shared,

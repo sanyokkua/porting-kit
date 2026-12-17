@@ -215,6 +215,25 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
   with AO: GPU p50 / memory 6.0 ms / 375 MB (1x), 9.7 / 517 (4x), 20.4 / 707 (6x), 37.8 / 969 (8x). At 8x the Mac makes
   28 fps and, as race steps are paced by frames, the game runs about 8 % slower. Race steps equal 1x at every scale.
 
+## Resolution Scale
+
+Base 640×480 (4:3 picture; 16:9 with Picture Fill), from the 2026-12-15 scale runs (8x = 5120×3840); not re-measured
+at 1x on its own. How the steps are explained: [settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17).
+
+| Scale | Size | Tier | M1 Pro race GPU p50 (with AO) |
+|---|---|---|---|
+| 1x | 640×480 | SD | 6.0 ms |
+| 2x | 1280×960 | HD 720p | not measured |
+| 3x | 1920×1440 | QHD 1440p | not measured |
+| 4x | 2560×1920 | QHD 1440p | 9.7 ms |
+| 5x | 3200×2400 | 4K UHD 2160p | not measured |
+| 6x | 3840×2880 | 4K UHD 2160p | 20.4 ms |
+| 7x | 4480×3360 | 4K UHD 2160p | not measured |
+| 8x | 5120×3840 | 4K UHD 2160p | 37.8 ms (28 fps) |
+
+Best step: MacBook Air 13" (2560×1664) 4x, 1440p monitor 3x, 4K TV 5x. Above that only edges get smoother; 6x and up
+miss 60 fps on an M1 Pro (16.7 ms per frame). The overlay help of 0.2.1 does not yet show these sizes.
+
 ## Controls (official manual, page 5)
 
 Right trigger throttle; left trigger brake/reverse; left stick and D-pad steer; A e-brake (handbrake); B nitrous; X shift up; Y shift down; Black look back; White change camera; Back reset car; Start pause. Menus: up/down highlight, left/right change, A select, B back, Y help. The right stick is not used. Source: the 2003 Xbox manual, checked 2026-12-14. NFSU2's loading-screen pad picture (PS2) is a different game and differs.

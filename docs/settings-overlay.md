@@ -341,7 +341,8 @@ size and be stretched; the game's doc says which.
 per platform and per game (typical sizes per platform: [platforms/](platforms/)), and sometimes within a game (menus at
 640×480, races at 640×240). Measure it in the running game at 1x: the render target size the port logs or the size of
 an `<PREFIX>_OVERLAY_SHOT` taken at 1x before any stretch. Record it in the game's doc
-([games/README.md](games/README.md#resolution-scale-table)), never guess it from the platform.
+([games/README.md](games/README.md#resolution-scale-table)), never guess it from the platform. PC games pick from their
+own mode list (late-1990s games often 640×480); the base is the mode the port runs the game in.
 
 **Tiers, by vertical lines** (a wider picture stays in the same tier):
 
@@ -409,10 +410,10 @@ the middle one with `scale_help()`):
 | Watch out | Each step costs more GPU time: `<measured limit, e.g. "8x drops below 60 fps on an M1 Pro in a race">`. Steps above the best one only smooth edges. |
 
 The middle part names the **chosen** step and marks the best one for the display the game is on. With an unknown
-display it says "The display size is unknown, so no step is marked as best." An overlay that cannot build text at run
-time (old overlays, section 11) puts the whole table in "What you will see" instead: `1x 640×480 SD · 2x 1280×960 HD ·
-3x 1920×1440 QHD · 4x 2560×1920 QHD. Best: the first step at or above your screen's height (1080p: 3x, 1440p: 3x,
-4K: 5x).`
+display it says "The display size is unknown, so no step is marked as best." An overlay that cannot build text at
+run time (old overlays, section 11) puts the whole table in "What you will see" instead: `1x 640×480 SD · 2x 1280×960
+HD · 3x 1920×1440 QHD · 4x 2560×1920 QHD. Best: the first step at or above your screen's height (1080p: 3x, 1440p:
+3x, 4K: 5x).`
 
 **Worked example 1: an Xbox game rendering 640×480 (4:3).**
 
