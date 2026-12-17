@@ -29,7 +29,7 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 ```
 
 - **Opens** with Back+Start held on one pad, F1, or Cmd+, (app menu item "Settings... (F1)"). The same keys close it,
-  and so do Esc, Backspace, B (east) and Close Menu.
+  and so do Close Menu and Back (Esc, Backspace, B/east) on the sections column (section 2).
 - **Sections** always appear in the order Graphics, Sound, Controls, Tweaks, Other. A section with no rows is hidden.
 - **Header**: the game title, the source platform, the port version, the installer version that built this install
   (from `paths.ini`, see section 5) and the open keys.
@@ -52,15 +52,24 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 
 ## 2. Navigation
 
+The menu has three zones: the sections column, the rows of the open section, and the bottom bar (Exit Game, Close
+Menu). The active zone has an accent frame. The menu opens on the sections column, on the section it was on.
+
 | Input | Sections column | Rows | Bottom bar |
 |---|---|---|---|
-| Up / Down (arrows, W/S, D-pad, left stick) | previous / next section | previous / next row; below the last row goes to the bar | back to the rows |
+| Up / Down (arrows, W/S, D-pad, left stick) | previous / next section | previous / next row; stops at the first and last row | nothing |
 | Left / Right (arrows, A/D, D-pad, stick) | Right enters the rows | change the value; on an action row, Left goes back to the sections | Exit Game / Close Menu |
 | Accept (Enter, Space, A/south) | enter the rows | cycle the value, or run the action | press the button |
-| Section (Q/E, PageUp/PageDown, Tab/Shift+Tab, LB/RB) | previous / next section | previous / next section | previous / next section |
-| Back (Esc, Backspace, B/east) | close the menu | close the menu | close the menu |
+| LB (Q, Shift+Tab, PageUp) | stay | jump to the sections | jump to the sections |
+| RB (E, Tab, PageDown) | jump to the bar, on Close Menu | jump to the bar, on Close Menu | stay on Close Menu |
+| Back (Esc, Backspace, B/east) | close the menu | back to the sections | back to the sections |
 | Mouse | click a section | click a row; click ◀ ▶ to change; wheel scrolls | click a button |
 
+- Back goes one zone up: rows and bar to the sections, the sections close the menu. The open keys (Back+Start, F1,
+  Cmd+,) close it from any zone.
+- **Mouse pointer (2026-12-18).** It is hidden over the game and shown only while the menu is open. The core answers
+  `cursor_shown()`; the SDL adapter calls `SDL_ShowCursor` when the answer changes (`overlay_main_tick`). Clicks reach
+  every zone as before.
 - A held direction repeats after 380 ms, then every 110 ms.
 - Focus is always visible (accent outline). The mouse moves the focus to what it clicks.
 - **Input never leaks into the game.** While the menu is open the game sees a neutral pad and no keys. On close, the
@@ -168,7 +177,7 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
   "Opened in Finder. It is behind the game window." in the footer for 4 s (`Core::notice`), and the rows' help says
   the window opens behind the game (Cmd+Tab shows it).
 - **The bottom hint line** picks the longest of four wordings that fits the room left of the buttons, so it is never
-  cut ("Q/E sec"); the shortest is `Enter, Esc, Q/E`.
+  cut ("Q/E sec"); the shortest is `Enter, Esc, Q, E`. The pad hint names the east button "Back", LB "Sections" and RB "Exit / Close".
 
 ## 6. Input: mapping and the live test
 
