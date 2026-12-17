@@ -36,6 +36,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   copies in NFS II SE PC moved 4 bytes and a track load ended in a divide error), and it gives wrong operands for
   `fxch st(i)` and the D8/DC/DE register forms of x87 arithmetic (an intro movie decoded to noise). Take repeat prefixes
   and x87 register operands from the bytes; diff every x87 form against Unicorn.
+- **A lifter can emit a branch on a flag variable nothing sets** (xboxrecomp-derived lifter, NFSU2 2026-12-16/17): where
+  the paths into a conditional jump set the flags with different instructions or widths, the branch was never taken. A
+  game-logic difference from a reference build (something open that should be locked) can be this bug, not the game. Grep
+  every lift for the fallback and read the lifter's join warnings; fix with per-path flag values and test the lifted
+  joins against an x86 flag model ([platforms/xbox.md](platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class)).
+  The NFS Underground (Xbox) port shares this lifter and is not yet relifted (open item).
 
 ## Concurrency and timing
 
@@ -179,6 +185,14 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   reflection pass (NFSU Xbox, 2026-12-15). Find it by turning each per-pixel cull off in turn on a frame with the hole;
   guard it with a GPU unit test of a near/far triangle whose range must cut it between rows.
 
+- **Hard-edged light on a road can be the game's own data** (NFSU2, 2026-12-16/17): baked per-vertex colour on large road
+  triangles plus a per-piece headlight choice give straight-edged lit and dark patches. The renderer was proven equal to
+  the older build (shader math, combiner words, vertex program, constants, the headlight cone texture bytes at all 4
+  levels, sampler state). Drawing-only settings (Motion Blur on, AO off) soften them. Whether the console shows the same
+  is not proven. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
+  side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye, and still take the
+  owner's eyes seriously: re-check when he disagrees.
+
 ## Input
 
 - Stick centre and dead zones (PS2 centre 0x7F; radial dead zone rescaled to full range). A fixed range
@@ -262,6 +276,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - A DirectSound write lead sized for one game mode fails in another: NFS5 PC fills every 8 ms at 32 kHz but every
   50 ms at 16 kHz, each time only 5 ms past the write cursor. Let the game layer report its fill interval
   (2026-12-10).
+- **A busy app can stall a benchmark for hours.** A music player's window held the CPU below the idle gate of the
+  benchmark scripts (NFSU2, 2026-12-16). Check what runs, and tell the owner when a run waits on the gate.
+- **A quarantined DMG breaks test runs.** Copy it with `cp -c` and clear its extended attributes (`xattr -c`) before
+  mounting or running it in tests.
 
 ## Git and repo hygiene
 

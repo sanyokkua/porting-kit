@@ -158,6 +158,7 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 - One loading screen showed a flat yellow rectangle instead of its picture once (0.2.0 play test); not reproduced on the
   test route or in the recording; unexplained. Soft, smeared light glares are the game's own halo and speed blur (also
   with Effects Off); not compared with a real Xbox.
+- Relift and check for the lifter flag-join fallback found in NFSU2 on 2026-12-16/17 (this port shares the lifter; not yet done): [xbox.md section 4](../platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class).
 
 ## Picture shape (2026-12-15)
 

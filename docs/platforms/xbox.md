@@ -147,6 +147,19 @@ every memory operand size each x87 op gets:** an unhandled size falls through si
 registers, x87 and guest memory before and after one lifted call, run the original x86 in Unicorn from the "pre" dump
 and compare with the lifted "post". It found the m80 bug in one run. Use it before reading lifted code by hand.
 
+- **Flag join (xboxrecomp-derived lifter, `translator.py` `_merge_flag_states` / `_make_condition`; found 2026-12-16/17).**
+  When the paths into one conditional jump set the flags with different instructions or widths (`cmp cl, 5` and
+  `cmp edi, eax`; `sub` and `cmp`; `test` and `cmp`; `inc` and `add`), the lifter emitted the branch on a `_flags`
+  variable that nothing assigns. The branch was never taken. NFSU2: part categories (Spinners, Split Hoods;
+  `sub_00146150`) were unlocked, and `sub_001CB460` never skipped a streamed section. Fix: a join of compares of different
+  widths keeps a width-free marker; any other join gets per-path flag values written at the end of each path; anything
+  still unresolved is a loud lift-time warning (`WARNING flag join: ...`). Runtime test: lifted joins compiled against the
+  runtime header and checked against a model of the x86 flags (27 setter and condition cases, 324 register sets each).
+  41 functions changed (10 + 31). **Check the lift of every Xbox port for this fallback** (grep the lifted C for
+  `_flags` used as a condition, and read the lifter's warning count). Not yet done for NFS Underground (Xbox), which
+  shares this lifter: open item. Race replays recorded before the fix may not replay the same race afterwards, because
+  the game now follows its own code.
+
 ## 5. Kernel / XAPI pitfalls
 
 - **Per-thread KTHREAD and thread ids:** XAPI keys per-thread tables by `GetCurrentThreadId()` (`fs:[0x28]` → KTHREAD +
@@ -290,8 +303,16 @@ Engine names keep the `NFSU2_` / `RECOMP_` prefix in every port.
 | `RECOMP_WATCHDOG_KEEP=1`, `RECOMP_MTL_UPLOAD_CB=1`, `NFSU2_BLUR_OFF=1` | keep running after the watchdog; upload path test; motion-blur skip |
 | F12 in the window | main thread's guest stack + next frame's draws as `[dl]` lines |
 | wild-call log | prints the guest return address, registers and the last 16 indirect targets: names the culprit |
+| `NFSU2_PAD_RECORD=<file>` / `NFSU2_PAD_REPLAY=<file>` | record the owner's pad inputs by race step while he plays once; replay them in a test to reach the reported spot. A replay counts only when its step log matches the owner's. A lifter fix that changes game logic invalidates older recordings |
+| `NFSU2_FREEZE=<race step>` + `NFSU2_DEBUG_CTL=<file>` | freeze-and-tweak render debug (below) |
 
 Which scripts exist varies by port; copy them from the nearest one.
+
+**Freeze and tweak (2026-12-16).** With a replay, the game thread stops after a race step and the renderer re-runs the
+last frame's methods on its own thread. A control file, read again whenever it changes, hides, isolates or picks draws
+(`hide`, `only`, `pick`, `match` by stage program word), shows one combiner input instead of the result (`view=v0|v1|t0..t3|fog|a|white`),
+forces blend, depth test, depth write or fog, sets a vertex constant, pokes guest memory, writes a shot and steps one
+step. It finds a draw-level cause without a restart per try. Off unless its variables are set; players see no change.
 
 ## 9. Pitfalls (each cost a run)
 
