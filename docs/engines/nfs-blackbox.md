@@ -106,6 +106,16 @@ Shared lessons:
    corruption; check any 360 title's `memset` for it.
 8. **One condition variable per wait in the kernel dispatcher** (from the DH1 port): ProStreet's race went from 50.1 to
    59.0 fps under load (A/B on the same machine). `NFSMW_WAKE_ALL=1` restores the broadcast for A/B.
+9. **A wide view can change the race.** In NFSU2 (Xbox) the game handles traffic it can see differently, so Hor+ changes
+   races slightly while physics stay the same. Keep the game's own view as the default and mark the wide view as an
+   option (owner decision 2026-12-16).
+10. **A 60 fps mode changes the feel, not only the speed:** NFSU2 cars took about 3 to 6 % longer to reach 60 and
+    100 km/h in the benchmark race, because the physics steps are half-length. Say so in the setting's help.
+11. **The race start moves with load timing** (a fraction of a moment either way), so traffic can differ between runs
+    with the same seed. Player car and physics are unaffected. A proof run checks that the race starts at the same step.
+12. **Road light is baked per vertex** on large road pieces, with a per-piece headlight choice, so lit and dark patches
+    have straight edges; this is the game's data (NFSU2 2026-12-17, renderer proven equal to the older build).
+13. **Menu pause through the overlay can be exact** (NFSU2: identical race to the pad Start pause at 30 and 60 fps).
 
 ## Games on this engine
 

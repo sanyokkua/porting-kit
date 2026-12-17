@@ -512,4 +512,26 @@ One line each; the detail lives in the page linked.
   worktree symlinks need slashless `.gitignore` entries; a timing test of the installer's Stop (under 5 s) fails under
   load in the full parallel suite and passes alone, so rerun it alone once before treating it as a regression.
 
+## NFSU2 Xbox migration, round 2 (2026-12-16/17): a lifter bug, record and replay, measuring
+
+- **A game-logic difference from a reference build can be a lifter bug.** Spinners were open in a shop where the old
+  build kept them locked. Compare against the old build with the same save first. The cause was a branch on a flag
+  variable nothing sets; fix it in the lifter, warn loudly at lift time for anything unresolved, and test the lifted joins
+  against an x86 flag model. The sibling port that shares the lifter (NFS Underground, Xbox) must be relifted and
+  checked: open item.
+- **A lifter fix that changes game logic invalidates recorded replays.** After the flag-join fix a seeded race started 4
+  steps earlier and no longer matched older step logs. Record again; accept a replay only when its step log matches the
+  owner's.
+- **Record the owner once, replay in tests.** `NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY` reach the reported spot by race
+  step. A freeze-and-tweak render tool (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`) finds a draw-level cause without restarts.
+- **Compare builds only at the same car position, and measure.** An old build with no step lock cannot replay a lap, so
+  frames side by side differ in car position and traffic. Measure per setting (PSNR) instead of judging by eye. But the
+  owner's eyes count: the owner saw smooth shade in the old build, and the measure found his settings (Motion Blur off,
+  AO on) as the difference, not the renderer. Re-check when he disagrees.
+- **A busy app can stall a benchmark for hours** (a music player's window held the CPU below the idle gate). Say so to the
+  owner.
+- **A quarantined DMG** needs `cp -c` and cleared extended attributes before tests run it.
+- **Wide view and 60 fps are deviations; say how big.** Hor+ changes traffic handling slightly; 60 fps adds about 3 to 6 %
+  to the time to 60 and 100 km/h. Default to the game's own, label the option.
+
 Symptom lookup: [top-issues.md](top-issues.md).

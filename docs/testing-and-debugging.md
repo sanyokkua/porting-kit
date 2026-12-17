@@ -26,6 +26,14 @@ floats) that reading lifted code had missed. Use it before reading lifted code b
 (input arrives, then the maths goes wrong), also compare instruction semantics with the reference emulator's
 interpreter.
 
+## Record the owner's drive, replay it in tests
+
+Let the owner play the reported place once with a pad recorder on (NFSU2: `NFSU2_PAD_RECORD`). Tests replay his exact
+inputs by race step (`NFSU2_PAD_REPLAY`), so the reported spot is reached the same way every time. Count a replay only
+when its step log equals the owner's. A change to game logic (a lifter fix) makes older recordings replay another race.
+A freeze-and-tweak mode (`NFSU2_FREEZE` with a control file, [platforms/xbox.md](platforms/xbox.md#8-tools-and-switches))
+holds one moment and lets you hide, pick and override draws and show single inputs without restarting.
+
 ## Emulator as oracle
 
 Emulators double as debuggers and trace sources (details and options: [reverse-engineering.md](reverse-engineering.md) section 3).

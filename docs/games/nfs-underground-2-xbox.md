@@ -8,7 +8,7 @@
 | Built on | myUdav4iik/nfsu2-ios `85d2cbf` (nfsu2-sw v0.5.13 by antoxa2584x + Apple host `src/apple/` + `nv2a_metal`) and the xboxrecomp lifter; engine patches from NFSU2Deadware (MIT) |
 | Public repo | github.com/sanyokkua/nfsu2-xbox-port |
 | Latest release | v0.1.5, 2026-11-28 (Frame Rate help text). 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26 |
-| Migration to the kit's installer, overlay and own code | done on the port's branch `migrate/kit-0.2.0` (2026-12-15 to 2026-12-16), **not merged, not released**: waits for the owner's play test. Method: [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), model: [NFSU1](nfs-underground-xbox.md#the-migration-to-the-kit-in-short-v020-2026-12-14-to-2026-12-15) |
+| Migration to the kit's installer, overlay and own code | done on the port's branch `migrate/kit-0.2.0` (2026-12-15 to 2026-12-16), **not merged, not released**: owner play test round 2 on 2026-12-16/17 (details below). Method: [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), model: [NFSU1](nfs-underground-xbox.md#the-migration-to-the-kit-in-short-v020-2026-12-14-to-2026-12-15) |
 | Role | **the reference Xbox port**: the settings overlay, installer kit and engine are copied from here |
 
 ## The migration to the kit, in short (branch `migrate/kit-0.2.0`, 2026-12-15 to 2026-12-16)
@@ -161,6 +161,30 @@ the record in `docs/upstream-patches/` holds 27 patches (the port's own included
 | (none seen here) | GoF's first full-screen frames filled only the top-left part | `present()` lays each frame out in the drawable's own size after `nextDrawable`; a probe never saw a mismatch in NFSU2 (0.1.4, taken as shared code) |
 | Goblet-of-Fire lifter/kernel additions | | left unmerged: no SSE op they add is reached, no timer import |
 
+## Play test round 2 (2026-12-16/17)
+
+- **Lifter flag join** (the largest find): Spinners and Split Hoods were open in the shop (`sub_00146150`) and
+  `sub_001CB460` never skipped streamed sections, because the lifter branched on a never-set `_flags` variable. 41
+  functions changed (10 + 31). Details and the fix: [xbox.md section 4](../platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class).
+  How it was found: the owner saw a part category open that the old 0.1.5 build kept locked with the same save; comparing
+  with the old build on the same save pointed to the code, not to the renderer. After the fix the seeded proof race
+  starts 4 game steps (534 clock units) earlier; races recorded before no longer replay the same race. The NFS
+  Underground (Xbox) port shares this lifter and is **not yet relifted or checked**.
+- **Pad record and replay** (`NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY`): the owner plays once, tests replay his inputs by
+  race step to reach the reported spot ([xbox.md section 8](../platforms/xbox.md#8-tools-and-switches)).
+- **Freeze and tweak** (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`): a render debug tool for draw-level causes without restarts.
+- **Road light and shadow edges** (owner report): the renderer was proven equal to 0.1.5 (shader math, combiner words,
+  vertex program, constants, the headlight cone texture bytes at all 4 levels, sampler state). The hard-edged patches come
+  from the road's per-vertex colour and the per-piece headlight choice the game makes. Motion Blur on and AO off soften
+  them. Whether the Xbox shows the same: not proven. Nothing was changed in the drawing.
+- **Hor+ changes races slightly** (the game handles traffic it can see differently). Owner decision 2026-12-16: a safe
+  deviation (physics unchanged); the default is the game's own view and Hor+ is an option marked as such.
+- **60 fps:** cars take about 3 to 6 % longer to reach 60 and 100 km/h in the benchmark race; physics steps are half-length.
+- **Race start moves with load timing** (a fraction of a moment earlier or later), so traffic can differ run to run even
+  with the same seed; the player car and physics are not affected. Proof runs must check that the race starts at the same
+  step (the clock at race step 0 differed by 67 or 134 units between runs).
+- **Menu pause through the overlay is exact:** identical race to the pad Start pause, at 30 and 60 fps.
+
 ## Settings overlay rows shipped (reference)
 
 **Display:** Display, Resolution Scale, Frame Rate (restart). **Graphics:** Anti-Aliasing, Anisotropic Filtering, Square
@@ -190,7 +214,9 @@ machine (3 min 42 s at 0.1.0), app 29 MB.
 
 ## Open
 
-- Owner's play test of the migration branch, then merge and release (not done).
+- Owner's play test of the migration branch (round 2 done 2026-12-16/17), then merge and release (not done).
+- Check the NFS Underground (Xbox) lift for the flag-join fallback (relift, compare changed functions).
+- Not proven: whether the Xbox draws the same hard road-light edges (no console capture).
 - Overlay core/backend split (like HP2's): done on the branch with the kit's overlay.
 - Not proven: the emitter's cause, the PAL branch of the clock (never run), the pause at the race end, split screen,
   a career race, other tracks for every number above.
