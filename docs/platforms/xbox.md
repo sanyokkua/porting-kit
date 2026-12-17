@@ -257,7 +257,8 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
   xemu's source.
 - **Ambient occlusion units:** the AO pass assumes near 0.5 / far 10000 (NFS). A title with near 10 / far about 10010
   (about 62 units a metre) needs `NFSU2_AO_NEAR` / `NFSU2_AO_FAR` per game; correct units darken the picture, so it is a
-  taste call.
+  taste call. In NFSU2 the pass shaded long flat road in hard bands (owner play test 2026-12-17) and was removed from the
+  menu; treat screen-space AO as a risk on racing games with long grazing surfaces.
 - Post effects keyed on "3D scene" draw counts need per-game thresholds (`NFSU2_POST_MIN_DRAWS`).
 
 ## 7. Input

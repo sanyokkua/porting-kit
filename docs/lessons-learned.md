@@ -526,8 +526,9 @@ One line each; the detail lives in the page linked.
   step. A freeze-and-tweak render tool (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`) finds a draw-level cause without restarts.
 - **Compare builds only at the same car position, and measure.** An old build with no step lock cannot replay a lap, so
   frames side by side differ in car position and traffic. Measure per setting (PSNR) instead of judging by eye. But the
-  owner's eyes count: the owner saw smooth shade in the old build, and the measure found his settings (Motion Blur off,
-  AO on) as the difference, not the renderer. Re-check when he disagrees.
+  owner's eyes count: the owner saw smooth shade in the old build, and he was right. The difference was a port-added
+  effect (AO), which two rounds of renderer comparison had ruled "drawing only" and passed over. When the owner disagrees,
+  ask him to toggle each added effect at the spot before digging deeper.
 - **A busy app can stall a benchmark for hours** (a music player's window held the CPU below the idle gate). Say so to the
   owner.
 - **A quarantined DMG** needs `cp -c` and cleared extended attributes before tests run it.

@@ -185,11 +185,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   reflection pass (NFSU Xbox, 2026-12-15). Find it by turning each per-pixel cull off in turn on a frame with the hole;
   guard it with a GPU unit test of a near/far triangle whose range must cut it between rows.
 
-- **Hard-edged light on a road can be the game's own data** (NFSU2, 2026-12-16/17): baked per-vertex colour on large road
-  triangles plus a per-piece headlight choice give straight-edged lit and dark patches. The renderer was proven equal to
-  the older build (shader math, combiner words, vertex program, constants, the headlight cone texture bytes at all 4
-  levels, sampler state). Drawing-only settings (Motion Blur on, AO off) soften them. Whether the console shows the same
-  is not proven. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
+- **Hard-edged bands on a road can come from your own post effect** (NFSU2, 2026-12-16/17): two rounds blamed the game's
+  baked road light, because the game's drawing was proven equal to the older build. The cause was the port's own
+  screen-space ambient occlusion: it predicts the surface from one-pixel depth steps with a guessed near/far, which fails
+  on long, flat, grazing road and shades clean road in triangle-shaped patches. Toggle each **added** effect at the
+  reported spot first; the owner found it by switching Bloom + AO to Bloom. AO was removed. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
   side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye, and still take the
   owner's eyes seriously: re-check when he disagrees.
 
@@ -355,3 +355,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   plays without (NFS5 PC). List the CD-only files per game and have the installer take them from a disc image.
 - Two ports of one game (PC and PS1) with the same app name and player folder replace each other on install. Test
   installing both side by side ([project-structure.md](project-structure.md)).
+
+- **Python 3.14 reads ahead 128 KB by default** (2026-12-17): a disc reader opened with plain `open(path, "rb")` served
+  bytes it had already buffered after the image file shrank, so a "short read" test passed on 3.13 and failed on 3.14.
+  Open disc images with `buffering=0` (reads are large chunks anyway) and keep the shrink test.

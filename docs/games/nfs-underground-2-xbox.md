@@ -173,10 +173,13 @@ the record in `docs/upstream-patches/` holds 27 patches (the port's own included
 - **Pad record and replay** (`NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY`): the owner plays once, tests replay his inputs by
   race step to reach the reported spot ([xbox.md section 8](../platforms/xbox.md#8-tools-and-switches)).
 - **Freeze and tweak** (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`): a render debug tool for draw-level causes without restarts.
-- **Road light and shadow edges** (owner report): the renderer was proven equal to 0.1.5 (shader math, combiner words,
-  vertex program, constants, the headlight cone texture bytes at all 4 levels, sampler state). The hard-edged patches come
-  from the road's per-vertex colour and the per-piece headlight choice the game makes. Motion Blur on and AO off soften
-  them. Whether the Xbox shows the same: not proven. Nothing was changed in the drawing.
+- **Road light and shadow edges** (owner report): the game's own drawing was proven equal to 0.1.5 (shader math, combiner
+  words, vertex program, constants, the headlight cone texture bytes at all 4 levels, sampler state). Round 3 found the
+  cause: the port's own **screen-space ambient occlusion** (Effects: Bloom + AO), not the game. The owner switched Bloom +
+  AO to Bloom at the same spot and the bands went. The AO pass predicts the surface around each pixel from one-pixel depth
+  steps with a guessed near/far (0.5 / 10000); on long, flat, grazing road the prediction is off, so clean road counts as
+  hidden, in patches that follow the road's triangles. A plane prediction in stored z/w left a grey band, so AO was
+  **removed** (Effects: Off / Bloom; a saved `ssao` becomes `bloom`).
 - **Hor+ changes races slightly** (the game handles traffic it can see differently). Owner decision 2026-12-16: a safe
   deviation (physics unchanged); the default is the game's own view and Hor+ is an option marked as such.
 - **60 fps:** cars take about 3 to 6 % longer to reach 60 and 100 km/h in the benchmark race; physics steps are half-length.
@@ -184,6 +187,13 @@ the record in `docs/upstream-patches/` holds 27 patches (the port's own included
   with the same seed; the player car and physics are not affected. Proof runs must check that the race starts at the same
   step (the clock at race step 0 differed by 67 or 134 units between runs).
 - **Menu pause through the overlay is exact:** identical race to the pad Start pause, at 30 and 60 fps.
+
+## Play test round 3 (2026-12-17)
+
+- No glitches in about 15 minutes of free roam, shops, a drift race and Career races (frames checked every 6-20 s).
+- With AO removed the road bands are gone.
+- **60 fps on an M1 Pro** (full screen, Screen, Hor+, Bloom): 3x a steady 60; 4x 60 except in thick tyre smoke (burnout),
+  where it falls to about 30 for a moment; 5x and 7x fall below 60 more often. Play-test figures, not a bench.
 
 ## Settings overlay rows shipped (reference)
 
