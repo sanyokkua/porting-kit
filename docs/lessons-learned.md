@@ -556,3 +556,18 @@ When a game's visual systems (particles, effects) take numbers from the same ran
 they run only for what the camera sees, any change to the view (Hor+, a wider FOV, a farther cull) changes the stream
 and so the AI and damage. Prove every picture setting with a seeded replay, not with shots alone. Fix by giving the
 gating cull the original view while the renderer draws the wider one, and state what is not drawn at the new edges.
+
+## FlatOut Xbox owner play tests (2026-12-17): three rounds, three silent failures
+
+- **Silent failures need a log grep, not a picture.** All three findings left no crash: sound as noise (the APU read
+  heap addresses without the physical tag), a missing 60 fps (not a bug: no row yet), and Options sliders that did not
+  move (an unlifted, script-registered C function). Before each owner round, grep the scripted run logs for
+  `[ICALL] Failed`, and drive every menu control the player can reach, not only the race route.
+- **Read the game's own scripts to find what a menu calls.** FlatOut's menus are Lua files in its archive; extracted to
+  scratch (never committed), they named the Settings table, and its registration led to the missing function in minutes.
+  Disassembly alone had pointed at the wrong widget.
+- **A wrong speed at one frame rate: look for the game's own speed modes.** 60 fps ran at 78 % because the race loop's
+  frame-time average tripped its quarter-speed mode, through a lifter flag-join bug. Measure game speed (race clock
+  against wall time) at every frame rate a setting offers.
+- **Fake progress bars look broken on a fast Mac.** A loading bar that grows by time towards an estimated total jumps
+  and closes early when loads take no time. It is cosmetic; record it as a known issue rather than slowing loads.

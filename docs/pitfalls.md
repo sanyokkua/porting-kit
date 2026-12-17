@@ -15,6 +15,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Functions referenced only by an immediate** (a `mov` of an address into a table, a pushed callback) are invisible
   to the call graph and to a data-pointer scan. They appear as silent unresolved-call loops when their state runs.
   Run an immediate scan on every new lift.
+- **C functions a script engine calls are registered by pointer** (`push func; push "name"; call register`, e.g. Lua's
+  `__newindex` of a settings table). The game's own scripts are the only callers, so the call graph never reaches them,
+  and the padding rule of an immediate scan misses one that follows a jump table. The symptom is quiet: a menu control
+  that does nothing (FlatOut Xbox: every Options change, the volume sliders included, failed as one
+  `[ICALL] Failed to resolve` line). List every registration pair after each lift and seed the ones that are no function
+  start; grep every play-test log for unresolved indirect calls.
 - False function starts: switch-table data that decodes as a plausible prologue; C++-exception functions with data
   bytes before them that decode as code ("switch jumps outside function" by the hundred): declare them as data ranges.
 - **A byte table right after a jump table decodes as code** and shows up as a "code" stub (NFSU2: after `sub_002571EC`'s
@@ -41,7 +47,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   game-logic difference from a reference build (something open that should be locked) can be this bug, not the game. Grep
   every lift for the fallback and read the lifter's join warnings; fix with per-path flag values and test the lifted
   joins against an x86 flag model ([platforms/xbox.md](platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class)).
-  The NFS Underground (Xbox) port shares this lifter and is not yet relifted (open item).
+  The NFS Underground (Xbox) port shares this lifter and is not yet relifted (open item). In FlatOut (Xbox) the same bug
+  made 60 fps run at 78 % speed: the game's own slow-motion mode tripped on a wrong flag only at one vblank a frame. A
+  frame rate that slows the game can be a lifter bug, not the host.
 
 ## Concurrency and timing
 

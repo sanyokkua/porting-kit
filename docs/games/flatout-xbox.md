@@ -7,11 +7,11 @@
 | Region / edition | USA, title id `0x454D0009` (`FlatOut`), region 0x3, `default.xbe` 2,973,696 bytes. No copy protection (every section hash matches the header) |
 | XDK | 5849 (D3D8 QFE15, DSOUND, XMV, WMADEC, XONLINES): the same library versions as the NFS Underground ports, so their XDK hooks are shared by address table |
 | Repo | `flatout-xbox-port` (one repo for FlatOut and FlatOut 2; local, not published as of 2026-12-17) |
-| Status | 2026-12-17: boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+), DMG and headless installer checked. Not released; no owner play test yet |
+| Status | 2026-12-17: boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+), DMG and headless installer checked; 60 fps (changes the race, off by default). Three owner play tests with a pad (2026-12-17); open: a cosmetic loading bar. Not released |
 
 ## Lift
 
-10,047 functions with 11 seeds; 0 stubs into real code. Lifter bugs this game found (all in the shared lifter, all with
+10,098 functions with 21 seeds; 0 stubs into real code. Lifter bugs this game found (all in the shared lifter, all with
 tests; the NFSU ports use the same lifter and were not re-checked, as of 2026-12-17):
 
 | Bug | Effect in FlatOut |
@@ -24,6 +24,8 @@ tests; the NFSU ports use the same lifter and were not re-checked, as of 2026-12
 | a jump table whose slot 0 is 0 stopped the table reader | XNET's checksum arms never lifted |
 | `lock xadd`: ZF/SF from the operands, not the atomic sum | (found by review) |
 | the CRT's SSE `memcpy` jumps into its own `movsb` run by register | replaced by the shared memmove body |
+| a flag join of two setters of different kinds (part 2 of the NFSU2 fix) | at 60 fps the race loop's frame-time average tripped the game's quarter-speed mode: the game ran at 78 % |
+| the Lua Settings table's `__newindex` (`0x40530`, registered by pointer after a jump table) never lifted | every Options change failed as an ICALL miss: the volume sliders did not move |
 
 ## Runtime bugs this game found
 
@@ -32,6 +34,7 @@ Shared Xbox runtime, all with tests; NFSU/NFSU2 not re-checked as of 2026-12-17:
 - `GetExitCodeThread` read the thread's TIB: every thread looked finished, so the movie code freed a running decoder.
   Threads now have a KTHREAD-shaped object (signal state +4, exit status +0x120).
 - Movies use the NV2A **video overlay** (PVIDEO): the renderer draws it, and a STOP clears BUFFER as the hardware does.
+- All sound was noise: the APU read heap addresses with the runtime's physical tag (bit 26) still on.
 - The APU clock lost two thirds of its frames in DirectSound's short sample-counter-off gaps; XMV paces video by
   audio, so movies ran at a third of their speed.
 - `SET_VIEWPORT_SCALE` / `OFFSET` must land in transform constants 58/59 (vertex programs read them): every picture was 0.
@@ -63,6 +66,15 @@ the cost is no particles from emitters seen only at the wide sides. Generic less
 ## Settings
 
 Replay-proven identical: Resolution Scale, Anti-Aliasing, Anisotropic Filtering, Effects, Gamma, Master Volume, Show
-FPS, Picture 16:9. No Detail Distance row (scaling the game's object cull changed nothing visible on the test track:
-far plane and fog decide), no Reflections row (car reflections are cube maps authored per track), no 60 fps (one-vblank
-presents ran the locked game at 78 % speed and changed the race).
+FPS, Picture 16:9. Proven as "changes the race" and stated in its help, off by default: **60 fps** (the 10 ms physics steps
+stay; random numbers drawn once a picture change crashes, debris and the AI; full speed at 1x-2x on an M1 Pro, 99.3 % at
+4x). No Reflections row (car reflections are cube maps authored per track and loaded with it). Detail Distance:
+scaling the object cull (`0x119B00` / `0x119820`) changed nothing visible (far plane and fog decide); the game's own
+LOD distances in `data/settings/lods.ini` (static objects 10/20/30 m, dynamic 35/60/100 m) and the plant far clip in
+`plants.ini` (150 m, fade from 100 m) are not tried yet (2026-12-17).
+
+## Loading bar
+
+Drawn at `0x7A200`: fill = `[obj+0x174] / [obj+0x170]`, `+0x174` grows by a step x 0.001 each frame up to `+0x170`.
+It shows time towards an estimate, not data read: with instant loads it jumps and the screen closes before it fills;
+a gap at its left end is not explained. Cosmetic, open.
