@@ -87,6 +87,7 @@ flowchart LR
 | Game table | `overlay_options.h`, `example_options.cpp` | Rows, sections, help, controls list (section 7). |
 | Core | `core/overlay_core.cpp`, `core/overlay_core.h` | State, focus, navigation, values, `settings.ini`, test script, key repeat. No SDL, no GPU: testable headless. |
 | Layout and drawing | `core/overlay_draw.cpp`, `core/draw.h` | Lays out the menu and draws through our small draw API (rects, rounded rects, lines, circles, text, clip). |
+| Resolution Scale help | `core/resolution_scale.cpp`, `core/resolution_scale.h` | Pure: each step's size and tier, the picture's lines on a display, the best step, the help text ([section 8](#resolution-scale-2026-12-17)). |
 | Draw layer | `core/draw_imgui.cpp` | Our draw API on Dear ImGui's `ImDrawList` and font atlas. The only file that knows ImGui's drawing calls. No ImGui widgets, windows or navigation are used. |
 | Input map | `input/input_map.h`, `input/input_map.cpp` | Pad (by position) and keyboard → the source console's controls (section 6). Used by the game and by the input test. |
 | SDL adapters | `sdl/overlay_sdl3.cpp`, `sdl/overlay_sdl2.cpp` | Turn SDL events and gamepad state into core input. Build one. |
@@ -119,6 +120,7 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
 | `overlay_host_quit()` | host provides | Exit Game. Must use the app's normal quit path: flush `settings.ini`, stop the game thread, release audio and GPU, exit 0. Never `exit()` from the render thread. |
 | `overlay_host_fullscreen(int on)` | host provides | Main thread. |
 | `overlay_host_open_folder(const char *path)` | host provides (default: `open` the path with NSWorkspace) | Main thread. |
+| `overlay_host_display_pixels(int *w, int *h)` | host provides (weak default: 0, unknown) | Any thread, cheap (cached). The native pixels of the display the window is on, for the Resolution Scale help ([section 8](#resolution-scale-2026-12-17)). |
 
 ## 5. Settings and paths files
 
@@ -325,6 +327,138 @@ Lessons from the old overlays that still hold:
 - a 120 fps help needed "Scaling 2x or less";
 - a 4:3 game told it had a 16:9 TV stretched at Fit.
 
+### Resolution Scale (2026-12-17)
+
+Every port offers Resolution Scale 1x and up (most go to 4x or 8x). "4x" alone tells the player nothing: the row must
+say what picture each step gives **in this game** and which step suits **their display**.
+
+**What the setting is.** The port renders the game's 3D at N times the game's own render size: real extra detail, the
+GPU draws N² as many pixels. It is not integer scaling (each pixel repeated, no new detail) and not DLSS/FSR
+(a low-resolution frame reconstructed into a bigger one). 2D parts (HUD, menus, videos) may stay at their original
+size and be stretched; the game's doc says which.
+
+**The game's base size.** 1x is the size the game itself renders its 3D at, not the console's video output. It differs
+per platform and per game (typical sizes per platform: [platforms/](platforms/)), and sometimes within a game (menus at
+640×480, races at 640×240). Measure it in the running game at 1x: the render target size the port logs or the size of
+an `<PREFIX>_OVERLAY_SHOT` taken at 1x before any stretch. Record it in the game's doc
+([games/README.md](games/README.md#resolution-scale-table)), never guess it from the platform.
+
+**Tiers, by vertical lines** (a wider picture stays in the same tier):
+
+| Tier | Lines | Common sizes |
+|---|---|---|
+| SD | 480–576 | 640×480, 720×480, 720×576, 854×480, 800×600 |
+| HD 720p | 720 | 1280×720; 1280×800, 1366×768, 1600×900 |
+| Full HD 1080p | 1080 | 1920×1080; 1920×1200, 2560×1080 |
+| QHD 1440p ("2K" in gamer slang) | 1440 | 2560×1440; 2560×1600, 3440×1440, 5120×1440 |
+| 4K UHD 2160p | 2160 | 3840×2160; 4096×2160 (DCI), 3840×2400, 5120×2160 |
+| 8K 4320p | 4320 | 7680×4320 |
+
+A step gets the highest tier whose lines it reaches; from 90% of a tier's lines it is "about" that tier (1344 lines:
+"about QHD 1440p"); under 432 lines it is "below SD". `resolution_tier()` in the template does exactly this.
+
+**The best step for a display.** The smallest step whose render height reaches the display's native lines in the
+game's picture area. The picture area is the part of the screen the game fills at its own shape: a 4:3 game on a
+16:9 or 16:10 screen uses the full height; a 16:9 game on a 16:10 screen uses `width × 9/16` lines. Above the best step
+the picture is supersampled: smoother edges, a much higher GPU cost, little visible gain. Offer it only where the
+bench shows headroom. When even the highest step does not reach the display, the highest step is the best one.
+
+**Count native pixels, not "looks like" points.** A Retina Mac's "looks like 1470×956" is points; the panel has
+more pixels (MacBook Air 13": 2560×1664). On macOS the panel's pixels are the display mode flagged
+`kDisplayModeNativeFlag`; the largest mode in the list can be a scaled one (on a 16" MacBook Pro, 4112×2658 next to
+the native 3456×2234, checked 2026-12-17). SDL's desktop size on macOS is in points. The host passes the native pixels
+through `overlay_host_display_pixels()` (template, section 4); a version that works:
+
+```c
+#include <CoreGraphics/CoreGraphics.h>
+#include <IOKit/graphics/IOGraphicsTypes.h>   /* kDisplayModeNativeFlag; link CoreGraphics and CoreFoundation */
+static int display_native_pixels(CGDirectDisplayID d, int *w, int *h) {
+  const void *k[] = {kCGDisplayShowDuplicateLowResolutionModes}, *v[] = {kCFBooleanTrue};
+  CFDictionaryRef opt = CFDictionaryCreate(NULL, k, v, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+  CFArrayRef modes = CGDisplayCopyAllDisplayModes(d, opt);
+  CFRelease(opt);
+  int ok = 0;
+  for (CFIndex i = 0; modes && i < CFArrayGetCount(modes) && !ok; i++) {
+    CGDisplayModeRef m = (CGDisplayModeRef)CFArrayGetValueAtIndex(modes, i);
+    if (CGDisplayModeGetIOFlags(m) & kDisplayModeNativeFlag) {
+      *w = (int)CGDisplayModeGetPixelWidth(m); *h = (int)CGDisplayModeGetPixelHeight(m); ok = 1;
+    }
+  }
+  if (modes) CFRelease(modes);
+  if (!ok) {                                   /* no native flag: the current mode's pixels */
+    CGDisplayModeRef m = CGDisplayCopyDisplayMode(d);
+    if (m) { *w = (int)CGDisplayModeGetPixelWidth(m); *h = (int)CGDisplayModeGetPixelHeight(m); CGDisplayModeRelease(m); ok = 1; }
+  }
+  return ok;
+}
+```
+
+Use the display the window is on (the `NSScreenNumber` of the window's `NSScreen`; SDL3 gives the `NSWindow` as
+`SDL_PROP_WINDOW_COCOA_WINDOW_POINTER`), cache the result and refresh it when the window moves to another display.
+Checked on a built-in Retina panel only; **external monitors and TVs are not verified** (a TV may not flag a native
+mode, then the current mode is used).
+
+**The row.** Label "Resolution Scale". Choices rise from left to right and show their size: `Original  640×480`,
+`2x  1280×960`, … The three help parts follow this pattern (`<…>` filled from the game's facts; the template builds
+the middle one with `scale_help()`):
+
+| Part | Pattern |
+|---|---|
+| What it does | Draws the game's 3D at a multiple of its original size (`<base W×H>`): real extra detail, not a stretched picture. |
+| What you will see | `<N>x = <W×H> (<tier>).` Best for this display (`<display W×H>` pixels): `<R>x`, the smallest step that fills its `<L>` lines. [Steps above it only smooth edges, at a cost.] |
+| Watch out | Each step costs more GPU time: `<measured limit, e.g. "8x drops below 60 fps on an M1 Pro in a race">`. Steps above the best one only smooth edges. |
+
+The middle part names the **chosen** step and marks the best one for the display the game is on. With an unknown
+display it says "The display size is unknown, so no step is marked as best." An overlay that cannot build text at run
+time (old overlays, section 11) puts the whole table in "What you will see" instead: `1x 640×480 SD · 2x 1280×960 HD ·
+3x 1920×1440 QHD · 4x 2560×1920 QHD. Best: the first step at or above your screen's height (1080p: 3x, 1440p: 3x,
+4K: 5x).`
+
+**Worked example 1: an Xbox game rendering 640×480 (4:3).**
+
+| Scale | Size | Tier |
+|---|---|---|
+| 1x | 640×480 | SD |
+| 2x | 1280×960 | HD 720p |
+| 3x | 1920×1440 | QHD 1440p |
+| 4x | 2560×1920 | QHD 1440p |
+| 5x | 3200×2400 | 4K UHD 2160p |
+| 6x | 3840×2880 | 4K UHD 2160p |
+| 7x | 4480×3360 | 4K UHD 2160p |
+| 8x | 5120×3840 | 4K UHD 2160p |
+
+| Display | Native pixels | Picture lines (4:3) | Best step |
+|---|---|---|---|
+| MacBook Air 13" | 2560×1664 | 1664 | 4x (1920 lines) |
+| 1440p monitor | 2560×1440 | 1440 | 3x (1440 lines, exact) |
+| 4K TV | 3840×2160 | 2160 | 5x (2400 lines) |
+
+6x to 8x on a 4K TV only smooth edges; 8x draws 2.6 times the pixels of 5x.
+
+**Worked example 2: a PS1 game rendering 320×240 (4:3).**
+
+| Scale | Size | Tier |
+|---|---|---|
+| 1x | 320×240 | below SD |
+| 2x | 640×480 | SD |
+| 3x | 960×720 | HD 720p |
+| 4x | 1280×960 | HD 720p |
+| 5x | 1600×1200 | Full HD 1080p |
+| 6x | 1920×1440 | QHD 1440p |
+| 7x | 2240×1680 | QHD 1440p |
+| 8x | 2560×1920 | QHD 1440p |
+
+| Display | Native pixels | Picture lines (4:3) | Best step |
+|---|---|---|---|
+| MacBook Air 13" | 2560×1664 | 1664 | 7x (1680 lines) |
+| 1440p monitor | 2560×1440 | 1440 | 6x (1440 lines, exact) |
+| 4K TV | 3840×2160 | 2160 | 8x, the highest (1920 lines; 9x would be needed) |
+
+The template's `tests/resolution_scale_test.cpp` checks both tables.
+
+**Audit.** The settings audit row of Resolution Scale proves each offered step in the running game (a shot at each
+step has the stated size; the frame-time limit is measured) and names the base size it was measured from.
+
 ## 9. Testing it without a person
 
 - `<PREFIX>_OVERLAY_SCRIPT="<seconds>:<action>,..."` with actions
@@ -336,7 +470,7 @@ Lessons from the old overlays that still hold:
 - After any table change, walk every section and take a shot of each:
   `<PREFIX>_OVERLAY_SCRIPT=8:open,9:shot,10:next,11:shot,12:next,13:shot,14:next,15:shot,16:next,17:shot`.
 - `tests/` runs headless in `ctest`: the core (navigation, sections hidden when empty, values, restart tag, settings
-  round trip, script parser) and the input map (section 6).
+  round trip, script parser), the input map (section 6) and the Resolution Scale help (section 8).
 
 ## 10. Adding the overlay to a port
 
