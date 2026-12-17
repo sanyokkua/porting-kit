@@ -14,6 +14,7 @@ rules (what the player gets) are in [docs/principles.md](../../../docs/principle
 | `overlay_options.h` | The game table: `OverlayRow`, `OverlayGameInfo`, `OverlayControl`, section and pad enums |
 | `example_options.cpp` | The model table, "Sample Racer (PS2)": a row of every kind (keyed, game-owned, action, dynamic, restart, tweak) |
 | `core/overlay_core.{h,cpp}` | State, focus, navigation, key repeat, values, `settings.ini`, `paths.ini`, test script, input block, job and request queues. No SDL, no GPU, no ImGui |
+| `core/resolution_scale.{h,cpp}` | Resolution Scale help: each step's size and tier, the picture's lines on the display, the best step. Pure |
 | `core/draw.h` | Our small draw API (rect, round rect, line, circle, triangle, text, clip) |
 | `core/overlay_draw.cpp` | Layout and drawing of the whole menu, the controller and keyboard diagrams, and the click targets |
 | `core/draw_imgui.cpp` | The draw API on `ImDrawList` and the font atlas (Roboto, compiled in). The only file that draws through ImGui |
@@ -60,7 +61,7 @@ The player folder is `~/Library/Application Support/<title>/`, or `<PREFIX>_PLAY
 
 ```sh
 tests/compile_check.sh                     # compiles everything with -Wall -Wextra -Werror, links each
-                                           # backend with each SDL adapter, builds and runs the three tests
+                                           # backend with each SDL adapter, builds and runs the four tests
                                            # SDL2, SDL3 and the Vulkan headers are optional: a missing one is skipped
                                            # ("skipped: no X"); set SDL3_INCLUDE, SDL3_LIB, SDL2_INCLUDE, SDL2_LIB,
                                            # VULKAN_INCLUDE to say where they are
@@ -73,6 +74,8 @@ cmake -DOVERLAY_BUILD_TESTS=ON ...         # the same tests through ctest (see o
 - `overlay_core_test`: navigation in every zone, hidden empty sections, values, restart tag, `settings.ini` round
   trip, environment wins at start, scripts, input block, key repeat timing (time is injected), exit box, mouse.
 - `example_table_test`: the sample table follows the rules and the whole menu draws with it.
+- `resolution_scale_test`: step sizes, tier names, the picture's lines on a display, the best step and the help text
+  (the worked examples of the spec's Resolution Scale section).
 
 Without a person, in a running port: `<PREFIX>_OVERLAY_SCRIPT="8:open,9:shot,10:next,11:shot"`,
 `<PREFIX>_OVERLAY_PAD="2:south=1,3:south=0"`, `<PREFIX>_OVERLAY_SHOT=/tmp/shot_` (spec section 9).

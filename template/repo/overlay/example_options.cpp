@@ -12,6 +12,9 @@
 //   tweak        changes the original game: tagged "changes game"
 #include <cstdio>
 
+#include <string>
+
+#include "core/resolution_scale.h"
 #include "overlay.h"
 #include "overlay_options.h"
 
@@ -32,9 +35,13 @@ static void apply_mode(int choice, int at_start) {
 static const char *const k_aspect[] = {"Original 4:3", "16:9 wide", "16:10"};
 static const char *const k_aspect_v[] = {"4:3", "16:9", "16:10"};
 
-static const char *const k_scale[] = {"Original", "2x", "3x", "4x"};
+// Resolution Scale. The base is the game's own render size, measured in the running game (docs/settings-overlay.md,
+// "Resolution Scale"), and the picture's shape. Each choice shows its size; the help names the chosen step's size and
+// tier and the best step for the player's display (overlay_host_display_pixels). See scale_row_update below.
+enum { BASE_W = 640, BASE_H = 448, PICTURE_W = 4, PICTURE_H = 3, MAX_SCALE = 4 };
+static const char *k_scale[MAX_SCALE] = {"Original", "2x", "3x", "4x"};   // rewritten with the sizes by scale_row_update
 static const char *const k_scale_v[] = {"1", "2", "3", "4"};
-static int g_scale = 0;
+static int g_scale = 0;                                  // the choice: 0 = Original (1x) .. 3 = 4x
 static void apply_scale(int choice, int) { g_scale = choice; }
 
 static const char *const k_crt[] = {"Off", "Light", "Strong"};
@@ -61,6 +68,8 @@ static void clear_cache(void) { overlay_post_game_job(clear_cache_job, nullptr);
 // ---- the table ----
 // Not const: Frame rate changes its own list (a dynamic row).
 static int frame_rate_visible(void);
+static int scale_row_update(void);
+#define ROW_SCALE 2
 #define ROW_RATE 6
 static OverlayRow g_rows[] = {
   // Graphics
@@ -71,9 +80,11 @@ static OverlayRow g_rows[] = {
    "Sets the shape of the picture.", "4:3 keeps black bars at the sides. Wide uses the whole screen.",
    "Wide shows more at the sides, and a few menus may look stretched. Needs a restart.",
    k_aspect, COUNT(k_aspect), 0, 1, 0, P("ASPECT"), k_aspect_v, 0, 0, 0, 0, 0, 0},
-  {OV_GRAPHICS, 0, "Scaling",
-   "Draws the game at a higher resolution than the console did.", "Sharper edges and text.", "4x can drop frames on older Macs.",
-   k_scale, COUNT(k_scale), 0, 0, 0, P("SCALE"), k_scale_v, apply_scale, 0, 0, 0, 0, 0},
+  {OV_GRAPHICS, 0, "Resolution Scale",
+   "Draws the game's 3D at a multiple of its original size (640×448): real extra detail, not a stretched picture.",
+   "Sharper edges and text.",   /* rewritten each frame by scale_row_update */
+   "Each step costs more GPU time: 4x can drop frames on older Macs. Steps above the best one only smooth edges.",
+   k_scale, MAX_SCALE, 0, 0, 0, P("SCALE"), k_scale_v, apply_scale, 0, 0, 0, 0, scale_row_update},
   {OV_GRAPHICS, "Effects", "CRT effect",
    "Adds the lines of an old TV screen.", "A softer, retro picture.", "Makes small text harder to read.",
    k_crt, COUNT(k_crt), 0, 0, 0, P("CRT"), k_crt_v, 0, 0, 0, 0, 0, 0},
@@ -85,7 +96,7 @@ static OverlayRow g_rows[] = {
    k_off_on, 2, 0, 0, 0, P("SHOW_FPS"), k_01, 0, 0, 0, 0, 0, 0},
   {OV_GRAPHICS, 0, "Frame rate",
    "Sets how many pictures per second the game draws.", "60 and up feels smoother.",
-   "120 and Unlimited need Scaling 2x or less on older Macs.",
+   "120 and Unlimited need Resolution Scale 2x or less on older Macs.",
    k_rate, COUNT(k_rate), 1, 0, 0, P("FPS_CAP"), k_rate_v, 0, 0, 0, 0, 0, frame_rate_visible},
   // Sound
   {OV_SOUND, 0, "Volume",
@@ -133,6 +144,22 @@ static OverlayRow g_rows[] = {
 // scaling grows: 120 and Unlimited are only offered up to 2x.
 static int frame_rate_visible(void) {
   g_rows[ROW_RATE].n = g_scale >= 2 ? 2 : COUNT(k_rate);
+  return 1;
+}
+
+// Read every frame (a dynamic row that is always visible): puts each step's size in its choice, and the chosen step's
+// size, tier and the best step for this display in "What you will see".
+static int scale_row_update(void) {
+  static std::string labels[MAX_SCALE], see;
+  for (int s = 1; s <= MAX_SCALE; s++) {
+    labels[s - 1] = (s == 1 ? std::string("Original") : std::to_string(s) + "x") + "  " + std::to_string(BASE_W * s) + "×" +
+                    std::to_string(BASE_H * s);
+    k_scale[s - 1] = labels[s - 1].c_str();
+  }
+  int dw = 0, dh = 0;
+  if (!overlay_host_display_pixels(&dw, &dh)) dw = dh = 0;
+  see = scale_help(BASE_W, BASE_H, g_scale + 1, MAX_SCALE, dw, dh, PICTURE_W, PICTURE_H);
+  g_rows[ROW_SCALE].see = see.c_str();
   return 1;
 }
 

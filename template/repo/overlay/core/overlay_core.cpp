@@ -917,6 +917,8 @@ void overlay_request(int what, const char *arg) { request(what, arg ? arg : "");
 
 __attribute__((weak)) void overlay_host_pause(int) { core().default_pause_used = true; }
 
+__attribute__((weak)) int overlay_host_display_pixels(int *, int *) { return 0; }   // unknown display
+
 __attribute__((weak)) void overlay_host_open_folder(const char *path) {
   const char *argv[] = {"open", path, nullptr};
   pid_t pid;
