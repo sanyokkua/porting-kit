@@ -1,0 +1,68 @@
+# FlatOut (Xbox)
+
+| | |
+|---|---|
+| Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
+| Engine | Bugbear's own (FlatOut 1 and 2 share it: same debug path, own physics, Lua, FMOD 3.7x on DirectSound, XMV video) |
+| Region / edition | USA, title id `0x454D0009` (`FlatOut`), region 0x3, `default.xbe` 2,973,696 bytes. No copy protection (every section hash matches the header) |
+| XDK | 5849 (D3D8 QFE15, DSOUND, XMV, WMADEC, XONLINES): the same library versions as the NFS Underground ports, so their XDK hooks are shared by address table |
+| Repo | `flatout-xbox-port` (one repo for FlatOut and FlatOut 2; local, not published as of 2026-12-17) |
+| Status | 2026-12-17: boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+), DMG and headless installer checked. Not released; no owner play test yet |
+
+## Lift
+
+10,047 functions with 11 seeds; 0 stubs into real code. Lifter bugs this game found (all in the shared lifter, all with
+tests; the NFSU ports use the same lifter and were not re-checked, as of 2026-12-17):
+
+| Bug | Effect in FlatOut |
+|---|---|
+| `cpuid` lifted as a no-op | feature checks read stale registers; now answers as the Xbox's Pentium III (SSE, no SSE2) |
+| `fcmovcc` lifted as a comment | 22 FPU conditional moves never happened |
+| an unordered x87 compare (NaN) read as "greater" after `fcomi`/`fucomi`/`sahf` | wrong branch on NaN |
+| `lahf` after an EFLAGS-writing x87 compare lifted as a comment | Lua 5.0's `ipairs` broke, the menu track loaded 5 times and memory ran out |
+| a flag join of `test eax,eax` and `test bl,bl` refused (different widths) | the race-over gate read an unset flag: every race ended after 5 s |
+| a jump table whose slot 0 is 0 stopped the table reader | XNET's checksum arms never lifted |
+| `lock xadd`: ZF/SF from the operands, not the atomic sum | (found by review) |
+| the CRT's SSE `memcpy` jumps into its own `movsb` run by register | replaced by the shared memmove body |
+
+## Runtime bugs this game found
+
+Shared Xbox runtime, all with tests; NFSU/NFSU2 not re-checked as of 2026-12-17:
+
+- `GetExitCodeThread` read the thread's TIB: every thread looked finished, so the movie code freed a running decoder.
+  Threads now have a KTHREAD-shaped object (signal state +4, exit status +0x120).
+- Movies use the NV2A **video overlay** (PVIDEO): the renderer draws it, and a STOP clears BUFFER as the hardware does.
+- The APU clock lost two thirds of its frames in DirectSound's short sample-counter-off gaps; XMV paces video by
+  audio, so movies ran at a third of their speed.
+- `SET_VIEWPORT_SCALE` / `OFFSET` must land in transform constants 58/59 (vertex programs read them): every picture was 0.
+- The colour clear value must be converted from the surface's format (R5G6B5 shadow map cleared to 0xFFFF became cyan).
+- File buffers in committed extended memory (`RECOMP_EXT_VMA`) were refused by the kernel bridge: saves had no data.
+- setjmp slots of returned frames, 4 KB commits on 16 KB host pages, XNET with no cable (`PhyGetLinkState`).
+
+## Game clock and proof
+
+- Physics: fixed 10 ms solver steps; the race loop runs whole steps per frame from a stopwatch over the CPU counter
+  (`KeQueryPerformanceCounter` = `rdtsc` at 733,333,333 Hz); every present asks for 2 vblanks (30 fps).
+- The step lock gives the game's three timer reads a virtual counter that moves by the present interval at each of the
+  game loop's own frame reads (the GUI accumulator and the race stopwatch). Counting presents instead let a
+  host-dependent number of presents fall between two stopwatch reads (4x scale: the race 10 ms ahead at batch 23).
+- One MT19937 stream for the simulation, AI, damage, debris particles, sound and Lua, seeded from `time(0)` at boot;
+  the race loader shuffles the entrants with it. `FO1_SEED` reseeds it at the race load for proofs.
+- Evidence: two 1x runs identical over 3,018 race frames; 1x against 4x identical over 3,019; a 400 ms host stall
+  identical; real speed 66.67 s of wall time for 66.73 s of race clock.
+
+## Picture: a wider view changed the race
+
+FlatOut draws 4:3 only. Widening the six seen frustums (Hor+) first changed the race: the particle culler picks
+emitters from the camera's frustum, and the per-emitter budget decides whether debris, sparks, dirt and exhaust draw
+from the shared random stream. With the wider view the stream was 3 numbers apart at race frame 311 and car positions
+differed from frame 330. Giving the particle culler the stock 4:3 bounds made 16:9 identical to 4:3 (3,018 frames);
+the cost is no particles from emitters seen only at the wide sides. Generic lesson in
+[lessons-learned.md](../lessons-learned.md).
+
+## Settings
+
+Replay-proven identical: Resolution Scale, Anti-Aliasing, Anisotropic Filtering, Effects, Gamma, Master Volume, Show
+FPS, Picture 16:9. No Detail Distance row (scaling the game's object cull changed nothing visible on the test track:
+far plane and fog decide), no Reflections row (car reflections are cube maps authored per track), no 60 fps (one-vblank
+presents ran the locked game at 78 % speed and changed the race).

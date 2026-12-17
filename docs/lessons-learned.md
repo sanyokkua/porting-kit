@@ -549,3 +549,10 @@ One line each; the detail lives in the page linked.
   signal first.
 
 Symptom lookup: [top-issues.md](top-issues.md).
+
+## A wider view can change the race through what the renderer culls (FlatOut Xbox, 2026-12-17)
+
+When a game's visual systems (particles, effects) take numbers from the same random stream as the simulation, and
+they run only for what the camera sees, any change to the view (Hor+, a wider FOV, a farther cull) changes the stream
+and so the AI and damage. Prove every picture setting with a seeded replay, not with shots alone. Fix by giving the
+gating cull the original view while the renderer draws the wider one, and state what is not drawn at the new edges.
