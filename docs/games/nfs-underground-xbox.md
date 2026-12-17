@@ -177,6 +177,9 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 - Not needed here: NFSU2's HUD fixes (this port's per-draw HUD shift follows a Picture change and already sits at the
   edges: lap panel 3.3 % from the left at 16:9), the About and help text fixes (they fit at 960x720).
 - New proof tools: `NFSU1_PAD_RECORD` / `NFSU1_PAD_REPLAY`, `NFSU1_SHOTS`, `NFSU1_FREEZE` / `NFSU1_DEBUG_CTL`.
+- Owner's play test (2026-12-17, M1 Pro, pad, recorded): no glitches. With the 60 fps tweak 3x holds 60 fps; 4x dips to
+  about 50 fps with many lights or particles (the step lock slows the game with it). At 30 fps 6x holds (bench); the owner
+  expects 8x to be fine too (bench: 28 fps). Same pattern as NFSU2 (3x steady at 60, 4x drops in heavy smoke).
 
 ## Picture shape (2026-12-15)
 
