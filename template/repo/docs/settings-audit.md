@@ -14,5 +14,18 @@ this game: "it sets a variable" is not proof; the change must be seen (a frame, 
 | Advanced | Performance Overlay | frames per second and the slowest frame, top left | TODO(port) | not tried |
 | Advanced | Logs | opens the logs folder in Finder | TODO(port) | not tried |
 
+## Resolution Scale
+
+Base render size at 1x: TODO(port): W×H (4:3 or 16:9), measured on <date> from <the render target log / a 1x shot>.
+Other sizes the game uses (menus, videos): TODO(port).
+
+| Scale | Size | Tier | Proven (shot size at this step) | Frame time (Mac, scene) |
+|---|---|---|---|---|
+| 1x | TODO(port) | | | |
+
+Best step (the smallest whose height reaches the display's lines in the picture area): MacBook Air 13" (2560×1664)
+TODO(port), 1440p monitor TODO(port), 4K TV TODO(port). The overlay help and the README show the same numbers
+(docs/settings-overlay.md in the kit, "Resolution Scale").
+
 Also record here: rows whose value is only read at start (marked "restart" in the menu) and the ones that apply live; the
 settings.ini keys; and every row removed because it did nothing.

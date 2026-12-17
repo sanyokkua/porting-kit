@@ -66,6 +66,19 @@ TODO(port): the table of pages and rows (generate it from the options file; keep
 | Page | Setting | Choices (default in bold) | What it does |
 |---|---|---|---|
 
+**Resolution Scale** draws the game's 3D at a multiple of its own size: real extra detail, not a stretched picture.
+The menu shows the size of each step and marks the best one for your display. Above the best step the picture only
+gets smoother edges, at a much higher cost.
+
+TODO(port): the game's measured base size and the table (docs/settings-audit.md).
+
+| Scale | Picture size | Class |
+|---|---|---|
+| 1x | TODO(port): base W×H | |
+
+Best step: MacBook Air 13" (2560×1664) TODO(port), 1440p monitor TODO(port), 4K TV TODO(port). Count your display's
+real pixels: on a Retina Mac that is more than the "looks like" size in System Settings.
+
 ### Saving and quitting
 
 TODO(port): how the game saves, how to quit (Quit Game in the menu, Cmd+Q, closing the window).

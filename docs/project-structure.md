@@ -26,7 +26,8 @@ Related: [release-and-installer.md](release-and-installer.md), [licensing-and-cr
   scripts/             setup and build helpers (setup_tools.sh, build_ffmpeg.sh; in the SpeedBreaker tree also macos/build_deps.sh)
   docs/
     PORTING.md         step-by-step log of the port (what, why, how it was proven)
-    settings-audit.md  per-row proof table of the overlay and the pads used for the input test (finished ports keep it in PORTING.md)
+    settings-audit.md  per-row proof table of the overlay and the pads used for the input test (finished ports keep it in PORTING.md);
+                       also the game's measured base render size and its Resolution Scale table
     upstream-patches/  how each vendored upstream was made (README.md + patch files)
     dmg/               read-me-first.txt (shown in the DMG window)
     screenshots/       README images (webp)
