@@ -60,6 +60,25 @@ int main() {
   CHECK(recommended_scale(0, 1080, 8) == 0);
   CHECK(recommended_scale(480, 0, 8) == 0);
 
+  // The spec's display table, Mac rows: best step for PS1 320×240, PS2 640×448, Xbox 640×480 (4:3), Xbox 360 1280×720 (16:9)
+  struct Mac { int w, h, ps1, ps2, xbox, x360; };
+  const Mac macs[] = {
+    {2560, 1664, 7, 4, 4, 2},   // MacBook Air 13"
+    {2880, 1864, 8, 5, 4, 3},   // MacBook Air 15"
+    {3024, 1964, 8, 5, 5, 3},   // MacBook Pro 14"
+    {3456, 2234, 8, 5, 5, 3},   // MacBook Pro 16"
+    {4480, 2520, 8, 6, 6, 4},   // iMac 24" 4.5K
+    {5120, 2880, 8, 7, 6, 4},   // Studio Display 5K
+  };
+  for (const Mac &m : macs) {
+    CHECK(recommended_scale(240, picture_lines(m.w, m.h, 4, 3), 8) == m.ps1);
+    CHECK(recommended_scale(448, picture_lines(m.w, m.h, 4, 3), 8) == m.ps2);
+    CHECK(recommended_scale(480, picture_lines(m.w, m.h, 4, 3), 8) == m.xbox);
+    CHECK(recommended_scale(720, picture_lines(m.w, m.h, 16, 9), 8) == m.x360);
+  }
+  CHECK(recommended_scale(480, picture_lines(3024, 1890, 4, 3), 8) == 4);   // MacBook Pro 14" below the camera housing
+  CHECK(recommended_scale(720, picture_lines(7680, 4320, 16, 9), 8) == 6);  // 8K TV, Xbox 360
+
   // Help text
   std::string h = scale_help(640, 480, 2, 8, 2560, 1440, 4, 3);
   CHECK(has(h, "2x = 1280×960 (HD 720p)."));

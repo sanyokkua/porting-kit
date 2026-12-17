@@ -455,7 +455,45 @@ HD · 3x 1920×1440 QHD · 4x 2560×1920 QHD. Best: the first step at or above y
 | 1440p monitor | 2560×1440 | 1440 | 6x (1440 lines, exact) |
 | 4K TV | 3840×2160 | 2160 | 8x, the highest (1920 lines; 9x would be needed) |
 
-The template's `tests/resolution_scale_test.cpp` checks both tables.
+**Best step by display and console.** One table for common displays, using the typical bases of each console
+(PS1 320×240, PS2 640×448, Xbox 640×480 at 4:3; Xbox 360 1280×720 at 16:9). These bases are typical
+([platforms/](platforms/)); a game's measured base wins, so a port's own table can differ. Each cell is the best step
+and its render height, from steps 1x to 8x; "highest" means even 8x is short of the display's lines.
+
+| Display | Native pixels | PS1 320×240 | PS2 640×448 | Xbox 640×480 | Xbox 360 1280×720 |
+|---|---|---|---|---|---|
+| MacBook Air 13" (M2 and later) | 2560×1664 | 7x (1680) | 4x (1792) | 4x (1920) | 2x (1440) |
+| MacBook Air 15" | 2880×1864 | 8x (1920) | 5x (2240) | 4x (1920) | 3x (2160) |
+| MacBook Pro 14" | 3024×1964 | 8x (1920, highest) | 5x (2240) | 5x (2400) | 3x (2160) |
+| MacBook Pro 16" | 3456×2234 | 8x (1920, highest) | 5x (2240) | 5x (2400) | 3x (2160) |
+| iMac 24" 4.5K | 4480×2520 | 8x (1920, highest) | 6x (2688) | 6x (2880) | 4x (2880) |
+| Apple Studio Display 5K (27") | 5120×2880 | 8x (1920, highest) | 7x (3136) | 6x (2880) | 4x (2880) |
+| TV HD 720p | 1280×720 | 3x (720) | 2x (896) | 2x (960) | 1x (720) |
+| TV Full HD 1080p | 1920×1080 | 5x (1200) | 3x (1344) | 3x (1440) | 2x (1440) |
+| TV 4K UHD 2160p | 3840×2160 | 8x (1920, highest) | 5x (2240) | 5x (2400) | 3x (2160) |
+| TV 8K 4320p | 7680×4320 | 8x (1920, highest) | 8x (3584, highest) | 8x (3840, highest) | 6x (4320) |
+| PC Full HD | 1920×1080 | 5x (1200) | 3x (1344) | 3x (1440) | 2x (1440) |
+| PC Full HD 16:10 | 1920×1200 | 5x (1200) | 3x (1344) | 3x (1440) | 2x (1440) |
+| PC "2K" / QHD | 2560×1440 | 6x (1440) | 4x (1792) | 3x (1440) | 2x (1440) |
+| PC QHD 16:10 | 2560×1600 | 7x (1680) | 4x (1792) | 4x (1920) | 2x (1440) |
+| PC "3K" | 2880×1800 | 8x (1920) | 5x (2240) | 4x (1920) | 3x (2160) |
+| PC "3K" | 3072×1920 | 8x (1920) | 5x (2240) | 4x (1920) | 3x (2160) |
+| PC 4K | 3840×2160 | 8x (1920, highest) | 5x (2240) | 5x (2400) | 3x (2160) |
+| PC 4K 16:10 | 3840×2400 | 8x (1920, highest) | 6x (2688) | 5x (2400) | 3x (2160) |
+
+- Apple's native pixels are from Apple's tech specs pages (checked 2026-12-17). The 16" figure was also read from the
+  display mode on a 16" MacBook Pro. Older 13" MacBook Air (M1) and 13" MacBook Pro panels are 2560×1600: the same
+  steps as "PC QHD 16:10".
+- A 16:9 picture (Xbox 360) on a 16:10 screen uses `width × 9/16` lines (on a MacBook Air 13": 1440), so its step can
+  be lower than the panel's height suggests.
+- **Camera housing.** The MacBook Air and MacBook Pro screens above have a camera cut-out at the top; Apple's spec pages
+  do not describe it. If the game's full-screen picture stays below it, the area is the 16:10 part (2560×1600,
+  2880×1800, 3024×1890, 3456×2160; these are the matching macOS display sizes, not figures from Apple's specs). Only
+  one cell changes: MacBook Pro 14" with Xbox becomes 4x (1920). Not checked in a running port.
+- On a 4K or larger screen a 240-line PS1 game does not fill the lines even at 8x: the 1920-line picture is stretched
+  the rest of the way.
+
+The template's `tests/resolution_scale_test.cpp` checks both worked examples and the Mac rows of this table.
 
 **Audit.** The settings audit row of Resolution Scale proves each offered step in the running game (a shot at each
 step has the stated size; the frame-time limit is measured) and names the base size it was measured from.
