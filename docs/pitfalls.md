@@ -117,6 +117,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Renderer
 
+- **A render target cached by address goes stale when the game reuses the memory.** Symptom: a menu or texture shows
+  white, black or an old picture only after a certain mode was played (FlatOut 2, after a stunt). Drop a target when
+  the game's CPU writes the memory under it (2026-12-18).
+
 - **Model swaps that show at high resolution are the game's own level of detail, not a renderer bug.** Console games pick
   a model by its size on a 480-line screen; at 2000+ lines the swap to a coarser model (often lit differently, so it looks
   "highlighted") is easy to see. Check a 60 fps recording frame by frame: a whole object changes on one frame. Find the

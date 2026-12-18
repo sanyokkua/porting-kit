@@ -169,6 +169,16 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   (Xbox) share this lifter: not relifted with this fix yet (open).**
 - **x87:** `fprem`/`fprem1` must write C2/C0/C3/C1 (CRT `fmod` loop); `fxtract` was dropped; `fscale` cast NaN to int.
   Fixed with tests 2026-12-18 in the FlatOut repo; same open item for the NFS Xbox ports.
+- **Joins with a dead path or an x87 path:** a block nothing enters (padding after an unconditional `jmp`) was counted as a
+  path into the next block, so its unknown flags sent the branch to the never-set `_flags` fallback (never taken); and
+  an `fcomi`/`fucomi`/`sahf` path could not hand CF/ZF/PF to a join whose other paths were `comiss`. FlatOut 2 had one
+  of each in game code (`0x15FE94`, `0x1BD60`). Fixed 2026-12-18 with tests. After a relift, sort the remaining
+  `WARNING flag join` lines by section: those left in D3DX/.rdata data decoded as code (no callers) do not matter.
+- **KPCR fields are per-thread state, not memory:** `fs:[0x24]` (Irql) and `fs:[0x58]` (KPRCB.DpcRoutineActive) were
+  lifted as plain memory. The DirectSound lock reads the IRQL to decide whether to raise; reading 0 inside an interrupt
+  routine it dropped the routine's level to 2 and "lowered" it back (`[IRQLBUG] KfLowerIrql(16) while at 2`, every run
+  of both FlatOut games). Lift them to the runtime's per-thread values (2026-12-18). `fs:[0x20]` (PRCB) and `fs:[0x28]`
+  (current thread) are still shared stand-ins (open). **NFS Xbox ports: same lifter, not relifted (open).**
 
 ## 5. Kernel / XAPI pitfalls
 
@@ -271,6 +281,10 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
   menu; NFS Underground showed the same bands in its AO view (under an overpass, along the road) and lost the choice
   too (2026-12-17). Treat screen-space AO as a risk on racing games with long grazing surfaces.
 - Post effects keyed on "3D scene" draw counts need per-game thresholds (`NFSU2_POST_MIN_DRAWS`).
+- **Render targets outlive their memory:** the renderer keeps targets by guest address. When the title frees a target
+  and loads a texture there, the old target stands in for the texture (FlatOut 2: after a stunt the menu's backdrop and
+  video showed the stunt's white-cleared targets). Drawing never reaches guest memory here, so a change in the bytes
+  under a target means it was reused: drop it (once a frame, 2026-12-18). `RECOMP_MTL_PROBE=1` logs such writes.
 
 ## 7. Input
 
