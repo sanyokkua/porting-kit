@@ -14,11 +14,28 @@ work). The app shows the screens, keeps the manifest, and rolls back exactly wha
 | `Sources/InstallerCore/` | Everything except the windows: config, probe result, line protocol, manifest and `paths.ini`, rollback, changelog diff, the screen state machine (`InstallerModel`), `ProcessRunner`, `InstallerSession` (probe, install, remove), `HeadlessRunner`. |
 | `Sources/InstallerApp/` | The SwiftUI app: one window, one view per screen. `main.swift` runs the headless runner when `<PREFIX>_NO_UI=1`. |
 | `tests/` | Swift Testing tests. `tests/fixtures/` holds a fake probe and fake install scripts (one follows the app swap rule) that only create small files (no game data). |
-| `installer.json` | Example config for the sample game "Sample Racer (PS2)". |
+| `installer.json` | Example config for the sample game "Sample Racer (PS2)" (schema 1, one game). `new_port.sh --games` writes a schema 2 config instead. |
 | `probe.example.py` | Example probe (Python 3.9 standard library, read-only). |
+| `probe_xbox.example.py` | A complete Xbox probe (XDVDFS image or folder, `default.xbe` by section digests, `games/<id>/game.json` per game, `game_id` in the answer), on `mac/xdvdfs.py` and `mac/xbe_check.py`. Xbox ports only. |
 | `install_steps.example.sh` | Example install script with the line protocol and a real Command Line Tools check. |
 | `build_installer.sh` | Builds and signs `<title> Installer.app`. |
 | `test.sh` | Runs `swift test` with the flag the Command Line Tools need. |
+
+## One installer, several games (schema 2)
+
+`installer.json` schema 2 keeps the installer-wide fields at the top (`title`, `prefix`, `platform`, `version`,
+`bundle_id`, `accepts`, `probe`, `install`, `steps`) and lists the games in `games[]`: `id`, `title`, `prefix`,
+`bundle_id`, optional `targets` (default: `/Applications/{title}.app` and `~/Library/Application Support/{title}/game`,
+`saves`, `logs`, where `{title}` is the game's title), `space_needed_mb`, optional `legacy_install`. A schema 1 file
+(one game, targets at the top) is read as a list of one game, so single-game ports need no change.
+
+- The probe is the installer's. It prints `game_id` (a `games[].id`); the app takes that game's targets, player folder,
+  `install.json`, `paths.ini` and legacy marker. Remove and Rebuild act on one game and never touch another's folders.
+  A probe answer `not_ready` (a known game whose port is not finished) is refused with its message.
+- The install script gets `PORT_GAME=<id>` (not set for a schema 1 config).
+- With several games installed, the app starts on a list with Rebuild, Remove and Info per game, and Install another
+  game. Headless: `<PREFIX>_GAME=<id>`. An install takes the game from the probe (a `<PREFIX>_GAME` naming another game
+  is exit 2); Rebuild and Remove need it unless exactly one game is installed.
 
 ## What a port fills in
 
@@ -114,12 +131,13 @@ line per state change and exits.
 | `<PREFIX>_IMPORT_ISO` | The source (image or folder). Needed for `install`. |
 | `<PREFIX>_INSTALL_DIR` | Folder for the app (default `/Applications`, or `~/Applications` if not writable). |
 | `<PREFIX>_DATA_DIR` | The game data target. |
+| `<PREFIX>_GAME` | A `games[].id` (several games). Install: must agree with the probe. Rebuild, remove: which game. |
 | `<PREFIX>_ACTION` | `install` (default), `rebuild` or `remove`. |
 | `<PREFIX>_STOP_AFTER` | A step id: stop when it is done, to test rollback. |
 | `<PREFIX>_DELETE_SAVES` | `1` with `remove`: also delete saves and settings (an addition to the spec, needed to test it). |
 | `<PREFIX>_RESOURCES` | Folder with `installer.json` when the binary runs outside an app bundle (`swift run`). |
 
-Use a throw-away `HOME`: the manifest and `paths.ini` go to `$HOME/Library/Application Support/<title>/`.
+Use a throw-away `HOME`: the manifest and `paths.ini` go to `$HOME/Library/Application Support/<game title>/`.
 
 Exit codes: 0 done (or removed); 2 the probe said no, or a missing/unknown setting; 3 the install failed and was
 rolled back, or a rebuild/remove found nothing installed; 4 stopped and rolled back.

@@ -106,12 +106,39 @@ the old bash installer. `marker` finds an old install (no `install.json`). `keep
 target that hold the game's own saves (the older Xbox ports keep `UDATA` and `TDATA` inside the data folder). Paths
 that are empty, absolute or contain `..` are ignored.
 
+### 2.2.1 One installer, several games (schema 2)
+
+One repo can port several games of one platform that share the engine, the overlay and the installer (layout:
+[project-structure.md](project-structure.md#multi-game-repo)). Its DMG holds one installer for all of them. First used
+by the FlatOut (Xbox) port, 2026-12-18; in the template since the same day.
+
+- `installer.json` schema 2 keeps the installer-wide fields at the top (`title`, `prefix`, `platform`, `version`,
+  `bundle_id`, `accepts`, `probe`, `install`, `steps`) and lists the games in `games[]`: `id`, `title`, `prefix`,
+  `bundle_id`, optional `targets`, `space_needed_mb`, optional `legacy_install`. Without `targets` a game gets the
+  defaults above with `{title}` = the game's title. Ids and titles must differ; an empty list is refused.
+- A schema 1 file is read as a list of one game (id `""`). Single-game ports need no change.
+- The probe is the installer's, not a game's. It answers `game_id` (a `games[].id`); the app then uses that game's
+  targets, player folder, `install.json`, `paths.ini` and legacy marker. A `game_id` the config does not list is refused
+  as unreadable ("This installer may be damaged").
+- A known game whose port is not finished: the probe answers `not_ready` with a message; Continue stays off. In the
+  FlatOut repo each `games/<id>/game.json` has `"ready"` and `"not_ready_message"`.
+- The install script gets `PORT_GAME=<id>` (not set with schema 1).
+- Each game has its own app, player folder, saves and manifest. Remove and Rebuild act on one game and never touch
+  another game's folders; a target inside another game's player folder is refused. The tests prove that removing one
+  game leaves the other byte-identical.
+- The first screen: with no game installed, Choose. With one or more installed, a list with Info, Remove… and Rebuild
+  per game, and "Install another game…". Choosing a disc of a game that is installed goes to its Already installed
+  screen.
+- Headless: `<PREFIX>_GAME=<id>`. An install takes the game from the probe; a `<PREFIX>_GAME` that names another game is
+  exit 2, an unknown id is exit 2. Rebuild and Remove need it unless exactly one game is installed (exit 2 with the
+  list of ids; exit 3 when nothing is installed). With one game the variable is ignored.
+
 ### 2.3 Probe
 
 `probe <path>` reads the image or folder (read-only, no writes anywhere) and prints one JSON object on stdout:
 
 ```json
-{ "verdict": "ok", "game": "Sample Racer", "platform": "PlayStation 2",
+{ "verdict": "ok", "game_id": "", "game": "Sample Racer", "platform": "PlayStation 2",
   "region": "USA (NTSC-U)", "edition": "SLUS-20000", "kind": "image", "size_bytes": 4187000832,
   "hash": { "file": "SLUS_200.00", "algo": "sha1", "value": "3f1c…" },
   "message": "", "expected": [], "missing": [] }
@@ -125,6 +152,9 @@ that are empty, absolute or contain `..` are ignored.
 | `not_platform` | not a disc of this platform (old exit code 3) | no |
 | `incomplete` | a folder of this game with files missing (`missing` lists them) | no |
 | `unreadable` | cannot be read (damaged, unsupported image type) | no |
+| `not_ready` | a game this installer knows whose port is not finished (several games only) | no |
+
+`game_id` is empty for a single-game port; with several games it names the game (section 2.2.1).
 
 `message` is one or two plain sentences that the screen shows under the verdict ("This is the European edition. This
 port supports only the US edition (SLUS-20000)."). The probe uses the disc checks of section 3. An old

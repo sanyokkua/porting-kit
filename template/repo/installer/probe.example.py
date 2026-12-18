@@ -28,7 +28,8 @@ OTHER_EDITIONS = {
 
 
 def result(verdict, **more):
-    base = {"verdict": verdict, "game": GAME, "platform": PLATFORM, "region": "", "edition": "", "kind": "",
+    # game_id: empty for a single-game port; with several games (installer.json schema 2) the games[].id of this disc
+    base = {"verdict": verdict, "game_id": "", "game": GAME, "platform": PLATFORM, "region": "", "edition": "", "kind": "",
             "size_bytes": 0, "hash": None, "message": "", "expected": [], "missing": []}
     base.update(more)
     return base
