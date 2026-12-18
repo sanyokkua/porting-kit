@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
-| Engine | Bugbear's own (FlatOut 1 and 2 share it: same debug path, own physics, Lua, FMOD 3.7x on DirectSound, XMV video) |
+| Engine | Bugbear's own, [bugbear-flatout](../engines/bugbear-flatout.md) (FlatOut 1 and 2 share it: same debug path, own physics, Lua, FMOD 3.7x on DirectSound, XMV video) |
 | Region / edition | USA, title id `0x454D0009` (`FlatOut`), region 0x3, `default.xbe` 2,973,696 bytes. No copy protection (every section hash matches the header) |
 | XDK | 5849 (D3D8 QFE15, DSOUND, XMV, WMADEC, XONLINES): the same library versions as the NFS Underground ports, so their XDK hooks are shared by address table |
 | Repo | `flatout-xbox-port` (one repo for FlatOut and FlatOut 2; local, not published as of 2026-12-17) |
@@ -71,7 +71,21 @@ stay; random numbers drawn once a picture change crashes, debris and the AI; ful
 4x). No Reflections row (car reflections are cube maps authored per track and loaded with it). Detail Distance:
 scaling the object cull (`0x119B00` / `0x119820`) changed nothing visible (far plane and fog decide); the game's own
 LOD distances in `data/settings/lods.ini` (static objects 10/20/30 m, dynamic 35/60/100 m) and the plant far clip in
-`plants.ini` (150 m, fade from 100 m) are not tried yet (2026-12-17).
+`plants.ini` (150 m, fade from 100 m) were not tried on 2026-12-17.
+
+**Detail Distance, 2026-12-18.** Every model's LOD list is built by one append (`0x15ECE0`, thiscall: a mesh and a
+float distance on the stack, `ret 8`). Callers: cars (`0x30C3B..0x315C0`), track objects (`0x66969`, `0x117D1D`,
+`0x11D1E1`) and the loose objects (`0x12390C`) with `lods.ini`'s dynamic ranges (0, 35, 60, 100 m; read at `0x120A9A`);
+the file's static ranges and `plants.ini` are never read. A hook that multiplied every distance by 4 (2x and 4x tried)
+left the seeded race identical over 2,994 race batches, and the presented frames differed by 0.71 % at batch 150 (the
+music title box) and 0.00 % at batches 600, 1,200 and 2,000. Far barrels and tyre stacks look the same: the far plane
+and fog decide what is seen. The row is not offered; the hook was removed. FlatOut 2 has the same append (`0x1E0710`)
+and the same result ([flatout-2-xbox](flatout-2-xbox.md)).
+
+**Square Pixels** became a row on 2026-12-18 (on by default, the renderer's behaviour before the row): races identical
+with it off at 16:9.
+
+FlatOut 2 (same repo): [flatout-2-xbox](flatout-2-xbox.md).
 
 ## Loading bar
 
