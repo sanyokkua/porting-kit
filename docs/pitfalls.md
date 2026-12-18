@@ -140,6 +140,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   16:9 on top the picture gets bars on all four sides: let one switch drive both.
 - A game's letterbox "wide screen" under the port's wide framebuffer may draw a second set of gauges at the sides (NFS5
   PC): hold its flag off while the port's aspect is wide.
+- **Moving HUD pieces to the screen edges one 2D batch at a time splits widgets** (FlatOut 2 Xbox): the game flushes
+  its 2D queue many times a frame, so a popup's text and its plate, or a health bar and its portrait, are placed
+  apart, and a framed panel's thin sides look like separate art. Keep the frame's elements, join the pieces of one
+  widget (drawn one right after the other and lying inside, or sharing a whole edge; overlap alone is not enough,
+  widgets overlap on the 4:3 screen) and place the next frame's elements by their piece.
 - **60/120 extra pictures and the game's allocator:** writing back every page an extra picture changed undoes heap pages
   the game's pool allocator took during the picture (NFS5 PC: divide by zero, 3 of 4 runs). Restore identified records.
 - **A FIFO present that takes the newest picture** loses pictures when two finish in one refresh (PC Glide host at 120:
