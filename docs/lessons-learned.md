@@ -571,3 +571,23 @@ gating cull the original view while the renderer draws the wider one, and state 
   against wall time) at every frame rate a setting offers.
 - **Fake progress bars look broken on a fast Mac.** A loading bar that grows by time towards an estimated total jumps
   and closes early when loads take no time. It is cosmetic; record it as a known issue rather than slowing loads.
+
+## FlatOut 2 Xbox: settings and picture round (2026-12-17 to 2026-12-18)
+
+- **Compare the presented picture with what the console shows.** "Looks like HDR" had no HDR: the title set a scan-out
+  gamma ramp that the port skipped. Read the title's own calls that touch the display (`SetGammaRamp`, DAC palette)
+  before adding a look; apply the ramp at present and keep the Original gamma row as "the game's own curve".
+- **A post effect needs a presented-shot check.** The port's bloom ran each frame and changed nothing the player sees,
+  because the title draws its own bloom and the pass picked a surface never shown. Check presented shots, not
+  render-surface shots, before a row ships.
+- **Step logs that hold heap addresses differ with the Resolution Scale.** Car object addresses and hashes of memory
+  holding pointers move when a setting takes more memory. Compare positions, the race clock and the twister, not
+  addresses, when proving a setting leaves the race unchanged (same rule for the Picture row: one heap pointer word
+  differed, nothing else).
+- **Prove a "Detail Distance" lever by the presented-frame difference.** Hooking the LOD code and seeing it run proves
+  nothing: all distances x4 changed 0.00 to 0.02 % of the presented bytes in FlatOut 2 and 0.00 % in FlatOut (fog and
+  far plane hide it). A row that shows nothing is not offered.
+- **A held direction in a settings menu must not repeat across a zone change.** Reset the repeat on every focus
+  zone change.
+- **Lifter rules from a second game of one engine:** a lone `int3` is padding only before a 16-byte-aligned function
+  start, and `push ecx` followed by a register save is a prologue. Relift the first game when the lifter changes.

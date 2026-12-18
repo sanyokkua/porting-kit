@@ -200,6 +200,18 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   reported spot first; the owner found it by switching Bloom + AO to Bloom. AO was removed. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
   side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye, and still take the
   owner's eyes seriously: re-check when he disagrees.
+- **A title may set a scan-out gamma ramp** (FlatOut 2 Xbox, 2026-12-17): D3D `SetGammaRamp` (the video DAC's palette on
+  the Xbox; a gamma ramp or a palette on other consoles) maps every pixel on its way to the TV. A port that shows the
+  frame buffer as it is looks brighter and colder, like "HDR" (FlatOut 2's race: about 10 levels darker in green and
+  blue, whites stop at 245). Hook the ramp, apply it at present, and let the Gamma row's Original mean "the game's own
+  curve". Prove it on presented pixels.
+- **A post effect can pick a surface the title never shows** (FlatOut 2, 2026-12-18): the port's bloom ran in every
+  frame, but the presented frame was identical to the last level, because the game draws its own bloom and the pass read
+  another target. Compare presented shots (as the player sees them), not render-surface shots, before offering an effect.
+- **A "Detail Distance" lever must change the presented frame** (FlatOut and FlatOut 2, 2026-12-18): scaling every LOD
+  distance by 4 (the shared append function hooked and the calls seen) changed 0.00 to 0.02 % of the presented bytes;
+  fog and the far plane already hid the difference. Measure the presented-frame difference at several race steps; a
+  hook that only runs is not a feature. Not offered, hook removed.
 
 ## Input
 
@@ -226,6 +238,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - An action that opens a Finder window from a full-screen game must say so in the menu: the window opens behind the game.
 - An FPS counter needs no opaque box (outline the digits), a corner and size choice, and help that says what each number
   is (NFSU: frames shown in the last second; the slowest frame of that second in ms). Check it against the frame log once.
+- **A held direction in a settings menu must not repeat across a zone change** (FlatOut port overlay, 2026-12-17): with
+  three zones (sections, rows, bottom bar), a stick or d-pad held while focus moved to the next zone kept repeating there
+  and ran past the first row. Clear the repeat timer on every zone change and require a new press.
 
 ## Host and build
 
