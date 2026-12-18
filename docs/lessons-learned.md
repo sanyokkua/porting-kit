@@ -591,3 +591,21 @@ gating cull the original view while the renderer draws the wider one, and state 
   zone change.
 - **Lifter rules from a second game of one engine:** a lone `int3` is padding only before a 16-byte-aligned function
   start, and `push ecx` followed by a register save is a prologue. Relift the first game when the lifter changes.
+
+## FlatOut 2 Xbox owner play test 3 (2026-12-18): a hang five functions away from its cause
+
+- **Symptom:** Single Stunt froze at the launch. The frozen loop was the physics broadphase; the cause was a lifted
+  bit-stream reader that lost a byte of each replayed value, through a flag join that re-read a register after a load
+  ([pitfalls](pitfalls.md#code-coverage-recompilers-miss-code)). Every link between them (a NaN body, a NaN keyframe
+  rotation, a negative quantized value) looked like the bug in turn.
+- **Method that found it:** a value probe in the lifted call macro and at each function entry (page watches do not
+  work on Apple Silicon, see [testing-and-debugging](testing-and-debugging.md#finding-who-touches-a-value)), then one
+  probe per run at the entry of the function that produced the bad value, until a value the writer provably never
+  stores. Then a second opinion (Codex) read the reader's lifted C against x86 and named the line in minutes.
+- **Check the writer before the reader:** a runtime probe that the game's own encoder never stores the bad value moved
+  the search from game logic to the lift.
+- Two more x87 lifts were wrong on the way (`fprem` status, `fxtract` dropped): real bugs, but not this one. A fix
+  that does not make the symptom go away is not the cause; keep walking back.
+- A race replay of an owner-recorded race is the fastest proof that a lifter fix changes no race (11,540 batches
+  identical).
+

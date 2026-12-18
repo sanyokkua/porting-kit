@@ -50,6 +50,16 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   The NFS Underground (Xbox) port shares this lifter and is not yet relifted (open item). In FlatOut (Xbox) the same bug
   made 60 fps run at 78 % speed: the game's own slow-motion mode tripped on a wrong flag only at one vblank a frame. A
   frame rate that slows the game can be a lifter bug, not the host.
+- **A flag join must answer from the value saved at the setter, not the register at the branch** (same lifter, FlatOut 2
+  Xbox, 2026-12-18). Two paths set ZF with different instructions on one register (`and ecx, 0x80000007` and a fix-up
+  ending in `inc ecx`); the merged condition re-read `ecx` at the `jne`, after a `mov ecx, [ebx+8]` between them.
+  The game's bit-stream reader then took the unaligned path for byte-aligned reads and lost the last byte of every
+  16-bit value; a replayed rotation decoded to NaN and the physics broadphase looped forever at every stunt launch. The
+  symptom (a hang) was five functions away from the bug. Check that every join condition reads snapshots only.
+- **Rarely used x87 instructions** (FlatOut 2 Xbox): `fprem`/`fprem1` must write the status word (C2 clear when done,
+  C0/C3/C1 from the quotient): the C library's `fmod` loops on `fprem; fnstsw ax; sahf; jp`, and a status left from an
+  unordered compare never ends it. `fxtract` was dropped without a warning, leaving the x87 stack one short. List every
+  x87 mnemonic in a lift and test each one that has no lift test.
 
 ## Concurrency and timing
 

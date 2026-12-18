@@ -148,5 +148,6 @@ Older Macs and external displays not measured.
 |---|---|---|
 | 2026-12-17 | race 1, recorded | no glitches, sound fine; the replay did not match (the race start fix) |
 | 2026-12-17 | race 2 (Desert Oil Field, 4 laps), recorded and replayed | no glitches; replay identical over 11,540 batches. Sky and road over-bright: the scan-out ramp |
+| 2026-12-18 | DMG play test: races, a stunt | graphics, sound, races fine. Stunt hung at the launch: a lifter flag-join bug in the bit reader `0x1C6414` (a zero-flag join re-read `ecx` after a load), fixed. Race map road (`0xDE490`, drawn outside the 2D queue) stayed at its 4:3 place at 16:9, fixed with a hook |
 
-No owner play test of the gamma fix, Hor+ or 60 fps is recorded in the port's docs as of 2026-12-18 (**unverified**).
+The 2026-12-18 play test covered the gamma fix and Hor+ races; the stunt and map fixes are checked by scripted runs, not yet by the owner (**unverified**).
