@@ -161,6 +161,14 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   identical step for step, so the number of joins a title has says nothing about their effect: probe each changed join
   at run time before judging it. Race replays recorded before the fix may not replay the same race afterwards, because
   the game now follows its own code.
+- **Zero-flag join re-reads the register (same lifter, `_make_condition` `__zf_from_dest`; found 2026-12-18).** A join
+  of different result-setters on one register (`and ecx, 7` / `inc ecx`) answered `je`/`jne` from the register at the
+  branch, not from the result saved at the setter (`_fa`). A load into the register between them decided the branch.
+  FlatOut 2's bit reader `0x1C6414` lost a byte of each 16-bit value and stunts hung. Fix: read `_fa`; test
+  `test_flag_join_dest_reload.py`. Races of both FlatOut games unchanged by the relift. **NFS Underground / Underground 2
+  (Xbox) share this lifter: not relifted with this fix yet (open).**
+- **x87:** `fprem`/`fprem1` must write C2/C0/C3/C1 (CRT `fmod` loop); `fxtract` was dropped; `fscale` cast NaN to int.
+  Fixed with tests 2026-12-18 in the FlatOut repo; same open item for the NFS Xbox ports.
 
 ## 5. Kernel / XAPI pitfalls
 
