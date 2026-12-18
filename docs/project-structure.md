@@ -262,6 +262,8 @@ porting-kit/
 
 ## 10. Several games in one repo (PS1 route)
 
+The general layout for several games of any platform is in [section 11](#11-multi-game-repo).
+
 When games share a recompiler and a runtime (the PS1 route: one R3000A recompiler, one hardware runtime), one repo can
 hold several. The first one is a PS1 repo with its first game; the layout below is what it uses.
 
@@ -289,4 +291,41 @@ hold several. The first one is a PS1 repo with its first game; the layout below 
 - Put hooks and per-game facts in the game's folder, never in `runtime/`; the runtime exposes small setters
   (`hw_set_widescreen`, `hw_set_cd_speed`) that hooks call ([platforms/ps1.md](platforms/ps1.md)).
 - Changelog: one `CHANGELOG-<game>.md` per game, or one shared file with a section per game.
+
+## 11. Multi-game repo
+
+Several games of one platform that share the engine can live in one repo with one overlay, one installer and one DMG.
+First used by the FlatOut (Xbox) port, two games, 2026-12-18. It works for any platform and any number of games; the
+PS1 route (section 10) is the same idea with its own build. Start one with
+`template/scripts/new_port.sh --games <id>[=<Title>],... <RepoName> "<Installer title>" <PREFIX> <platform>`.
+
+```text
+<port>/
+  engine/                  the shared engine and host: names no game (a test greps it for game names)
+  overlay/  installer/  mac/  tools/  tests/   shared, as in a single-game repo
+  games/common/            what every game's settings table shares:
+    engine_rows.inc        the rows that act only on the shared renderer, host and audio
+    tests/table_test.cpp   the table test, built once per game against that game's table
+  games/<id>/              one folder per game:
+    game.json              id, title, disc, prefix, bundle_id, ready, not_ready_message, the executable check, copy
+                           list, space_needed_mb (read by the probe and by tools/make_dmg.sh)
+    game.cmake             what the build adds for this game: target <id>_recomp, env prefix, sources, options.cpp
+    options.cpp            the game's settings table; includes ../common/engine_rows.inc
+    hooks, lifter inputs, the game's own tests (tests/test_*.c)
+  docs/PORTING-<id>.md  docs/RESEARCH-<id>.md  docs/settings-audit[-<id>].md   one per game
+```
+
+- **One binary per game.** `cmake -S engine -B build/<id> -DGAME=<id>` builds `<id>_recomp`; without `-DGAME` only
+  the shared tests build. Each game has its own app, bundle id, env prefix and player folder
+  (`~/Library/Application Support/<game title>/`).
+- **Game facts stay in `games/<id>/`.** The engine exposes small hooks; a game's addresses, tables and patches never go
+  into `engine/`. A shared fix is checked in every game before it is committed.
+- **One installer for all games:** `installer.json` schema 2 lists the games; the probe answers which one a disc is
+  ([release-and-installer.md](release-and-installer.md#221-one-installer-several-games-schema-2)).
+- **`"ready": true`** in `game.json` puts a game in the DMG (`tools/make_dmg.sh`, `tools/kit.py --game <id>`,
+  `tests/dmg_no_game_code.sh` with one disc per game). A game that is not ready is still listed, so the probe can say
+  "not finished yet" instead of "unknown game".
+- **Version and changelog:** one `VERSION` and one `CHANGELOG.md` for the repo (the installer's version); under each
+  version a `### <game title>` section per game and a `### Repo` section for shared changes.
+- A single-game repo has no `games/` folder and an `installer.json` schema 1; the same scripts work for both.
 

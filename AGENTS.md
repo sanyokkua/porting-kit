@@ -55,6 +55,9 @@ git clone <this kit> porting-kit && cd porting-kit
 template/scripts/new_port.sh <RepoName> "<Game Title>" <PREFIX> <ps2|xbox|xbox360|other>
 ```
 
+Several games of one platform in one repo: add `--games <id>[=<Title>],...` (one installer, one binary per game;
+[docs/project-structure.md](docs/project-structure.md#11-multi-game-repo)).
+
 This creates `work/<RepoName>/` from `template/repo/`. Put disc images and upstream clones under `work/` too
 (everything there is ignored). Then read the platform file in [docs/platforms/](docs/platforms/), the nearest engine in
 [docs/engines/](docs/engines/), and the closest finished game in [docs/games/](docs/games/README.md). The template's

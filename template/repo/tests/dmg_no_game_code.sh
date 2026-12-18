@@ -16,7 +16,7 @@
 # tests/dmg_no_game_code.sh (GPL-3.0-or-later; themselves from the PS2 port's and NFSU2Deadware's, MIT).
 #   tests/dmg_no_game_code.sh <dmg> [<disc dir>...]      (one extracted disc folder per game in the DMG)
 #
-# TODO(port): set DISC_DIR and MAIN_EXE for this game, add its extensions and generated names to the name list, check the
+# TODO(port): set DISC_DIR and MAIN_EXE_NAME for this game, add its extensions and generated names to the name list, check the
 # thresholds against your own DMG (print the "most recompiled function names" line below: it must stay far under MAX_SUBS),
 # and restrict the code windows to the executable's code sections (a raw XEX is encrypted and compressed: use the decrypted
 # image; a PS2 ELF or an Xbox XBE has plain sections: parse the section table). A check that is skipped says so out loud.

@@ -109,7 +109,7 @@ that are empty, absolute or contain `..` are ignored.
 ### 2.2.1 One installer, several games (schema 2)
 
 One repo can port several games of one platform that share the engine, the overlay and the installer (layout:
-[project-structure.md](project-structure.md#multi-game-repo)). Its DMG holds one installer for all of them. First used
+[project-structure.md](project-structure.md#11-multi-game-repo)). Its DMG holds one installer for all of them. First used
 by the FlatOut (Xbox) port, 2026-12-18; in the template since the same day.
 
 - `installer.json` schema 2 keeps the installer-wide fields at the top (`title`, `prefix`, `platform`, `version`,

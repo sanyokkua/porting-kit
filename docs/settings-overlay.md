@@ -315,6 +315,26 @@ const char *const    *overlay_game_about(void);          /* extra About lines, N
   - write `risk`;
   - set `tweak` on rows that change the game.
 
+### Several games in one repo
+
+A repo with several games ([project-structure.md](project-structure.md#11-multi-game-repo)) builds one binary per game,
+and each binary links one settings table: `games/<id>/options.cpp`. First used by the FlatOut (Xbox) port, 2026-12-18.
+
+- **Shared rows, one file.** The rows that act only on the shared renderer, host and audio (display mode, scale, FPS
+  counter, anti-aliasing, volume, ...) live in `games/common/engine_rows.inc`: their value lists, apply functions and one
+  `ROW_<NAME>` macro per row. Each `options.cpp` includes it once, inside its own translation unit (after `COUNT`,
+  `using namespace ov` and the renderer's `extern "C"` variables), and places the rows in its table where it wants them:
+  `ROW_DISPLAY`, `ROW_SCALE("FO1")`. A macro with a parameter takes the game's key prefix, for keys stored per game. A
+  row with a game hook stays in the game's own file.
+- **Each game's own rows** (its tweaks, its picture modes) and its `OverlayGameInfo` (title, platform, pad, paths hook)
+  are in its `options.cpp`. Keys are per game where the value differs per game (`<GAME_PREFIX>_FPS60`).
+- **One table test for every game:** `games/common/tests/table_test.cpp` is built once per game against that game's
+  table (`OVERLAY_PREFIX="<GAME_PREFIX>"`) and runs the same rules: three help parts, real choices, labels and keys used
+  once, choices rising left to right (`row_order_problem()`), the picture rows defaulting to the console's look. The
+  host functions the rows call are stubbed in the test.
+- **One audit per game:** `docs/settings-audit.md` and `docs/settings-audit-<id>.md` (or one file with a table per
+  game). A shared row is proven in every game, because each game uses the shared code its own way.
+
 ## 8. What to include, and the rules
 
 - **Every visible row works in this game,** proven in the running game: the script moves the row and the picture or the
@@ -343,7 +363,8 @@ Lessons from the old overlays that still hold:
   effects and menu). It works with the menu closed too, so README screenshots come from it.
 - Shots are the stretched drawable: resample 4:3 games to 4:3 before publishing.
 - After any table change, walk every section and take a shot of each:
-  `<PREFIX>_OVERLAY_SCRIPT=8:open,9:shot,10:next,11:shot,12:next,13:shot,14:next,15:shot,16:next,17:shot`.
+  `<PREFIX>_OVERLAY_SCRIPT=8:open,9:shot,10:down,11:shot,12:down,13:shot,14:down,15:shot,16:down,17:shot` (the menu
+  opens on the sections column, so `down` is the next section; `next` is RB and jumps to the bar, since 2026-12-18).
 - `tests/` runs headless in `ctest`: the core (navigation, sections hidden when empty, values, restart tag, settings
   round trip, script parser) and the input map (section 6).
 
