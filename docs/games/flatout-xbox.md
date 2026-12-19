@@ -6,8 +6,8 @@
 | Engine | Bugbear's own, [bugbear-flatout](../engines/bugbear-flatout.md) (FlatOut 1 and 2 share it: same debug path, own physics, Lua, FMOD 3.7x on DirectSound, XMV video) |
 | Region / edition | USA, title id `0x454D0009` (`FlatOut`), region 0x3, `default.xbe` 2,973,696 bytes. No copy protection (every section hash matches the header) |
 | XDK | 5849 (D3D8 QFE15, DSOUND, XMV, WMADEC, XONLINES): the same library versions as the NFS Underground ports, so their XDK hooks are shared by address table |
-| Repo | `flatout-xbox-port` (one repo for FlatOut and FlatOut 2; local, not published as of 2026-12-17) |
-| Status | 2026-12-17: boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+), DMG and headless installer checked; 60 fps (changes the race, off by default). Three owner play tests with a pad (2026-12-17); open: a cosmetic loading bar. Not released |
+| Repo | github.com/sanyokkua/flatout-xbox-port (one repo for FlatOut and FlatOut 2) |
+| Status | **v0.1.0 released 2026-12-19** (with FlatOut 2). Boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), 60 fps (changes the race, off by default), the engine sound fixed (Xbox stereo mix). Six owner play tests with a pad (2026-12-17 to 2026-12-19), no open faults; cosmetic: the loading bar |
 
 ## Lift
 

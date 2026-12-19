@@ -426,10 +426,12 @@ bundled toolchain).
 7. **Docs:** README (section list in [project-structure.md](project-structure.md)), `docs/PORTING.md`, CHANGELOG, NOTICE,
    THIRD_PARTY_NOTICES, `LICENSES/`, `docs/dmg/read-me-first.txt`, `docs/upstream-patches/README.md`, the overlay's row-proof table
    (in `docs/PORTING.md` in the finished ports; the template's `docs/settings-audit.md`).
-8. **Repo name:** if the GitHub repo name differs from the folder or the name in the kit, `git grep` the old name (README,
+8. **Stale pre-release wording:** `git grep -nE 'release candidate|not released|not published|not tagged|not pushed|version not set'`
+   in the port's docs and the kit's game pages; validate `.recomp*.json` against the recomp.fyi schema.
+9. **Repo name:** if the GitHub repo name differs from the folder or the name in the kit, `git grep` the old name (README,
    `read-me-first.txt`, the `SOURCE.txt` that `make_dmg.sh` writes), fix every link and **rebuild the DMG**: the installer
    carries the source link.
-9. **Release, only after the repo owner approves:**
+10. **Release, only after the repo owner approves:**
    - SSH remote (`git@github.com:...`); check the default branch name before pushing (`main` or `master`; a local
      `main` can push to a GitHub `master` with `git push origin main:master`).
    - Annotated tag `v<ver>` (`<game>-v<ver>` where tags clash, for example in a fork).
@@ -441,7 +443,7 @@ bundled toolchain).
    - Bump `VERSION` and add an "Unreleased" CHANGELOG section.
    - If you created the repo with a LICENSE-only first commit (the same GPL text), rebase local history onto it.
      Never force-push.
-10. Update the status table in the docs index and your notes.
+11. Update the status table in the docs index and your notes.
 
 "Prepare the release" is not approval to publish. Commit, build the DMG, run the checks and the clean install, then stop
 and wait for a go-ahead (approval rules: [agent-workflow.md](agent-workflow.md#approvals-and-releases)).

@@ -637,3 +637,31 @@ gating cull the original view while the renderer draws the wider one, and state 
   readable by XGetLaunchInfo. Ask for that review before calling a kernel change done.
 - The sibling game (FlatOut) had the same path and the same close (its first launch is the disc's `dashupdate.xbe`).
   A shared-engine bug found in one game: run the same menu path in the other at once.
+
+## Three releases in one day: FlatOut 0.1.0, NFSU 0.2.2, NFSU2 0.2.1 (2026-12-19)
+
+- **Narrow a sound fault with the player's ears.** "The engine sounds wrong" had four suspects (3D bins mixed dry, a
+  full-range limiter, unramped volume, linear resampling). Asking the owner two questions (only at high revs or at every
+  speed; crackle on fast rev changes or not) pointed at the mix level and the limiter before any code changed. Measure
+  the mix bins (`RECOMP_APU_BIN_STATS`) and the output (RMS, peaks, share above the limiter's knee) before and after.
+- **A shared fix goes to every sibling, decided per game.** The FlatOut sound fix dropped the LFE bin; NFSU sends three
+  movie sounds to LFE only, so it kept LFE at -3 dB. The dashboard refusal kept FlatOut on its sign-in screen; NFSU2
+  tears itself down before the hand-off, so it keeps the old exit (`RECOMP_DASHBOARD_LAUNCH=exit`). Read each game's
+  routing and call path; do not copy the default blindly.
+- **Backports bring fixes back.** Porting FlatOut's engine changes into NFSU and NFSU2 found four shared bugs FlatOut had
+  never hit (the carry for `fcmov` after `add`, `publish_check` passing when `git ls-files` failed, a held direction
+  repeating after an LB/RB zone jump, a zeroed refused launch page read as a title launch). Take them back into the
+  source port and re-run its seeded races.
+- **Parallel backports in worktrees.** One worktree and one agent per sibling repo (`backport/<source>-fixes`), each
+  proving its own races identical step by step and its pictures identical, worked while sessions could not start in
+  untrusted folders. Keep the build dir until the release: rebuilding a DMG after a docs-only change needs the whole
+  lift again.
+- **Release the DMG that was play-tested.** After the owner's last play test only docs changed; the NFS releases carry
+  the exact play-tested DMGs (checksums checked), and the release notes say what changed in the docs. Finish docs before
+  the last DMG when possible, since the installer shows the CHANGELOG.
+- **Pre-release wording to clear at release.** `git grep -nE 'release candidate|not released|not published|not tagged|
+  not pushed|not yet heard|listening test|version not set'` over the port's docs and the kit's game pages and games
+  table found every stale line (README status and install step, CHANGELOG headings, AGENTS status, `.recomp*.json`
+  status and notes, kit tables). Then validate `.recomp*.json` against the recomp.fyi schema.
+- **Name the FlatOut branch by release, not by branch.** Sibling repos' docs had said "flatout-xbox-port, branch
+  `stage1/engine`"; once released, link the repo and the version instead.

@@ -7,8 +7,8 @@
 | Region / edition | USA/Europe disc (one disc, five languages), title id `0x454D0020` (`FlatOut2`), region 0x7, certificate version 0x2 |
 | Image / XBE | trimmed xiso, XDVDFS at offset 0, 2,442,461,184 bytes; `default.xbe` 3,428,352 bytes, entry `0x0013216D`, kernel thunk `0x002DF020`. No copy protection (every section hash matches the header, normal media flags) |
 | XDK | 5849 (D3D8 15, DSOUND 11, XMV, XONLINES 17, D3DX8, XGRAPHC 9; no WMADEC, no XVOCREC): the XDK hooks of FlatOut and the NFSU ports are found by byte signature |
-| Repo | `flatout-xbox-port` (one repo for FlatOut and FlatOut 2; local, not published as of 2026-12-18) |
-| Status | 2026-12-18: playable, 0.1.0 in progress, not released. Boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+), the game's scan-out gamma, 60 fps (changes the race, off by default). Two owner play tests (2026-12-17) |
+| Repo | github.com/sanyokkua/flatout-xbox-port (one repo for FlatOut and FlatOut 2) |
+| Status | **v0.1.0 released 2026-12-19** (with FlatOut). Boots, movies, menus, Career, stunts, derbies, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), the game's scan-out gamma, 60 fps (changes the race, off by default), Xbox Live refused offline without closing. Seven owner play tests (2026-12-17 to 2026-12-19), no open faults |
 
 All facts read from the disc in place and from `default.xbe` (2026-12-16 to 2026-12-18). Addresses are for this XBE only.
 Marks: **[read]** from the disc or the code, **[inferred]** concluded, not proven, **unverified** not tested.
