@@ -54,6 +54,11 @@ good practice, **not** a community standard: the N64Recomp and XenonRecomp READM
 
 - **Read/write watches** on guest addresses (compile-time or env switches) print the writer's guest address. Use them to
   find who writes a bad value or who reads a setting.
+- **Page-protection watches fail on Apple Silicon** when the guest page is 4 KB and the host page 16 KB, and the
+  xboxrecomp runtime's vectored exception handler is a stub. Use a **value probe** instead: a check in the lifted call
+  macro and at each function entry that reads the watched fields and prints the first call after which they went bad,
+  with the guest stack. Walk back one function at a time with probes at the writer's entry (FlatOut 2: NaN body →
+  quaternion blend → keyframe → decoder → bit reader, in five runs).
 - **Wild-call and crash logs** print the guest return address, registers and the last ~16 indirect-call targets. That
   names the culprit at once.
 - **Watchdog:** dump the main thread's guest stack after N seconds to find the wait loop of a hang. `sample <pid>` also

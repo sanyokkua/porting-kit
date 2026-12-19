@@ -563,3 +563,77 @@ One line each; the detail lives in the page linked.
   ([settings-overlay.md](settings-overlay.md#several-games-in-one-repo)).
 
 Symptom lookup: [top-issues.md](top-issues.md).
+
+## A wider view can change the race through what the renderer culls (FlatOut Xbox, 2026-12-17)
+
+When a game's visual systems (particles, effects) take numbers from the same random stream as the simulation, and
+they run only for what the camera sees, any change to the view (Hor+, a wider FOV, a farther cull) changes the stream
+and so the AI and damage. Prove every picture setting with a seeded replay, not with shots alone. Fix by giving the
+gating cull the original view while the renderer draws the wider one, and state what is not drawn at the new edges.
+
+## FlatOut Xbox owner play tests (2026-12-17): three rounds, three silent failures
+
+- **Silent failures need a log grep, not a picture.** All three findings left no crash: sound as noise (the APU read
+  heap addresses without the physical tag), a missing 60 fps (not a bug: no row yet), and Options sliders that did not
+  move (an unlifted, script-registered C function). Before each owner round, grep the scripted run logs for
+  `[ICALL] Failed`, and drive every menu control the player can reach, not only the race route.
+- **Read the game's own scripts to find what a menu calls.** FlatOut's menus are Lua files in its archive; extracted to
+  scratch (never committed), they named the Settings table, and its registration led to the missing function in minutes.
+  Disassembly alone had pointed at the wrong widget.
+- **A wrong speed at one frame rate: look for the game's own speed modes.** 60 fps ran at 78 % because the race loop's
+  frame-time average tripped its quarter-speed mode, through a lifter flag-join bug. Measure game speed (race clock
+  against wall time) at every frame rate a setting offers.
+- **Fake progress bars look broken on a fast Mac.** A loading bar that grows by time towards an estimated total jumps
+  and closes early when loads take no time. It is cosmetic; record it as a known issue rather than slowing loads.
+
+## FlatOut 2 Xbox: settings and picture round (2026-12-17 to 2026-12-18)
+
+- **Compare the presented picture with what the console shows.** "Looks like HDR" had no HDR: the title set a scan-out
+  gamma ramp that the port skipped. Read the title's own calls that touch the display (`SetGammaRamp`, DAC palette)
+  before adding a look; apply the ramp at present and keep the Original gamma row as "the game's own curve".
+- **A post effect needs a presented-shot check.** The port's bloom ran each frame and changed nothing the player sees,
+  because the title draws its own bloom and the pass picked a surface never shown. Check presented shots, not
+  render-surface shots, before a row ships.
+- **Step logs that hold heap addresses differ with the Resolution Scale.** Car object addresses and hashes of memory
+  holding pointers move when a setting takes more memory. Compare positions, the race clock and the twister, not
+  addresses, when proving a setting leaves the race unchanged (same rule for the Picture row: one heap pointer word
+  differed, nothing else).
+- **Prove a "Detail Distance" lever by the presented-frame difference.** Hooking the LOD code and seeing it run proves
+  nothing: all distances x4 changed 0.00 to 0.02 % of the presented bytes in FlatOut 2 and 0.00 % in FlatOut (fog and
+  far plane hide it). A row that shows nothing is not offered.
+- **A held direction in a settings menu must not repeat across a zone change.** Reset the repeat on every focus
+  zone change.
+- **Lifter rules from a second game of one engine:** a lone `int3` is padding only before a 16-byte-aligned function
+  start, and `push ecx` followed by a register save is a prologue. Relift the first game when the lifter changes.
+
+## FlatOut 2 Xbox owner play test 3 (2026-12-18): a hang five functions away from its cause
+
+- **Symptom:** Single Stunt froze at the launch. The frozen loop was the physics broadphase; the cause was a lifted
+  bit-stream reader that lost a byte of each replayed value, through a flag join that re-read a register after a load
+  ([pitfalls](pitfalls.md#code-coverage-recompilers-miss-code)). Every link between them (a NaN body, a NaN keyframe
+  rotation, a negative quantized value) looked like the bug in turn.
+- **Method that found it:** a value probe in the lifted call macro and at each function entry (page watches do not
+  work on Apple Silicon, see [testing-and-debugging](testing-and-debugging.md#finding-who-touches-a-value)), then one
+  probe per run at the entry of the function that produced the bad value, until a value the writer provably never
+  stores. Then a second opinion (Codex) read the reader's lifted C against x86 and named the line in minutes.
+- **Check the writer before the reader:** a runtime probe that the game's own encoder never stores the bad value moved
+  the search from game logic to the lift.
+- Two more x87 lifts were wrong on the way (`fprem` status, `fxtract` dropped): real bugs, but not this one. A fix
+  that does not make the symptom go away is not the cause; keep walking back.
+- A race replay of an owner-recorded race is the fastest proof that a lifter fix changes no race (11,540 batches
+  identical).
+
+## FlatOut 2 Xbox owner play test 6 (2026-12-19): the "crash" was a quit
+
+- The owner's recording ended with the app gone after Xbox Live > New Account > YES. No fault, no trap: the title asked
+  the kernel to reboot into the dashboard (launch page type 1, reason 7), and the port treats every reboot as "exit".
+  Reproduced in one scripted run, cause read from the log's launch-page dump and the guest stack (four lines).
+- Fix at the root, in the shared kernel: a dashboard hand-off for anything but a quit or an error returns to the title
+  with a failure. The title's own code already handles that return (XLaunchNewImage passes an error back); the game
+  stayed on its sign-in screen, twice in a row. A pure policy function made the unit test trivial (fails with "always
+  exit", passes with the policy).
+- A second opinion (Codex, read-only, on the XBE) found two details a game run would not show: the guest
+  `RtlNtStatusToDosError` table had no entry for `STATUS_UNSUCCESSFUL` (generic 317), and the refused launch page stayed
+  readable by XGetLaunchInfo. Ask for that review before calling a kernel change done.
+- The sibling game (FlatOut) had the same path and the same close (its first launch is the disc's `dashupdate.xbe`).
+  A shared-engine bug found in one game: run the same menu path in the other at once.

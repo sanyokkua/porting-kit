@@ -15,6 +15,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Functions referenced only by an immediate** (a `mov` of an address into a table, a pushed callback) are invisible
   to the call graph and to a data-pointer scan. They appear as silent unresolved-call loops when their state runs.
   Run an immediate scan on every new lift.
+- **C functions a script engine calls are registered by pointer** (`push func; push "name"; call register`, e.g. Lua's
+  `__newindex` of a settings table). The game's own scripts are the only callers, so the call graph never reaches them,
+  and the padding rule of an immediate scan misses one that follows a jump table. The symptom is quiet: a menu control
+  that does nothing (FlatOut Xbox: every Options change, the volume sliders included, failed as one
+  `[ICALL] Failed to resolve` line). List every registration pair after each lift and seed the ones that are no function
+  start; grep every play-test log for unresolved indirect calls.
 - False function starts: switch-table data that decodes as a plausible prologue; C++-exception functions with data
   bytes before them that decode as code ("switch jumps outside function" by the hundred): declare them as data ranges.
 - **A byte table right after a jump table decodes as code** and shows up as a "code" stub (NFSU2: after `sub_002571EC`'s
@@ -41,7 +47,19 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   game-logic difference from a reference build (something open that should be locked) can be this bug, not the game. Grep
   every lift for the fallback and read the lifter's join warnings; fix with per-path flag values and test the lifted
   joins against an x86 flag model ([platforms/xbox.md](platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class)).
-  The NFS Underground (Xbox) port shares this lifter and is not yet relifted (open item).
+  The NFS Underground (Xbox) port shares this lifter and is not yet relifted (open item). In FlatOut (Xbox) the same bug
+  made 60 fps run at 78 % speed: the game's own slow-motion mode tripped on a wrong flag only at one vblank a frame. A
+  frame rate that slows the game can be a lifter bug, not the host.
+- **A flag join must answer from the value saved at the setter, not the register at the branch** (same lifter, FlatOut 2
+  Xbox, 2026-12-18). Two paths set ZF with different instructions on one register (`and ecx, 0x80000007` and a fix-up
+  ending in `inc ecx`); the merged condition re-read `ecx` at the `jne`, after a `mov ecx, [ebx+8]` between them.
+  The game's bit-stream reader then took the unaligned path for byte-aligned reads and lost the last byte of every
+  16-bit value; a replayed rotation decoded to NaN and the physics broadphase looped forever at every stunt launch. The
+  symptom (a hang) was five functions away from the bug. Check that every join condition reads snapshots only.
+- **Rarely used x87 instructions** (FlatOut 2 Xbox): `fprem`/`fprem1` must write the status word (C2 clear when done,
+  C0/C3/C1 from the quotient): the C library's `fmod` loops on `fprem; fnstsw ax; sahf; jp`, and a status left from an
+  unordered compare never ends it. `fxtract` was dropped without a warning, leaving the x87 stack one short. List every
+  x87 mnemonic in a lift and test each one that has no lift test.
 
 ## Concurrency and timing
 
@@ -99,6 +117,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Renderer
 
+- **A render target cached by address goes stale when the game reuses the memory.** Symptom: a menu or texture shows
+  white, black or an old picture only after a certain mode was played (FlatOut 2, after a stunt). Drop a target when
+  the game's CPU writes the memory under it (2026-12-18).
+
 - **Model swaps that show at high resolution are the game's own level of detail, not a renderer bug.** Console games pick
   a model by its size on a 480-line screen; at 2000+ lines the swap to a coarser model (often lit differently, so it looks
   "highlighted") is easy to see. Check a 60 fps recording frame by frame: a whole object changes on one frame. Find the
@@ -118,6 +140,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   16:9 on top the picture gets bars on all four sides: let one switch drive both.
 - A game's letterbox "wide screen" under the port's wide framebuffer may draw a second set of gauges at the sides (NFS5
   PC): hold its flag off while the port's aspect is wide.
+- **Moving HUD pieces to the screen edges one 2D batch at a time splits widgets** (FlatOut 2 Xbox): the game flushes
+  its 2D queue many times a frame, so a popup's text and its plate, or a health bar and its portrait, are placed
+  apart, and a framed panel's thin sides look like separate art. Keep the frame's elements, join the pieces of one
+  widget (drawn one right after the other and lying inside, or sharing a whole edge; overlap alone is not enough,
+  widgets overlap on the 4:3 screen) and place the next frame's elements by their piece.
 - **60/120 extra pictures and the game's allocator:** writing back every page an extra picture changed undoes heap pages
   the game's pool allocator took during the picture (NFS5 PC: divide by zero, 3 of 4 runs). Restore identified records.
 - **A FIFO present that takes the newest picture** loses pictures when two finish in one refresh (PC Glide host at 120:
@@ -192,6 +219,18 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   reported spot first; the owner found it by switching Bloom + AO to Bloom. AO was removed. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
   side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye, and still take the
   owner's eyes seriously: re-check when he disagrees.
+- **A title may set a scan-out gamma ramp** (FlatOut 2 Xbox, 2026-12-17): D3D `SetGammaRamp` (the video DAC's palette on
+  the Xbox; a gamma ramp or a palette on other consoles) maps every pixel on its way to the TV. A port that shows the
+  frame buffer as it is looks brighter and colder, like "HDR" (FlatOut 2's race: about 10 levels darker in green and
+  blue, whites stop at 245). Hook the ramp, apply it at present, and let the Gamma row's Original mean "the game's own
+  curve". Prove it on presented pixels.
+- **A post effect can pick a surface the title never shows** (FlatOut 2, 2026-12-18): the port's bloom ran in every
+  frame, but the presented frame was identical to the last level, because the game draws its own bloom and the pass read
+  another target. Compare presented shots (as the player sees them), not render-surface shots, before offering an effect.
+- **A "Detail Distance" lever must change the presented frame** (FlatOut and FlatOut 2, 2026-12-18): scaling every LOD
+  distance by 4 (the shared append function hooked and the calls seen) changed 0.00 to 0.02 % of the presented bytes;
+  fog and the far plane already hid the difference. Measure the presented-frame difference at several race steps; a
+  hook that only runs is not a feature. Not offered, hook removed.
 
 ## Input
 
@@ -218,6 +257,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - An action that opens a Finder window from a full-screen game must say so in the menu: the window opens behind the game.
 - An FPS counter needs no opaque box (outline the digits), a corner and size choice, and help that says what each number
   is (NFSU: frames shown in the last second; the slowest frame of that second in ms). Check it against the frame log once.
+- **A held direction in a settings menu must not repeat across a zone change** (FlatOut port overlay, 2026-12-17): with
+  three zones (sections, rows, bottom bar), a stick or d-pad held while focus moved to the next zone kept repeating there
+  and ran past the first row. Clear the repeat timer on every zone change and require a new press.
 
 ## Host and build
 
@@ -273,9 +315,23 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Emulation buffers sized for the default video mode (a Glide LFB of 2048 x 1024 bytes) overflow at the game's larger
   screen sizes; size them for the mode the game opens (NFS5 PC at 1600 x 1200, 2026-12-09).
 
+- **A DSP stand-in that folds every mix bin into stereo dry is too loud** (FlatOut Xbox, 2026-12-19): the cars'
+  engines (3D voices, bins 6..9 plus the I3DL2 send, bin 10) and the LFE bin were added straight into L/R, so a race
+  filled the output to full scale and a -6 dBFS limiter squashed it: "engine too loud and harsh at high revs". The
+  Xbox's stereo EP overlay drops LFE, bin 10 only feeds the reverb, and 3D bins pass the GP's crosstalk canceller
+  (about 0.565 for a centred sound). Log the per-bin levels in a race (`RECOMP_APU_BIN_STATS`) before tuning a mix.
+  **Dropping LFE is per game:** NFS Underground's EA mixer routes three voices of its intro movies to LFE alone, so
+  NFSU keeps LFE at -3 dB on both sides (2026-12-19).
+- **A limiter over the whole range changes every loud sound.** `c * tanh(x / c)` already takes 0.8 dB off a sample
+  at half its ceiling; keep the output exactly linear below a knee (80 % of full scale) and bend only above it.
+- **Resampler lookahead is guest-visible.** A wider interpolator (4-point Hermite) that fetches more samples ahead
+  moves the voice's play cursor (CBO) and its end notifications a frame earlier; prime its window so it fetches one
+  source sample per output, as before, and test the cursor, not only the samples.
 - A DirectSound write lead sized for one game mode fails in another: NFS5 PC fills every 8 ms at 32 kHz but every
   50 ms at 16 kHz, each time only 5 ms past the write cursor. Let the game layer report its fill interval
   (2026-12-10).
+- **Check the exit status of the command that lists files to publish:** a failing `git ls-files` gave "0 files,
+  PASS" (NFSU backport, 2026-12-19).
 - **A busy app can stall a benchmark for hours.** A music player's window held the CPU below the idle gate of the
   benchmark scripts (NFSU2, 2026-12-16). Check what runs, and tell the owner when a run waits on the gate.
 - **A quarantined DMG breaks test runs.** Copy it with `cp -c` and clear its extended attributes (`xattr -c`) before
@@ -359,3 +415,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Python 3.14 reads ahead 128 KB by default** (2026-12-17): a disc reader opened with plain `open(path, "rb")` served
   bytes it had already buffered after the image file shrank, so a "short read" test passed on 3.13 and failed on 3.14.
   Open disc images with `buffering=0` (reads are large chunks anyway) and keep the shrink test.
+
+- **"The app crashed" at an online menu can be the title asking to leave** (FlatOut 2 Xbox, 2026-12-19). The game's
+  "go to the Xbox Dashboard to create an account?" YES rebooted into the dashboard, and the port's reboot call ended the
+  process. Read the log's last kernel call (`HalReturnToFirmware` and its launch page) before looking for a fault, and
+  never let a hand-off to a console page the port cannot show close the app: return to the game. Walk every online and
+  LAN menu entry of each game with the network reported unplugged.

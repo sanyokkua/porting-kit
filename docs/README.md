@@ -65,6 +65,7 @@ through these docs, phase by phase, with the output each phase must leave.
 - [renderware-studio-hp4.md](engines/renderware-studio-hp4.md): Harry Potter 4 (RenderWare Studio + EA UK), Xbox
 - [ea-uk-x360-hp5-hp6.md](engines/ea-uk-x360-hp5-hp6.md): Harry Potter 5 and 6 (EA UK), Xbox 360
 - [ea-bright-light-hp7.md](engines/ea-bright-light-hp7.md): Harry Potter 7 parts 1 and 2 (EA Bright Light), Xbox 360
+- [bugbear-flatout.md](engines/bugbear-flatout.md): FlatOut and FlatOut 2 (Bugbear), Xbox
 
 ## Where a new fact goes
 

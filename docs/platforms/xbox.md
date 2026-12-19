@@ -161,6 +161,24 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   identical step for step, so the number of joins a title has says nothing about their effect: probe each changed join
   at run time before judging it. Race replays recorded before the fix may not replay the same race afterwards, because
   the game now follows its own code.
+- **Zero-flag join re-reads the register (same lifter, `_make_condition` `__zf_from_dest`; found 2026-12-18).** A join
+  of different result-setters on one register (`and ecx, 7` / `inc ecx`) answered `je`/`jne` from the register at the
+  branch, not from the result saved at the setter (`_fa`). A load into the register between them decided the branch.
+  FlatOut 2's bit reader `0x1C6414` lost a byte of each 16-bit value and stunts hung. Fix: read `_fa`; test
+  `test_flag_join_dest_reload.py`. Races of both FlatOut games unchanged by the relift. **NFS Underground / Underground 2
+  (Xbox) share this lifter: not relifted with this fix yet (open).**
+- **x87:** `fprem`/`fprem1` must write C2/C0/C3/C1 (CRT `fmod` loop); `fxtract` was dropped; `fscale` cast NaN to int.
+  Fixed with tests 2026-12-18 in the FlatOut repo; same open item for the NFS Xbox ports.
+- **Joins with a dead path or an x87 path:** a block nothing enters (padding after an unconditional `jmp`) was counted as a
+  path into the next block, so its unknown flags sent the branch to the never-set `_flags` fallback (never taken); and
+  an `fcomi`/`fucomi`/`sahf` path could not hand CF/ZF/PF to a join whose other paths were `comiss`. FlatOut 2 had one
+  of each in game code (`0x15FE94`, `0x1BD60`). Fixed 2026-12-18 with tests. After a relift, sort the remaining
+  `WARNING flag join` lines by section: those left in D3DX/.rdata data decoded as code (no callers) do not matter.
+- **KPCR fields are per-thread state, not memory:** `fs:[0x24]` (Irql) and `fs:[0x58]` (KPRCB.DpcRoutineActive) were
+  lifted as plain memory. The DirectSound lock reads the IRQL to decide whether to raise; reading 0 inside an interrupt
+  routine it dropped the routine's level to 2 and "lowered" it back (`[IRQLBUG] KfLowerIrql(16) while at 2`, every run
+  of both FlatOut games). Lift them to the runtime's per-thread values (2026-12-18). `fs:[0x20]` (PRCB) and `fs:[0x28]`
+  (current thread) are still shared stand-ins (open). **NFS Xbox ports: same lifter, not relifted (open).**
 
 ## 5. Kernel / XAPI pitfalls
 
@@ -197,8 +215,34 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
 - **Physical addresses:** `MmGetPhysicalAddress` returns heap VAs unchanged; a device that takes physical addresses (APU,
   GPU) must not read the contiguous arena at that number. The GPU had the rule (`dma_resolve`); the APU needed it too
   (heap addresses tagged with bit 26 for DSOUND callers). **Every device that takes physical addresses needs it.**
+- **Stereo downmix of the APU's mix bins** (XDK DirectSound DSP code; the GP executive and the stereo EP overlay
+  matched in FlatOut's XBE, 2026-12-19): FL/FR at 1.0, C at -3 dB to both sides, **LFE dropped**, back L/R folded at
+  -3 dB, **bin 10 (I3DL2 send) never dry**, 3D bins 6..9 through the crosstalk canceller (unity direct path, opposite
+  channel filtered and subtracted; about 0.565 for a sound the same on both sides) and their back pair at -3 dB. A
+  stand-in that runs no DSP program needs these gains; per-voice routes and bin levels: `RECOMP_APU_BIN_STATS=1`.
+- **A dashboard-launch refusal is safe only if the title does not tear down first** (NFSU2, 2026-12-19): NFSU2 stops
+  its worker threads and frees its buffers before asking for the dashboard; refused, it made wild indirect calls.
+  Look for thread ends and frees before `HalReturnToFirmware` and keep a per-game switch
+  (`RECOMP_DASHBOARD_LAUNCH=exit`). Mark a refused launch page type 0xFFFFFFFF ("no launch data"): XGetLaunchInfo
+  reads a zeroed page as a title launch.
+- **Function starts after the padding rules:** `ret; mov edi,edi` before a switch table was decoded as a function
+  (about 100 in NFSU2); after dropping such starts, search the XBE's data for each removed address: CRT math
+  descriptors (sinh/cosh/tanh) point at code after an unaligned int3.
+- **Compare pictures only from runs made alone on the Mac:** reflections and light glows followed host load (up to
+  0.37 % of pixels) in races whose step logs were identical (NFSU2).
 - **Busy-wait stopwatches:** games hold some screens a minimum time on a TSC stopwatch (storage checks of 500/750 ms).
   The emulated TSC runs at the console rate, so the console pauses too: not a bug (can be offered as a tweak).
+- **Offline by design, and a dashboard hand-off is not a quit** (FlatOut 2, 2026-12-19): the console must look
+  unplugged (`PhyGetLinkState` = 0; reporting a link sent FlatOut's XNet into DHCP over a NIC that is not there). Xbox
+  Live menus still reach the title's sign-in screen, and "create a new account, return to the Dashboard?" YES calls
+  XLaunchNewImage -> XWriteTitleInfoAndReboot -> `HalReturnToFirmware(2)` with launch page type 1 (dashboard) and a
+  reason (7 there). A runtime that ends the process on every `HalReturnToFirmware` closes the app: the player sees a
+  crash. Read the launch page: type 1 with reason 0 (main menu) or 1 (error) is a quit; any other reason asks for a
+  dashboard page that does not exist here, so return to the title with `STATUS_UNSUCCESSFUL` (XWriteTitleInfoAndReboot
+  passes `RtlNtStatusToDosError` of it back up; map it to ERROR_GEN_FAILURE in the guest table) and blank the page
+  (XGetLaunchInfo hands back a page whose title id is the running title's). FlatOut first asks for the disc's
+  `dashupdate.xbe` with the same type and reason. Check every title: Xbox Live > sign in > New Account > YES, System
+  Link, and any "network settings" offer.
 - **XInput:** some titles never call XInputOpen on the emulated USB pad; replace XInitDevices / XInputOpen / Close /
   GetCapabilities / GetState / SetState with a direct design fed from `usb_gamepad_report`. SetState completes at once.
 
@@ -263,6 +307,10 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
   menu; NFS Underground showed the same bands in its AO view (under an overpass, along the road) and lost the choice
   too (2026-12-17). Treat screen-space AO as a risk on racing games with long grazing surfaces.
 - Post effects keyed on "3D scene" draw counts need per-game thresholds (`NFSU2_POST_MIN_DRAWS`).
+- **Render targets outlive their memory:** the renderer keeps targets by guest address. When the title frees a target
+  and loads a texture there, the old target stands in for the texture (FlatOut 2: after a stunt the menu's backdrop and
+  video showed the stunt's white-cleared targets). Drawing never reaches guest memory here, so a change in the bytes
+  under a target means it was reused: drop it (once a frame, 2026-12-18). `RECOMP_MTL_PROBE=1` logs such writes.
 
 ### Typical render sizes (for Resolution Scale)
 
@@ -312,6 +360,7 @@ Engine names keep the `NFSU2_` / `RECOMP_` prefix in every port.
 | `RECOMP_WATCHDOG_SECS=<s>` | the main thread's guest stack mid-run (find the wait loop) |
 | `RECOMP_EVT_TRACE` | every NtSetEvent / wait |
 | `RECOMP_AUDIO_DUMP=<file>,<start>,<secs>`, `RECOMP_APU_VOICE_LOG` | exact output PCM; per-voice samples |
+| `RECOMP_APU_BIN_STATS=1` | every 5 s the busy mix bins' RMS and the folded level; each voice's routes; voices past full scale |
 | `RECOMP_PATH_STACK=<substring>` | call chain of a file open |
 | `RECOMP_SPLIT_WHO` | return-address histogram of render-pass splits |
 | `NFSU2_OVERLAY_SCRIPT`, `NFSU2_OVERLAY_SHOT` | drive the overlay, screenshot the drawable (works with the menu closed) |
