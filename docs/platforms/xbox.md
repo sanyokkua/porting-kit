@@ -264,6 +264,19 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
   too (2026-12-17). Treat screen-space AO as a risk on racing games with long grazing surfaces.
 - Post effects keyed on "3D scene" draw counts need per-game thresholds (`NFSU2_POST_MIN_DRAWS`).
 
+### Typical render sizes (for Resolution Scale)
+
+Typical, not measured per game:
+- Most games: 640×480 at 4:3 (NFS Underground, HP3 measured in the kit: 1x = 640×480).
+- Some: 720×480 (480p), often anamorphic 16:9 when the dashboard's widescreen option is on; PAL 640×576 or 720×576.
+- A few: 1280×720 (720p) or 1080i output.
+- From 640×480: 3x fills a 1440p monitor, 5x a 4K TV ([worked example](../settings-overlay.md#resolution-scale-2026-12-17)).
+
+Measure each game's own base at 1x and record it with its scale table in the game page
+([games/README.md](../games/README.md#resolution-scale-table),
+[settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17)). These are starting guesses, not facts about
+a game.
+
 ## 7. Input
 
 - **LB = White, RB = Black** (as xemu does); keyboard Q = White, E = Black.

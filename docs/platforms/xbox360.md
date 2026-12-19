@@ -388,6 +388,20 @@ which.
   `NFSMW_PIPELINE_WARMUP`, the `[resolve]` per-frame line, `param_gen` shaders in the first minutes of a night level,
   logged predicated packets for one frame, and the `// ERROR` drop count.
 
+### Typical render sizes (for Resolution Scale)
+
+Typical, not measured per game:
+- Output 1280×720 (some games also 1080p output). Many games render below it and let the display scaler stretch the
+  picture: HP7 DH1 renders 1152×720; HP5 and HP6 use a 1280×736 front buffer shown as 1280×720 (measured in the kit).
+  Sub-HD sizes such as 1024×600 or 1152×640 are common on this console (not measured here).
+- The base is the size the game renders, not the 1280×720 output. From 720 lines: 2x fills a 1440p monitor and 3x a 4K
+  TV exactly; fractional steps (1.5x) follow the same rule.
+
+Measure each game's own base at 1x and record it with its scale table in the game page
+([games/README.md](../games/README.md#resolution-scale-table),
+[settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17)). These are starting guesses, not facts about
+a game.
+
 ## 9. Compile time
 
 A 151 MB generated tree (176 files, the EA UK engine) compiles with Apple CLT clang at -O3 in about 50 s on 8 jobs (M1

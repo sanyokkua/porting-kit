@@ -34,7 +34,7 @@ Phases, the play-test loop, working rules and the after-session routine. Strateg
 | 4. Boot | Title screen | One blocker per log line. Read the reference recomp or emulator (Xenia, xemu, PCSX2) for each missing behaviour. |
 | 5. Determinism / smoke gate | A scripted test passes repeatably | Keep it in `ctest`, run it after every change. Examples: a demo replay with 0 differing checksums; a boot-and-press-start smoke script. |
 | 6. Play | A tester plays a level | Renderer gaps, input, saves, movies, sound. Play tests drive this phase. |
-| 7. Features | Overlay rows, tweaks | Frame rate, widescreen, skips: only with a test that reaches the scene. |
+| 7. Features | Overlay rows, tweaks | Frame rate, widescreen, skips: only with a test that reaches the scene. Resolution Scale: measure the game's base render size at 1x, record the scale table in the game doc, and let the help name each step's size and the best step for the display ([settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17)). |
 | 8. Release | DMG, clean install, docs, tag | [release-and-installer.md](release-and-installer.md). |
 
 Reuse first: start from the nearest finished port (same platform stack, else same host). Copy and retarget names.

@@ -83,6 +83,9 @@ Do the phases in order. A phase is done only when its output exists. Write the o
 - A hand edit inside generated output (not a scripted post-lift patch), or game files / generated code staged in git.
 - "Fixed" without a before/after at the reported place.
 - A settings row with no proof it does anything in this game, or with no plain-language help.
+- A Resolution Scale row whose help does not say what each step gives in this game (its size and tier, from the
+  game's measured base render size) and which step suits the player's display; or a base size taken from the
+  platform instead of measured ([settings-overlay.md](../../settings-overlay.md#resolution-scale-2026-12-17)).
 - Someone else's code copied in where we could write our own, or a new GPL/LGPL dependency with no written reason.
 - A push or release without the repo owner's explicit go-ahead for that action.
 

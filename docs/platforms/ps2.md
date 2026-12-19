@@ -140,6 +140,20 @@ interpreter before blaming the game. Find the code with a read/write watch build
 - **Lighting vs PCSX2:** compare a pixel of a static screen against a PCSX2 screenshot before changing anything; PCSX2's
   own blending can over-brighten.
 
+### Typical render sizes (for Resolution Scale)
+
+Typical, not measured per game:
+- NTSC: 640×448 or 512×448 (480i with a smaller frame), some 640×480; PAL: 640×512 or 512×512.
+- Field rendering: some games draw each field at half height (640×224) and the base is that, not 448.
+- A few games offer 480p (640×480 progressive); 720p or 1080i output is rare.
+- The picture is shown at 4:3, or 16:9 when the game has an anamorphic widescreen option; a 512-wide base is stretched
+  to that shape, so count lines, not width.
+
+Measure each game's own base at 1x and record it with its scale table in the game page
+([games/README.md](../games/README.md#resolution-scale-table),
+[settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17)). These are starting guesses, not facts about
+a game.
+
 ## 7. Tools and env switches
 
 Names are per port (`HP2_*`, `HP1_*`); a new port should keep the same shapes with its own prefix.

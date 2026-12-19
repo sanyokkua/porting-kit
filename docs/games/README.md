@@ -64,9 +64,36 @@ Page template:
 ## Hooks and addresses            table: what | address | status
 ## Problems found and fixes       table: symptom | cause | fix
 ## Settings overlay rows shipped  pages and rows; what was hidden and why
+## Resolution Scale               measured base render size, the scale table, best step per display (below)
 ## Verified                       what was proven, how
 ## Open                           what is not done or not checked
 ```
+
+## Resolution Scale table
+
+Every game page records what each Resolution Scale step gives in this game, so the overlay help, the README and the
+settings audit can say it ([settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17)):
+
+- **Base render size**, measured in the running game at 1x (the 3D render target, not the console's video output),
+  with the date and how it was measured. Note other sizes the game uses (menus, videos, split screen) and the picture's
+  shape (4:3, 16:9). The platform's usual sizes in [platforms/](../platforms/) are only a starting guess.
+- **Scale table**: one line per offered step, scale → size → tier.
+- **Best step** for a MacBook Air 13" (2560×1664), a 1440p monitor (2560×1440) and a 4K TV (3840×2160).
+- **Cost**: the highest step that holds the target frame rate on the Macs tested (frame times from a bench).
+
+```
+## Resolution Scale
+Base: 640×480 (4:3), measured 2026-12-17 from the 1x render target log; menus the same.
+| Scale | Size | Tier |
+|---|---|---|
+| 1x | 640×480 | SD |
+| 2x | 1280×960 | HD 720p |
+| ... | | |
+Best step: MacBook Air 13" 4x, 1440p monitor 3x, 4K TV 5x. M1 Pro holds 60 fps up to 6x in a race.
+```
+
+The template's `resolution_scale_test` computes the same numbers; put the base into the port's options table
+(`BASE_W`, `BASE_H` in the template's sample) so the overlay help shows them.
 
 Keep each fact in one place: a lesson that applies to the whole engine goes on the engine page; one that applies to a
 console goes in the platform notes; one that applies to any port goes in the top issues page.

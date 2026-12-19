@@ -41,7 +41,7 @@ cc() {   # cc <name> <flags...> -- <source>
   step "compile $name"
   clang++ $WARN "$@"
 }
-for src in core/overlay_core.cpp core/overlay_draw.cpp input/input_map.cpp input/consoles.cpp example_options.cpp; do
+for src in core/overlay_core.cpp core/overlay_draw.cpp core/resolution_scale.cpp input/input_map.cpp input/consoles.cpp example_options.cpp; do
   cc "$src" $OURS -DOVERLAY_PREFIX='"CHECK"' -c "$HERE/$src" -o "$BUILD/$(basename "$src").o"
 done
 cc core/draw_imgui.cpp $OURS -c "$HERE/core/draw_imgui.cpp" -o "$BUILD/draw_imgui.o"
@@ -72,7 +72,7 @@ step "compile imgui_impl_metal.mm"
 clang++ -std=c++17 -Wno-deprecated-declarations -fobjc-arc -x objective-c++ -I$IMGUI -c "$IMGUI/backends/imgui_impl_metal.mm" -o "$BUILD/imgui_impl_metal.o"
 
 # ---- every backend with every SDL adapter must link ----
-CORE="$BUILD/overlay_core.cpp.o $BUILD/overlay_draw.cpp.o $BUILD/input_map.cpp.o $BUILD/consoles.cpp.o $BUILD/example_options.cpp.o $BUILD/draw_imgui.o"
+CORE="$BUILD/overlay_core.cpp.o $BUILD/overlay_draw.cpp.o $BUILD/resolution_scale.cpp.o $BUILD/input_map.cpp.o $BUILD/consoles.cpp.o $BUILD/example_options.cpp.o $BUILD/draw_imgui.o"
 IMGUI_OBJS="$BUILD/imgui.o $BUILD/imgui_draw.o $BUILD/imgui_tables.o $BUILD/imgui_widgets.o"
 for backend in metal vulkan; do
   for sdl in 3 2; do
@@ -107,13 +107,15 @@ clang++ $TESTFLAGS "$HERE/tests/input_map_test.cpp" "$HERE/input/input_map.cpp" 
 clang++ $TESTFLAGS "$HERE/tests/overlay_core_test.cpp" "$HERE/core/overlay_core.cpp" "$HERE/core/overlay_draw.cpp" \
   "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" -o "$BUILD/overlay_core_test"
 clang++ $TESTFLAGS "$HERE/tests/example_table_test.cpp" "$HERE/example_options.cpp" "$HERE/core/overlay_core.cpp" \
-  "$HERE/core/overlay_draw.cpp" "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" -o "$BUILD/example_table_test"
+  "$HERE/core/overlay_draw.cpp" "$HERE/core/resolution_scale.cpp" "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" \
+  -o "$BUILD/example_table_test"
+clang++ $TESTFLAGS "$HERE/tests/resolution_scale_test.cpp" "$HERE/core/resolution_scale.cpp" -o "$BUILD/resolution_scale_test"
 if [ $HAVE_SDL2 = 1 ]; then      # keys are scancodes: needs the SDL2 adapter itself
   clang++ $TESTFLAGS -I$SDL2_INCLUDE "$HERE/tests/sdl2_key_test.cpp" "$HERE/sdl/overlay_sdl2.cpp" "$HERE/core/overlay_core.cpp" \
     "$HERE/core/overlay_draw.cpp" "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" -L$SDL2_LIB -lSDL2 -o "$BUILD/sdl2_key_test"
   KEY_TEST=sdl2_key_test
 else step "skipped: no SDL2 (tests/sdl2_key_test.cpp)"; KEY_TEST=; fi
-for t in input_map_test overlay_core_test example_table_test $KEY_TEST; do
+for t in input_map_test overlay_core_test example_table_test resolution_scale_test $KEY_TEST; do
   step "run $t"
   "$BUILD/$t"
 done
