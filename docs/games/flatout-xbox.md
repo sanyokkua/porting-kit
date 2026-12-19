@@ -41,6 +41,11 @@ Shared Xbox runtime, all with tests; NFSU/NFSU2 not re-checked as of 2026-12-17:
 - The colour clear value must be converted from the surface's format (R5G6B5 shadow map cleared to 0xFFFF became cyan).
 - File buffers in committed extended memory (`RECOMP_EXT_VMA`) were refused by the kernel bridge: saves had no data.
 - setjmp slots of returned frames, 4 KB commits on 16 KB host pages, XNET with no cable (`PhyGetLinkState`).
+- Engine too loud and harsh at high revs (play test 5): the DSP stand-in added the 3D bins, LFE and the reverb send
+  dry, a race reached full scale and a -6 dBFS limiter squashed it. Fixed with the Xbox's stereo downmix gains, a
+  limiter linear to 80 %, per-frame volume ramps and Hermite resampling (2026-12-19; seeded races identical; the
+  owner's listening test pending). FlatOut's mono effects route to C and LFE (two routes each); race engines are 3D
+  voices (HRTF submix bins 6 8 7 9, slot 4 to bin 10).
 
 ## Game clock and proof
 

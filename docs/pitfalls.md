@@ -315,6 +315,16 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Emulation buffers sized for the default video mode (a Glide LFB of 2048 x 1024 bytes) overflow at the game's larger
   screen sizes; size them for the mode the game opens (NFS5 PC at 1600 x 1200, 2026-12-09).
 
+- **A DSP stand-in that folds every mix bin into stereo dry is too loud** (FlatOut Xbox, 2026-12-19): the cars'
+  engines (3D voices, bins 6..9 plus the I3DL2 send, bin 10) and the LFE bin were added straight into L/R, so a race
+  filled the output to full scale and a -6 dBFS limiter squashed it: "engine too loud and harsh at high revs". The
+  Xbox's stereo EP overlay drops LFE, bin 10 only feeds the reverb, and 3D bins pass the GP's crosstalk canceller
+  (about 0.565 for a centred sound). Log the per-bin levels in a race (`RECOMP_APU_BIN_STATS`) before tuning a mix.
+- **A limiter over the whole range changes every loud sound.** `c * tanh(x / c)` already takes 0.8 dB off a sample
+  at half its ceiling; keep the output exactly linear below a knee (80 % of full scale) and bend only above it.
+- **Resampler lookahead is guest-visible.** A wider interpolator (4-point Hermite) that fetches more samples ahead
+  moves the voice's play cursor (CBO) and its end notifications a frame earlier; prime its window so it fetches one
+  source sample per output, as before, and test the cursor, not only the samples.
 - A DirectSound write lead sized for one game mode fails in another: NFS5 PC fills every 8 ms at 32 kHz but every
   50 ms at 16 kHz, each time only 5 ms past the write cursor. Let the game layer report its fill interval
   (2026-12-10).

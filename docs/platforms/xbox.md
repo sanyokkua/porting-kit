@@ -215,6 +215,11 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
 - **Physical addresses:** `MmGetPhysicalAddress` returns heap VAs unchanged; a device that takes physical addresses (APU,
   GPU) must not read the contiguous arena at that number. The GPU had the rule (`dma_resolve`); the APU needed it too
   (heap addresses tagged with bit 26 for DSOUND callers). **Every device that takes physical addresses needs it.**
+- **Stereo downmix of the APU's mix bins** (XDK DirectSound DSP code; the GP executive and the stereo EP overlay
+  matched in FlatOut's XBE, 2026-12-19): FL/FR at 1.0, C at -3 dB to both sides, **LFE dropped**, back L/R folded at
+  -3 dB, **bin 10 (I3DL2 send) never dry**, 3D bins 6..9 through the crosstalk canceller (unity direct path, opposite
+  channel filtered and subtracted; about 0.565 for a sound the same on both sides) and their back pair at -3 dB. A
+  stand-in that runs no DSP program needs these gains; per-voice routes and bin levels: `RECOMP_APU_BIN_STATS=1`.
 - **Busy-wait stopwatches:** games hold some screens a minimum time on a TSC stopwatch (storage checks of 500/750 ms).
   The emulated TSC runs at the console rate, so the console pauses too: not a bug (can be offered as a tweak).
 - **Offline by design, and a dashboard hand-off is not a quit** (FlatOut 2, 2026-12-19): the console must look
@@ -332,6 +337,7 @@ Engine names keep the `NFSU2_` / `RECOMP_` prefix in every port.
 | `RECOMP_WATCHDOG_SECS=<s>` | the main thread's guest stack mid-run (find the wait loop) |
 | `RECOMP_EVT_TRACE` | every NtSetEvent / wait |
 | `RECOMP_AUDIO_DUMP=<file>,<start>,<secs>`, `RECOMP_APU_VOICE_LOG` | exact output PCM; per-voice samples |
+| `RECOMP_APU_BIN_STATS=1` | every 5 s the busy mix bins' RMS and the folded level; each voice's routes; voices past full scale |
 | `RECOMP_PATH_STACK=<substring>` | call chain of a file open |
 | `RECOMP_SPLIT_WHO` | return-address histogram of render-pass splits |
 | `NFSU2_OVERLAY_SCRIPT`, `NFSU2_OVERLAY_SHOT` | drive the overlay, screenshot the drawable (works with the menu closed) |
