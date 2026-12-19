@@ -31,6 +31,20 @@ interpreter.
 Let the owner play the reported place once with a pad recorder on (NFSU2: `NFSU2_PAD_RECORD`). Tests replay his exact
 inputs by race step (`NFSU2_PAD_REPLAY`), so the reported spot is reached the same way every time. Count a replay only
 when its step log equals the owner's. A change to game logic (a lifter fix) makes older recordings replay another race.
+
+A replay that has left the recording does not stop by itself: the game keeps stepping with input meant for another
+place, writes step lines, shows a window, and sits in some menu. A growing step log or an open window is no sign of
+progress. Rules (HP1 Xbox, 2026-12-19, where a split replay ran on for 25 minutes and was reported as "running"):
+- Compare the replay's step log with the recording **while it runs** and stop at the first difference (the kit's
+  `record_play.sh` checks every 5 s and prints `DIFFER at line N`). Report progress as "identical up to tick N", never
+  as a tick count alone.
+- Before saying where a replay is, compare its last state line with the recording's line at the same tick.
+- Record the settings with the pad (`settings.ini` next to `pad.rec`) and start the replay with them; Tweaks change the
+  world.
+- A fix to anything that changes world steps under a setting (a tweak that repeats ticks, a lifter fix, a load-timing
+  fix) invalidates every recording made with that setting on. Say so when the fix lands; prove the fix with a
+  proof-only switch that keeps the old behaviour up to a tick (`HP1_FF_OLD_UNTIL`, `HP1_SYNC_LOADS_UNTIL`), then
+  ask for a new recording.
 A freeze-and-tweak mode (`NFSU2_FREEZE` with a control file, [platforms/xbox.md](platforms/xbox.md#8-tools-and-switches))
 holds one moment and lets you hide, pick and override draws and show single inputs without restarting.
 

@@ -89,6 +89,16 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Time hacks:** repeat the game tick, skip render and present per pass; do not speed vblank (ceilings around 1.3x,
   over about 10x starves the timer thread). Real-time clocks (cut clocks, speech) are not sped by extra ticks. Never
   widen a hack to everything per frame without a test at the scene.
+- **Repeat the game tick only in the mode the game itself calls it in.** HP1 Xbox's Skip Cutscenes ran the tick 8 times
+  a frame; when the first repeat started a cut, the other 7 ran the level script inside the cut, reached a help
+  message, and the message's end went straight back to play: the cut's fade-in never ran and the world stayed black
+  (the renderer skips the world while the fade is fully out). Check the game's mode before every repeat, and test each
+  tweak that repeats ticks across a scene-to-cut change (2026-12-19).
+- **Games leak handles the console never runs out of.** HP1 Xbox creates an event for every rumble and never closes it;
+  a 256-entry guest-object table filled after about 4 minutes, XInput then sent the rumble without its event, the wait
+  returned at once, and the USB completion wrote into a dead stack frame (wild indirect calls, a hang an hour later in
+  another level). Size kernel tables like the console's handle table and hash them; log "table full" loudly
+  (2026-12-19).
 - Only the event-pumping main thread may enumerate, open or close pads.
 - A write watch that opens a whole host page (16 KB) while neighbouring guest pages (4 KB) have GPU reads pending lets
   vertex data tear for one frame; wait for pending reads of neighbours.
