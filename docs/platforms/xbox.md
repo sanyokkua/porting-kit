@@ -246,6 +246,28 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
 - **XInput:** some titles never call XInputOpen on the emulated USB pad; replace XInitDevices / XInputOpen / Close /
   GetCapabilities / GetState / SetState with a direct design fed from `usb_gamepad_report`. SetState completes at once.
 
+- **Switch arms lost when a function is cut before its jump table (found 2026-12-19, Chamber of Secrets on the kit
+  lifter).** The function list ended a dispatcher early in three ways: a gap-prologue start right after an arm's `ret`,
+  a seed placed on a shared epilogue, or an end at the first `ret` when a 2-entry table was too short to measure. The
+  table reader then stopped at the first arm outside the range; with slot 0 outside, no switch was emitted at all (a
+  plain indirect tail). Seeding the arms only hides it (they jump back into the middle of the dispatcher). Fix in the
+  translator (`discover_switch_extents`): decode the code reachable from the table's arms up to the table, bounded by
+  the dispatch's own `cmp`/`ja` (and byte map), and lift it in one body; an arm that is an entry of its own (seeded,
+  hooked, another function's start) is not inlined, so a manual replacement still applies; a reached `nop` at the old
+  end is code, not padding; a nested switch inside an arm gets its labels wherever its table is. **Check every lift:
+  `tools/switchaudit.py` must show no SHORT switch outside alias copies** (an arm with its own body reached through
+  dispatch shows as SHORT; read each one).
+- **False entries from data words (same date).** The data-table pass made a function entry for every data word that
+  equals an instruction boundary. `0x000C0001` is a common constant; `0xC0001` was the `je` right after a `test eax,
+  eax`, so the lifted "function" began with a branch on a flag nothing set (`_flags`, always 0): a null check lost. An
+  older port patched the generated C by hand after every lift. Fix: no alias entry where nothing reaches the address
+  (no branch, call or immediate), its code reads a flag before setting one, and the code running straight into it
+  sets flags. **Check:** no lifted function may open on `if (_flags`.
+- **Review a lifter change with a second model.** The first version of both fixes above passed the game's audits and a
+  smoke run; an independent review constructed five inputs that broke it (an extra data word read as an arm, a nested
+  table in `.rdata`, a reached `nop`, a real pointer-only callee starting with `adc` after the caller's `clc`, an arm
+  with a hook). All five were real; two occurred in real lifts. Write one failing test per case before fixing.
+
 ## 6. Renderer (NV2A on Metal)
 
 The NFS titles draw with vertex programs and almost no fixed-function state; the Harry Potter titles used much more.
@@ -270,7 +292,11 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
 - **Feedback copies:** make no copy for a stage the combiners never read (`nv2a_psh_reads_tex`): one title went from 24
   to 60 fps.
 - **Movies through the video overlay (PVIDEO):** older titles play XMV through `UpdateOverlay` / `EnableOverlay`; draw
-  them as a movie layer at present.
+  them as a movie layer at present. XDK 5028 (Chamber of Secrets) writes the same register block as later XDKs
+  (verified with `RECOMP_PVIDEO_TRACE=1`: BUFFER 1, YUY2 `FORMAT 0001xxxx`, two surfaces taking turns). **The title does
+  not flip while a movie plays:** frame dumps taken at flips keep showing the last 3D frame and the frame counter stands
+  still, so a working movie looked missing. Dumps now compose the overlay (`<stem><frame>_ov<n>.bmp`), and the log says
+  `video overlay: showing WxH` when a movie starts.
 - **InsertCallback (XDK 5028):** callback and argument go through two clear-value registers that PGRAPH latches; hold
   them until the trap is taken (without it: a crash in about 1 of 6 boots under load, the pair overwritten by a later Z
   clear before the deferred DPC read it).
@@ -339,6 +365,10 @@ a game.
 - **Only the event-pumping (main) thread may enumerate, open or close pads.** sdl2-compat rebuilds one unlocked global pad
   list; a game-thread rescan double-freed it when a pad went to sleep (SIGABRT seen only in a clean-install run).
   `xbox_input_rescan()` runs on the main thread; stress with `NFSU2_PAD_HOTPLUG_TEST=<ms>`.
+
+- **A game chooses the learned stick range** (`int game_stick_range(void)` in `games/<id>/game.c`, required;
+  `RECOMP_STICK_RANGE=0/1` overrides for A/B). Chamber of Secrets turns it on (its run needs the stick at the edge);
+  HP1 and the racing games keep their input as it was.
 
 ## 8. Tools and switches
 

@@ -123,6 +123,11 @@ by the FlatOut (Xbox) port, 2026-12-18; in the template since the same day.
 - A known game whose port is not finished: the probe answers `not_ready` with a message; Continue stays off. In the
   FlatOut repo each `games/<id>/game.json` has `"ready"` and `"not_ready_message"`.
 - The install script gets `PORT_GAME=<id>` (not set with schema 1).
+- The copy step copies only the top-level names in `games/<id>/game.json` `"copy"` (each must be on the disc; the Xbox
+  update files `update.xbe`, `dashupdate.xbe`, `$SystemUpdate` never). A game that keeps its data as loose files at the
+  disc root (Chamber of Secrets: about 1,000 `.geo`/`.gdt`/`.snd`/`.xmv` files) sets `"copy_rest": true`: the `copy`
+  names are still required, and the rest of the root is copied too. Add the game's own data types to
+  `tools/publish_check.sh` and `tests/dmg_scan.py`.
 - Each game has its own app, player folder, saves and manifest. Remove and Rebuild act on one game and never touch
   another game's folders; a target inside another game's player folder is refused. The tests prove that removing one
   game leaves the other byte-identical.

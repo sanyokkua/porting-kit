@@ -349,6 +349,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Git and repo hygiene
 
+- **A worktree cut before a fix runs the old bug.** Parallel agents each work on a branch from the base of their start;
+  when the base gains a renderer fix, their proof runs (with real windows) still show the old picture, and the owner
+  sees it (Chamber of Secrets, 2026-12-19: the flat fog haze after the fog unit had landed). Merge the base into each
+  open branch after every shared fix, relift when the lifter or the seeds changed, and treat proofs made before the
+  merge as void. Check with `git merge-base --is-ancestor <fix> HEAD` before reporting a picture.
+
 - Commit the pristine upstream import first, then your edits (`git archive` into a scratch dir, add, commit).
 - Never commit game data, discs, executables or generated code. Check `.gitignore` for the game folder (an extractor that
   ignores `-d` drops a game folder in the repo root, one `git add -A` from a commit).

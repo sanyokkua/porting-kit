@@ -101,6 +101,14 @@ stay credited ([principles.md](principles.md#3-our-own-code)). Status: [games/nf
   rows) carries the old design over. A second person marks title facts against the old author's design before the
   writer sees the sheet.
 - Keep the blocklist and its source outside the repository and out of the writer's reach.
+- **The marking also checks the evidence.** For Chamber of Secrets (2026-12-19) a second model marked each sheet line
+  FACT or DESIGN against the disassembly and the old notes. It found that the "3 of 3 freezes before, 3 of 3 passes
+  after" written under a spawner guard from another project belonged to a different fix (a lost code tail, already
+  fixed in the new lift). With no measured failure left and a change to retail behaviour, the guard was dropped instead
+  of rewritten. Ask the marker to check that each proof belongs to the item it is written under.
+- **Small tweaks still go through a writer, and the writer corrects the sheet.** The Skip Logo Movies writer (one hook,
+  one pure function and its test, gate 0 hits; only the hook API idioms matched the old code) found the sheet's boot
+  order wrong (the EA logo plays before Warner) and the names prefixed `D:\`.
 - The gate's allowlist grows as the work goes on; note its state in the evidence.
 
 **Order used, and merge conflicts**
