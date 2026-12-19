@@ -220,6 +220,16 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   -3 dB, **bin 10 (I3DL2 send) never dry**, 3D bins 6..9 through the crosstalk canceller (unity direct path, opposite
   channel filtered and subtracted; about 0.565 for a sound the same on both sides) and their back pair at -3 dB. A
   stand-in that runs no DSP program needs these gains; per-voice routes and bin levels: `RECOMP_APU_BIN_STATS=1`.
+- **A dashboard-launch refusal is safe only if the title does not tear down first** (NFSU2, 2026-12-19): NFSU2 stops
+  its worker threads and frees its buffers before asking for the dashboard; refused, it made wild indirect calls.
+  Look for thread ends and frees before `HalReturnToFirmware` and keep a per-game switch
+  (`RECOMP_DASHBOARD_LAUNCH=exit`). Mark a refused launch page type 0xFFFFFFFF ("no launch data"): XGetLaunchInfo
+  reads a zeroed page as a title launch.
+- **Function starts after the padding rules:** `ret; mov edi,edi` before a switch table was decoded as a function
+  (about 100 in NFSU2); after dropping such starts, search the XBE's data for each removed address: CRT math
+  descriptors (sinh/cosh/tanh) point at code after an unaligned int3.
+- **Compare pictures only from runs made alone on the Mac:** reflections and light glows followed host load (up to
+  0.37 % of pixels) in races whose step logs were identical (NFSU2).
 - **Busy-wait stopwatches:** games hold some screens a minimum time on a TSC stopwatch (storage checks of 500/750 ms).
   The emulated TSC runs at the console rate, so the console pauses too: not a bug (can be offered as a tweak).
 - **Offline by design, and a dashboard hand-off is not a quit** (FlatOut 2, 2026-12-19): the console must look
