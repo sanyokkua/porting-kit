@@ -401,3 +401,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Python 3.14 reads ahead 128 KB by default** (2026-12-17): a disc reader opened with plain `open(path, "rb")` served
   bytes it had already buffered after the image file shrank, so a "short read" test passed on 3.13 and failed on 3.14.
   Open disc images with `buffering=0` (reads are large chunks anyway) and keep the shrink test.
+
+- **"The app crashed" at an online menu can be the title asking to leave** (FlatOut 2 Xbox, 2026-12-19). The game's
+  "go to the Xbox Dashboard to create an account?" YES rebooted into the dashboard, and the port's reboot call ended the
+  process. Read the log's last kernel call (`HalReturnToFirmware` and its launch page) before looking for a fault, and
+  never let a hand-off to a console page the port cannot show close the app: return to the game. Walk every online and
+  LAN menu entry of each game with the network reported unplugged.

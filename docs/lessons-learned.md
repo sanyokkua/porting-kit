@@ -609,3 +609,17 @@ gating cull the original view while the renderer draws the wider one, and state 
 - A race replay of an owner-recorded race is the fastest proof that a lifter fix changes no race (11,540 batches
   identical).
 
+## FlatOut 2 Xbox owner play test 6 (2026-12-19): the "crash" was a quit
+
+- The owner's recording ended with the app gone after Xbox Live > New Account > YES. No fault, no trap: the title asked
+  the kernel to reboot into the dashboard (launch page type 1, reason 7), and the port treats every reboot as "exit".
+  Reproduced in one scripted run, cause read from the log's launch-page dump and the guest stack (four lines).
+- Fix at the root, in the shared kernel: a dashboard hand-off for anything but a quit or an error returns to the title
+  with a failure. The title's own code already handles that return (XLaunchNewImage passes an error back); the game
+  stayed on its sign-in screen, twice in a row. A pure policy function made the unit test trivial (fails with "always
+  exit", passes with the policy).
+- A second opinion (Codex, read-only, on the XBE) found two details a game run would not show: the guest
+  `RtlNtStatusToDosError` table had no entry for `STATUS_UNSUCCESSFUL` (generic 317), and the refused launch page stayed
+  readable by XGetLaunchInfo. Ask for that review before calling a kernel change done.
+- The sibling game (FlatOut) had the same path and the same close (its first launch is the disc's `dashupdate.xbe`).
+  A shared-engine bug found in one game: run the same menu path in the other at once.

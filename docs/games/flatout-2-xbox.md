@@ -149,5 +149,18 @@ Older Macs and external displays not measured.
 | 2026-12-17 | race 1, recorded | no glitches, sound fine; the replay did not match (the race start fix) |
 | 2026-12-17 | race 2 (Desert Oil Field, 4 laps), recorded and replayed | no glitches; replay identical over 11,540 batches. Sky and road over-bright: the scan-out ramp |
 | 2026-12-18 | DMG play test: races, a stunt | graphics, sound, races fine. Stunt hung at the launch: a lifter flag-join bug in the bit reader `0x1C6414` (a zero-flag join re-read `ecx` after a load), fixed. Race map road (`0xDE490`, drawn outside the 2D queue) stayed at its 4:3 place at 16:9, fixed with a hook |
+| 2026-12-19 | play test 6 (recording): Career, upgrade shop, three races, High Jump, a derby, then Xbox Live | no glitch seen; the app closed at Xbox Live > New Account > YES: the dashboard hand-off (`HalReturnToFirmware(2)`, launch page type 1, reason 7) ended the process. Fixed in the shared kernel: the hand-off is refused, the game stays on SIGN IN |
 
 The 2026-12-18 play test covered the gamma fix and Hor+ races; the stunt and map fixes are checked by scripted runs, not yet by the owner (**unverified**).
+
+## Network (2026-12-19)
+
+- Kernel reports no link (`PhyGetLinkState` 0). The Lua call `CableDisconnected` (`0xF8530`) reads it through
+  `0x16F49D` (PhyInitialize, PhyGetLinkState): "disconnected". XOnline logon checks the PHY (`0x27807A`) and fails at
+  once (`0x80151000`).
+- Main Menu > Xbox Live: SIGN IN lists only New Account. YES to the dashboard question goes through XONLINE's launcher
+  `0x273489` (online reasons only, above 5) and XWriteTitleInfoAndReboot `0x12FE2B`; a returning reboot call makes it
+  return `RtlNtStatusToDosError(eax)` (`0x12FE67`). XGetLaunchInfo is `0x12FDC7`.
+- Multiplayer: Party Mode and Splitscreen only, though the XBE has LAN session code (`CreateLanSession`,
+  `StartSearchLanSessions`); whether the menu hides System Link because of `CableDisconnected` is not proven.
+- Not reached offline (Codex): XOnline's `update.xbe` hand-off `0x273808`, a task poll without a bound `0x26D70C`.

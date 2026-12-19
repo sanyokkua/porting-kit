@@ -217,6 +217,17 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   (heap addresses tagged with bit 26 for DSOUND callers). **Every device that takes physical addresses needs it.**
 - **Busy-wait stopwatches:** games hold some screens a minimum time on a TSC stopwatch (storage checks of 500/750 ms).
   The emulated TSC runs at the console rate, so the console pauses too: not a bug (can be offered as a tweak).
+- **Offline by design, and a dashboard hand-off is not a quit** (FlatOut 2, 2026-12-19): the console must look
+  unplugged (`PhyGetLinkState` = 0; reporting a link sent FlatOut's XNet into DHCP over a NIC that is not there). Xbox
+  Live menus still reach the title's sign-in screen, and "create a new account, return to the Dashboard?" YES calls
+  XLaunchNewImage -> XWriteTitleInfoAndReboot -> `HalReturnToFirmware(2)` with launch page type 1 (dashboard) and a
+  reason (7 there). A runtime that ends the process on every `HalReturnToFirmware` closes the app: the player sees a
+  crash. Read the launch page: type 1 with reason 0 (main menu) or 1 (error) is a quit; any other reason asks for a
+  dashboard page that does not exist here, so return to the title with `STATUS_UNSUCCESSFUL` (XWriteTitleInfoAndReboot
+  passes `RtlNtStatusToDosError` of it back up; map it to ERROR_GEN_FAILURE in the guest table) and blank the page
+  (XGetLaunchInfo hands back a page whose title id is the running title's). FlatOut first asks for the disc's
+  `dashupdate.xbe` with the same type and reason. Check every title: Xbox Live > sign in > New Account > YES, System
+  Link, and any "network settings" offer.
 - **XInput:** some titles never call XInputOpen on the emulated USB pad; replace XInitDevices / XInputOpen / Close /
   GetCapabilities / GetState / SetState with a direct design fed from `usb_gamepad_report`. SetState completes at once.
 
