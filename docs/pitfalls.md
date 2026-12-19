@@ -320,6 +320,8 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   filled the output to full scale and a -6 dBFS limiter squashed it: "engine too loud and harsh at high revs". The
   Xbox's stereo EP overlay drops LFE, bin 10 only feeds the reverb, and 3D bins pass the GP's crosstalk canceller
   (about 0.565 for a centred sound). Log the per-bin levels in a race (`RECOMP_APU_BIN_STATS`) before tuning a mix.
+  **Dropping LFE is per game:** NFS Underground's EA mixer routes three voices of its intro movies to LFE alone, so
+  NFSU keeps LFE at -3 dB on both sides (2026-12-19).
 - **A limiter over the whole range changes every loud sound.** `c * tanh(x / c)` already takes 0.8 dB off a sample
   at half its ceiling; keep the output exactly linear below a knee (80 % of full scale) and bend only above it.
 - **Resampler lookahead is guest-visible.** A wider interpolator (4-point Hermite) that fetches more samples ahead
@@ -328,6 +330,8 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - A DirectSound write lead sized for one game mode fails in another: NFS5 PC fills every 8 ms at 32 kHz but every
   50 ms at 16 kHz, each time only 5 ms past the write cursor. Let the game layer report its fill interval
   (2026-12-10).
+- **Check the exit status of the command that lists files to publish:** a failing `git ls-files` gave "0 files,
+  PASS" (NFSU backport, 2026-12-19).
 - **A busy app can stall a benchmark for hours.** A music player's window held the CPU below the idle gate of the
   benchmark scripts (NFSU2, 2026-12-16). Check what runs, and tell the owner when a run waits on the gate.
 - **A quarantined DMG breaks test runs.** Copy it with `cp -c` and clear its extended attributes (`xattr -c`) before
