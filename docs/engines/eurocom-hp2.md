@@ -20,10 +20,27 @@ Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
 |---|---|
 | File cache and loader | a cache worker thread reaps finished requests; the main thread hooks a callback per request. On the console the DVD makes the hook come first. A race that depends on I/O latency needs the latency's ordering back, not more locking |
 | Loader callbacks | 12 callbacks `cb(id, status, value)` set the next state, release the request (blocking on the cache lock), *then* store the result: the main thread used a stale file id. "State flag, then data" in guest code is a race on a fast host |
-| Movies | XMV through the Xbox video overlay (`UpdateOverlay` / `EnableOverlay`); replaced by YUY2 to XRGB on the CPU and a movie layer in the renderer |
+| Movies | XMV through the Xbox video overlay (`UpdateOverlay` / `EnableOverlay`). Since 0.2.0 (2026-12-19) the kit's PVIDEO model draws them unchanged: XDK 5028 writes the same register block as later XDKs (YUY2, two surfaces). The title does not flip while a movie plays |
 | Modes | a mode stack with vtables (save mode, game mode, ...); handlers reached through object type tables, not direct calls |
 | Saves | the retail game has no save menu: autosave to the New Game slot at story points; a scroll item pushes the save mode. Save signatures 8340 B + 20 B |
-| XDK glue | memmove, vblank ISR, PGRAPH handler, DPC, DSOUND DSP post, AC'97 reset, `D3D_BlockOnTime` found by prologue pattern; XInput from a reference port |
+| XDK glue | memmove, vblank ISR, PGRAPH handler, DPC, DSOUND DSP post, AC'97 reset, `D3D_BlockOnTime` found by prologue pattern; XInput through the kit's pad code (0.2.0) |
+
+## Clock and frame loop (measured 2026-12-19/20, CoS 0.2.0)
+
+- **One world step per main-loop pass, at the vblank rate.** The pass runs input, logic, projection, world render, 2D
+  flush, then Swap (presentation interval one vblank). There is no stopwatch or `QueryPerformanceCounter` in the step:
+  the game assumes 60 Hz. So the step lock only paces flips to 59.94 Hz and counts one virtual vblank per Swap; nothing
+  is virtualised inside the game (the EA 100 Hz sound timer did not need it: replays stayed identical).
+- **Seed:** the engine keeps a two-word random pair (state and its initial value) plus the C runtime's `rand` state on
+  the main thread; seeding both at the level start made replays repeatable.
+- **Load sync is needed even with a fixed step:** a read completing one pass earlier on a fast host made a cutscene
+  start one pass early (2 of 3 replays split at the same tick). Waiting in the game's read-status poll until the read is
+  done, only when the game thread holds no guest lock, fixed it (no deadlock in 8 runs).
+- **Game logic reads the renderer's output:** entity draws stamp "last drawn" with the pass counter when the frustum
+  test passes, and AI/trigger code reads "passes since drawn". Hor+ or any wider frustum must be applied in the render
+  call only and keep the stamp test at 4:3, or game logic changes.
+- Step rate measured in play: 59.955-59.974 steps/s (+0.02-0.06 % vs 59.94) on a loaded machine; opening cuts 58.08/s
+  from late host flips.
 
 ## Engine-wide hook patterns
 
@@ -54,7 +71,9 @@ Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
 6. **A clean install finds crashes no dev run did** (controller sleeping: pad list rebuilt from two threads).
 7. 4:3 game: tell it it has a 4:3 TV (`RECOMP_WIDESCREEN` default 0), or Fit stretches the picture.
 8. **The console's timing is a hidden contract:** the slow DVD hid the file-cache race. Restore the ordering, not the delay.
-9. XDK 5028 leaves the transform constants to the chip: do not assume a newer XDK's behaviour.
+9. XDK 5028 leaves the transform constants to the chip: do not assume a newer XDK's behaviour. Its
+   `InsertCallback` passes callback and argument through two clear-value registers that must be latched (see
+   [Xbox renderer](../platforms/xbox.md#6-renderer-nv2a-on-metal)).
 10. **An empty stub is silent:** run the stub check after every lift and again after seeding.
 11. A crash seen only in a play test was reproduced from that save by level warp plus pad-replay alignment (3/3 runs).
 

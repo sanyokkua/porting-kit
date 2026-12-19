@@ -90,6 +90,24 @@ A first `gh release download` came back truncated: compare asset size and downlo
 - A crash from a play test: reproduce it first (warp + pad replay of the tester's input), then fix and re-run the same
   reproduction.
 
+## 0.2.0 migration to the kit (in progress, 2026-12-19/20; not released)
+
+- Same transplant as HP1 0.2.0: HP1's generic tree, CoS's own layer in `games/hpcos/`, foreign code rewritten clean-room.
+- Lift on the kit lifter found two lifter bugs (lost switch arms, false alias entries from data words; see
+  [Xbox lifter bugs](../platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class)). The
+  old hand patch of the generated C at `0xC0001` and 22 seeds added only to hide them are gone.
+- The 0.1.x door freeze at the bean pick-up was the lost tail of `0x72510` (a lift fact), not the spawner: the guard
+  0.1.x carried from another project was dropped.
+- Renderer features CoS needed in the shared renderer: the fog unit, W-buffer depth, the 5028 `InsertCallback` latch,
+  no-alpha formats read alpha 1, a quad clamp switch for 2D (`nv2a_mtl_quad_clamp`).
+- Step lock: one step per pass, flips paced at 59.94 Hz, seed, pad record/replay, load sync in the read-status poll
+  ([engine page](../engines/eurocom-hp2.md#clock-and-frame-loop-measured-2026-12-1920-cos-020)). A 14,227-step seeded
+  recording replays identically to the end: 3 runs, a 700 ms stall, scale 1x and 4x.
+- Installer: the disc keeps about 1,000 loose files at its root, so `game.json` sets `copy_rest`. The 0.1.x install
+  keeps saves in `game/UDATA/4541000e`; the upgrade (Rebuild over the 0.1.x folder) moves them and carries only the
+  settings the player changed. Proven headless with a save written by the 0.1.3 app: Continue lists and loads it.
+- The learned stick range is on for this game (`game_stick_range` returns 1).
+
 ## Open
 
 - Residual boot/load stall (about 1 in 30 boots under 6-way load; one hooked callback never ran).
