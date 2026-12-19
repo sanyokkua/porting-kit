@@ -13,11 +13,18 @@ but every place that depends on the game, the disc, the recompiler or the port's
 ## Use
 
 ```sh
-template/scripts/new_port.sh [--bundle-id <id>] [--github-user <name>] [--author <name>] \
+template/scripts/new_port.sh [--bundle-id <id>] [--github-user <name>] [--author <name>] [--games <id[=Title]>,...] \
     <RepoName> "<Game Title>" <PREFIX> <platform: ps2|xbox|xbox360|other>
 # e.g.
 template/scripts/new_port.sh --github-user myname hp9-xyz-xbox-port "Some Game" HP9 xbox
+# several games of one platform in one repo (one installer, one binary per game):
+template/scripts/new_port.sh --games "one=Racer One,two=Racer Two" twin-racers-xbox-port "Twin Racers" TWIN xbox
 ```
+
+With `--games`, each game gets `games/<id>/game.json` (a stub: title, disc, prefix, bundle id, `"ready": false`) and
+`installer/installer.json` becomes schema 2 with a `games[]` list; the "Game Title" names the installer and the DMG.
+Layout: the kit's docs/project-structure.md section 11. For platforms other than `xbox`, the Xbox probe helpers
+(`mac/xdvdfs.py`, `mac/xbe_check.py`, `installer/probe_xbox.example.py` and their tests) are removed.
 
 It copies `template/repo/` to `<kit root>/work/<RepoName>/` (`work/` is git-ignored at the kit root; it refuses if the folder
 exists), installs the platform's `.gitignore`, fills in the placeholders, runs `git init` (nothing is committed) and prints
@@ -89,15 +96,16 @@ nearest real port, like `mac/`.
 
 | File | Does | State |
 |---|---|---|
-| `installer/` | the SwiftUI installer app: Choose, What we found, Where it goes, Installing (Stop and roll back), Done, Already installed (Remove, Rebuild, Show info); headless mode | complete; the port writes `installer.json`, the probe and the install steps |
-| `tools/kit.py` | builds the installer's kit from the release build: recompiler, runtime objects and libraries, link and compile flags as tokens, the app without its program, the hash list of the recompiler's output | worked example of the Xbox 360 + CMake/Ninja shape: **adapt every TODO(port)**; the Xbox and PS2 ports' kits differ |
-| `tools/make_dmg.sh` | release build, kit, installer, licences, DMG, sha256, runs the no-game-code test, then the LGPL source archive | skeleton: the build steps are TODO(port); the packaging steps are real |
+| `installer/` | the SwiftUI installer app: Choose, What we found, Where it goes, Installing (Stop and roll back), Done, Already installed (Remove, Rebuild, Show info); headless mode; one game (`installer.json` schema 1) or several (schema 2: the probe's `game_id` picks the game, per-game folders, Remove per game) | complete; the port writes `installer.json`, the probe and the install steps |
+| `mac/xdvdfs.py`, `mac/xbe_check.py`, `installer/probe_xbox.example.py` | Xbox only: read an XDVDFS image in place, identify `default.xbe` against `games/<id>/game.json`, a complete probe on them | complete; tests in `tests/` (`python3 -IB -m unittest`) |
+| `tools/kit.py` | builds the installer's kit from the release build (`--game <id>`: one game's part, in `kit/games/<id>/`): recompiler, runtime objects and libraries, link and compile flags as tokens, the app without its program, the hash list of the recompiler's output | worked example of the Xbox 360 + CMake/Ninja shape: **adapt every TODO(port)**; the Xbox and PS2 ports' kits differ |
+| `tools/make_dmg.sh` | release build, kit (for every `games/<id>/game.json` with `"ready": true`, or the one game), installer, licences, DMG, sha256, runs the no-game-code test, then the LGPL source archive | skeleton: the build steps are TODO(port); the packaging steps are real |
 | `tools/make_source_archive.sh` | publishes the source of the LGPL parts of the kit next to the DMG | example for FFmpeg; does nothing when no component is listed |
 | `tools/publish_check.sh` | before a push: no game or recompiled files, nothing over 2 MB, no home path, no secrets | complete; add the game's extensions |
 | `tools/smoke.sh` | boot gate: N seconds in a throwaway HOME, scripted START and F1, three frames captured, the last must not be black | the runtime's scripted-input variables are SpeedBreaker's; adapt to yours |
 | `tools/play_dev.sh` | dev loop: build, play in a throwaway HOME, log to the terminal | skeleton |
 | `tools/run_watch.sh` | the same loop, the terminal showing only crashes, unresolved calls and level loads; a crash summary at exit; `--app` runs the installed build | skeleton: set the binary, the build and the log pattern |
-| `tests/dmg_no_game_code.sh` | mounts the DMG: no disc file by name, no recompiled code (names, `sub_XXXXXXXX` counts), no file that equals a disc file or a recompiler output, no window of the program, no home path | complete in structure; set `DISC_DIR`, `MAIN_EXE`, the game's extensions; restrict the code windows to code sections |
+| `tests/dmg_no_game_code.sh` | mounts the DMG: no disc file by name, no recompiled code (names, `sub_XXXXXXXX` counts), no file that equals a disc file or a recompiler output, no window of the program, no home path | complete in structure; pass one disc folder per game (or set `DISC_DIR`), set `MAIN_EXE_NAME` and the game's extensions; restrict the code windows to code sections |
 
 Order of a release: `tools/publish_check.sh`, `tools/make_dmg.sh` (builds, runs the DMG test), a clean install of the DMG on a
 Mac with no build tools, screenshots, README and CHANGELOG, then tag and publish. Full checklist: docs/release-and-installer.md
@@ -105,7 +113,7 @@ of this kit.
 
 ## Environment variables and engine-level names
 
-Everything game-level uses `@PREFIX@_` (installer: `_NO_UI`, `_IMPORT_ISO`, `_INSTALL_DIR`, `_DATA_DIR`, `_ACTION`, `_STOP_AFTER`; overlay:
+Everything game-level uses `@PREFIX@_` (installer: `_NO_UI`, `_IMPORT_ISO`, `_INSTALL_DIR`, `_DATA_DIR`, `_ACTION`, `_STOP_AFTER`, `_GAME`; overlay:
 `_OVERLAY_SCRIPT`, `_OVERLAY_PAD`, `_OVERLAY_SHOT`; the example options: `_FULLSCREEN`, `_FPS_CAP`, `_VOLUME`, `_KEYBOARD`, ...). The template carries no
 `NFSU2_`, `HP2_` or `HP7` names. Overlay rows follow the same rule: on a shared engine runtime they use the engine's env names (for example the Xbox stack's
 `NFSU2_*`), not `@PREFIX@_`. Names that belong to a shared runtime, not the port, stay as that runtime has them and are not in

@@ -510,7 +510,9 @@ One line each; the detail lives in the page linked.
   All four are fixed in the template ([release-and-installer.md](release-and-installer.md)).
 - **Process:** a lock folder left by a SIGKILLed script blocked every agent (use `trap` and never SIGKILL a holder);
   worktree symlinks need slashless `.gitignore` entries; a timing test of the installer's Stop (under 5 s) fails under
-  load in the full parallel suite and passes alone, so rerun it alone once before treating it as a regression.
+  load in the full parallel suite and passes alone. Cause (found 2026-12-18): the test fired Stop through the shared
+  Dispatch pool, which the parallel tests' blocking runs kept busy for seconds. The template's tests now fire it from a
+  thread of their own; the full suite passed 3 of 3 runs at a load average of 10.
 
 ## NFSU2 Xbox migration, round 2 (2026-12-16/17): a lifter bug, record and replay, measuring
 
@@ -547,5 +549,17 @@ One line each; the detail lives in the page linked.
 - **Test the game's own answer before porting a host behaviour.** NFSU2's countdown pause rested on a clock that runs from
   the race load; NFSU1 has none before the green light, and its title also pauses in the intro. The port needs its own
   signal first.
+
+## Several games in one repo (FlatOut, Xbox, into the template 2026-12-18)
+
+- **One installer, one probe, N games.** The FlatOut repo ports two games on one engine. The template's installer reads
+  `installer.json` schema 2 (`games[]`) and still reads schema 1 as one game, so single-game ports did not change. The
+  probe names the game (`game_id`); a known game whose port is not finished answers `not_ready`, not "unknown game".
+- **Prove Remove isolation with bytes.** A test installs two games, removes one with "delete saves", and compares every
+  file of the other game's app and player folder before and after.
+- **Keep the shared engine free of game names** with a test that greps it (title ids, game titles); game facts live in
+  `games/<id>/`.
+- **Shared settings rows in one include file,** one table and one binary per game, one table test run per game
+  ([settings-overlay.md](settings-overlay.md#several-games-in-one-repo)).
 
 Symptom lookup: [top-issues.md](top-issues.md).

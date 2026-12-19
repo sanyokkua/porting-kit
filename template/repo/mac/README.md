@@ -1,6 +1,17 @@
-# mac/ (not in the template: copy from the closest real port)
+# mac/ (mostly not in the template: copy from the closest real port)
 
-The scripts the installer's install steps (`installer/install_steps.example.sh`, filled in by the port) run on the
+The template carries two read-only helpers for Xbox ports, with tests in `tests/` (`cd tests && python3 -IB -m unittest
+discover -s . -p 'test_*.py'`; synthetic images and executables only, no game data):
+
+| File | What |
+|---|---|
+| `xdvdfs.py` | Reads an Xbox XDVDFS image in place (`.iso`/`.xiso`, `.bin` with 2048 or 2352 byte sectors, `.cue`): list, read, stream files. Checks every offset; never writes. |
+| `xbe_check.py` | Tells which game of `games/*/game.json` a `default.xbe` is: title id, then each section's name, size and stored SHA-1, and each section's data against its digest (only `.text` may differ: media patches). Exit 0 ok, 4 another game, 5 another build or a modified executable, 2 not an XBE. |
+
+`installer/probe_xbox.example.py` is a complete probe on top of them (one game or several). `new_port.sh` removes these
+files and their tests for other platforms.
+
+The other scripts the installer's install steps (`installer/install_steps.example.sh`, filled in by the port) run on the
 player's Mac. They are game- and stack-specific, so the template does not carry them;
 copy them from the port closest to yours (Xbox: nfsu2-xbox-port/mac; PS2: nfs-hp2-ps2-port/mac; Xbox 360:
 hp7-dh-part2-x360-port/mac) and adapt. Their progress goes to the installer as `PROGRESS`/`CREATED` lines through the install steps

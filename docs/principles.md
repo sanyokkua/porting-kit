@@ -65,7 +65,9 @@ for the game's own options.
 - **Pause:** opening the menu pauses the game where the port can (the game's own pause, or holding the game thread at
   the frame boundary). Where it cannot, the menu says so in Other and the game input stays blocked.
 - **Navigation:** keyboard, mouse and gamepad each reach every section, row and button. Same keys in every port: open
-  with Back+Start, F1 or Cmd+,; close with the same keys, Esc or B.
+  with Back+Start, F1 or Cmd+,; close with the same keys, or Esc or B from the sections column. Three zones (sections,
+  rows, the Exit Game / Close Menu bar): LB (Q) jumps to the sections, RB (E) to Close Menu, Back goes one zone up. The
+  mouse pointer shows only while the menu is open.
 - **Help on every row,** in simple, non-technical words: what it does, what the player will see, what can go wrong
   (for example "may cause stutter on older Macs", "needs a restart").
 - **Values rise from left to right:** the original, lowest or off value is on the left, and quality goes up to the right

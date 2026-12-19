@@ -2,6 +2,11 @@
 """The installer's build kit from the release build (build/kit): the runtime as objects, no game code.
 
     python3 -IB tools/kit.py <build dir> <recompiler binary> <kit dir>
+    python3 -IB tools/kit.py --game <id> <build dir> <recompiler binary> <kit dir>     (a repo with several games)
+
+With --game, everything below goes to <kit dir>/games/<id>/ instead of <kit dir>/, only that folder is replaced, and the
+game's id names its config, disc folder and CMake target (<id>_recomp). The install script then uses kit/games/$PORT_GAME
+as @KIT@. tools/make_dmg.sh runs it once per ready game (games/<id>/game.json "ready": true).
 
 Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/kit.py (GPL-3.0-or-later; the Xbox 360 stack on
 SpeedBreaker + XenonRecomp).
@@ -43,7 +48,20 @@ GAME_ID = '@prefix@'
 EXE_NAME = '@prefix@'                       # the program the build links (runtime/<EXE_NAME>)
 CMAKE_TARGET = 'TODO_cmake_target'          # the CMake/ninja target that links the program
 
-build, recomp, kit = (os.path.abspath(a) for a in sys.argv[1:4])
+args = sys.argv[1:]
+if args[:1] == ['--game']:
+    if len(args) < 2 or not args[1] or not all(c.isalnum() or c in '_-' for c in args[1]):
+        raise SystemExit('kit.py: --game needs a game id (letters, digits, _ -)')
+    GAME_ID = EXE_NAME = args[1]
+    CMAKE_TARGET = GAME_ID + '_recomp'
+    args = args[2:]
+    if len(args) != 3:
+        raise SystemExit(__doc__)
+    build, recomp, kit = os.path.abspath(args[0]), os.path.abspath(args[1]), os.path.join(os.path.abspath(args[2]), 'games', GAME_ID)
+else:
+    if len(args) != 3:
+        raise SystemExit(__doc__)
+    build, recomp, kit = (os.path.abspath(a) for a in args)
 shutil.rmtree(kit, ignore_errors=True)
 for d in ('bin', 'recomp/config/' + GAME_ID, 'include', 'lib', 'app'):
     os.makedirs(os.path.join(kit, d))

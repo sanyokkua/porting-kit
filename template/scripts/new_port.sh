@@ -17,6 +17,12 @@
 #     --author <name>       the copyright holder in NOTICE (default: git's user.name, else YOUR NAME)
 #     --platform-name <n>   with "other": the console's name, e.g. "GameCube"
 #     --platform-company <c> with "other": who owns its trademark, e.g. "Nintendo"
+#     --games <id[=Title]>,...  a repo with several games of one platform (shared engine, overlay and installer):
+#                           one games/<id>/game.json stub per game and an installer.json schema 2 listing them.
+#                           <id>: a-z first, then a-z 0-9 _ -. The title (app name and player folder) defaults to the
+#                           id. Each game gets the env prefix <ID in uppercase> and the bundle id <bundle id>.<id>;
+#                           "Game Title" names the installer.
+#                           Without it: one game, installer.json schema 1 (the default)
 #
 # Placeholders replaced in the copy: @GAME_TITLE@ @REPO@ @PREFIX@ @prefix@ @BUNDLE_ID@ @YEAR@ @DATE@ @PLATFORM@
 # @PLATFORM_NAME@ @PLATFORM_TRADEMARK@ @PLATFORM_COMPANY@ @GITHUB_USER@ @AUTHOR@. Others in the tree (@KIT@, @PPC@, @FW@ in
@@ -26,7 +32,7 @@ set -euo pipefail
 usage() { sed -n '2,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//' ; }
 die() { echo "new_port: $1" >&2; exit 1; }
 
-BUNDLE_ID=""; GITHUB_USER="YOUR-GITHUB-USER"; AUTHOR=""; OPT_PNAME=""; OPT_PCO=""
+BUNDLE_ID=""; GITHUB_USER="YOUR-GITHUB-USER"; AUTHOR=""; OPT_PNAME=""; OPT_PCO=""; GAMES=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --bundle-id)   [ $# -ge 2 ] || die "--bundle-id needs a value"; BUNDLE_ID="$2"; shift 2 ;;
@@ -34,6 +40,7 @@ while [ $# -gt 0 ]; do
     --author)      [ $# -ge 2 ] || die "--author needs a value"; AUTHOR="$2"; shift 2 ;;
     --platform-name)    [ $# -ge 2 ] || die "--platform-name needs a value"; OPT_PNAME="$2"; shift 2 ;;
     --platform-company) [ $# -ge 2 ] || die "--platform-company needs a value"; OPT_PCO="$2"; shift 2 ;;
+    --games)       [ $# -ge 2 ] || die "--games needs a value"; GAMES="$2"; shift 2 ;;
     -h|--help)     usage; exit 0 ;;
     --)            shift; break ;;
     -*)            die "unknown option $1 (see --help)" ;;
@@ -60,6 +67,21 @@ case "$PLATFORM" in
            PLATFORM_TRADEMARK="$OPT_PNAME is a trademark of $OPT_PCO" ;;
   *) die "platform must be ps2, xbox, xbox360 or other" ;;
 esac
+
+# several games: "id[=Title],..." checked here, written after the copy
+GAME_IDS=""
+if [ -n "$GAMES" ]; then
+  OLDIFS="$IFS"; IFS=','
+  for g in $GAMES; do
+    id="${g%%=*}"; t="${g#*=}"; [ "$t" != "$g" ] || t="$id"
+    case "$id" in [a-z]*) ;; *) die "--games: an id must start with a-z ($g)" ;; esac
+    case "$id" in *[!a-z0-9_-]*|"") die "--games: an id may only hold a-z 0-9 _ - ($g)" ;; esac
+    case "$t" in *[/:\"\\\$\`]*|"") die "--games: a title must not be empty or hold / : \" \\ \$ or a backtick ($g)" ;; esac
+    case " $GAME_IDS " in *" $id "*) die "--games: $id is listed twice" ;; esac
+    GAME_IDS="$GAME_IDS $id"
+  done
+  IFS="$OLDIFS"
+fi
 
 # ---- paths ----
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -117,6 +139,55 @@ done <<EOF2
 $FILES
 EOF2
 
+# ---- Xbox-only helpers: the XDVDFS reader, the XBE check and the probe on them ----
+if [ "$PLATFORM" != xbox ]; then
+  rm -f "$DEST/mac/xdvdfs.py" "$DEST/mac/xbe_check.py" "$DEST/installer/probe_xbox.example.py" \
+        "$DEST/tests/xdvdfs_build.py" "$DEST/tests/test_xdvdfs.py" "$DEST/tests/test_probe_xbox.py"
+fi
+
+# ---- several games: games/<id>/game.json stubs and installer.json schema 2 ----
+if [ -n "$GAMES" ]; then
+  /usr/bin/python3 -IB - "$DEST" "$GAMES" "$BUNDLE_ID" "$PLATFORM" <<'PY'
+import json, os, sys
+dest, spec, bundle, platform = sys.argv[1:5]
+games = []
+for item in spec.split(','):
+    gid, _, title = item.partition('=')
+    games.append({'id': gid, 'title': title or gid, 'prefix': gid.upper().replace('-', '_'),
+                  'bundle_id': bundle + '.' + gid})
+for g in games:
+    stub = {'schema': 1, 'id': g['id'], 'title': g['title'], 'disc': g['title'] + ' (TODO region)',
+            'prefix': g['prefix'], 'bundle_id': g['bundle_id'], 'ready': False,
+            'not_ready_message': g['title'] + ' is recognised, but its port is not finished yet.'}
+    if platform == 'xbox':   # read by mac/xbe_check.py: from the real disc, never a guess
+        stub['xbe'] = {'title_id': '0x00000000', 'sections': []}
+    stub.update({'copy': [], 'space_needed_mb': 0})
+    os.makedirs(os.path.join(dest, 'games', g['id']))
+    with open(os.path.join(dest, 'games', g['id'], 'game.json'), 'w') as f:
+        json.dump(stub, f, indent=2)
+        f.write('\n')
+path = os.path.join(dest, 'installer', 'installer.json')
+with open(path) as f:
+    cfg = json.load(f)
+for k in ('targets', 'space_needed_mb', 'legacy_install'):
+    cfg.pop(k, None)
+cfg['schema'] = 2
+cfg['games'] = [dict(g, space_needed_mb=0) for g in games]
+lines = ['{']
+items = list(cfg.items())
+for i, (k, v) in enumerate(items):
+    end = ',' if i < len(items) - 1 else ''
+    if k in ('steps', 'games'):
+        rows = ',\n'.join('    ' + json.dumps(x) for x in v)
+        lines.append('  %s: [\n%s\n  ]%s' % (json.dumps(k), rows, end))
+    else:
+        lines.append('  %s: %s%s' % (json.dumps(k), json.dumps(v), end))
+lines.append('}')
+with open(path, 'w') as f:
+    f.write('\n'.join(lines) + '\n')
+PY
+fi
+
 # ---- git ----
 ( cd "$DEST" && { git init -q -b main 2>/dev/null || git init -q; } )
 
@@ -132,6 +203,7 @@ esac
 echo "new_port: $DEST"
 echo "  $n files filled in; $TODOS TODO(port) markers; git repository initialised (nothing committed)"
 echo "  title: $TITLE | env prefix: ${PREFIX}_ | platform: $PLATFORM_NAME | bundle id: $BUNDLE_ID"
+[ -z "$GAMES" ] || echo "  games:$GAME_IDS (games/<id>/game.json, installer.json schema 2; set each title, disc, copy list and space)"
 [ -z "$LEFT" ] || echo "  placeholder-like tokens left on purpose (kit.py's link-line tokens): $LEFT"
 cat <<NEXT
 

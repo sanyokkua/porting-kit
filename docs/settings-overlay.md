@@ -29,7 +29,7 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 ```
 
 - **Opens** with Back+Start held on one pad, F1, or Cmd+, (app menu item "Settings... (F1)"). The same keys close it,
-  and so do Esc, Backspace, B (east) and Close Menu.
+  and so do Close Menu and Back (Esc, Backspace, B/east) on the sections column (section 2).
 - **Sections** always appear in the order Graphics, Sound, Controls, Tweaks, Other. A section with no rows is hidden.
 - **Header**: the game title, the source platform, the port version, the installer version that built this install
   (from `paths.ini`, see section 5) and the open keys.
@@ -52,15 +52,24 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 
 ## 2. Navigation
 
+The menu has three zones: the sections column, the rows of the open section, and the bottom bar (Exit Game, Close
+Menu). The active zone has an accent frame. The menu opens on the sections column, on the section it was on.
+
 | Input | Sections column | Rows | Bottom bar |
 |---|---|---|---|
-| Up / Down (arrows, W/S, D-pad, left stick) | previous / next section | previous / next row; below the last row goes to the bar | back to the rows |
+| Up / Down (arrows, W/S, D-pad, left stick) | previous / next section | previous / next row; stops at the first and last row | nothing |
 | Left / Right (arrows, A/D, D-pad, stick) | Right enters the rows | change the value; on an action row, Left goes back to the sections | Exit Game / Close Menu |
 | Accept (Enter, Space, A/south) | enter the rows | cycle the value, or run the action | press the button |
-| Section (Q/E, PageUp/PageDown, Tab/Shift+Tab, LB/RB) | previous / next section | previous / next section | previous / next section |
-| Back (Esc, Backspace, B/east) | close the menu | close the menu | close the menu |
+| LB (Q, Shift+Tab, PageUp) | stay | jump to the sections | jump to the sections |
+| RB (E, Tab, PageDown) | jump to the bar, on Close Menu | jump to the bar, on Close Menu | stay on Close Menu |
+| Back (Esc, Backspace, B/east) | close the menu | back to the sections | back to the sections |
 | Mouse | click a section | click a row; click ◀ ▶ to change; wheel scrolls | click a button |
 
+- Back goes one zone up: rows and bar to the sections, the sections close the menu. The open keys (Back+Start, F1,
+  Cmd+,) close it from any zone.
+- **Mouse pointer (2026-12-18).** It is hidden over the game and shown only while the menu is open. The core answers
+  `cursor_shown()`; the SDL adapter calls `SDL_ShowCursor` when the answer changes (`overlay_main_tick`). Clicks reach
+  every zone as before.
 - A held direction repeats after 380 ms, then every 110 ms.
 - Focus is always visible (accent outline). The mouse moves the focus to what it clicks.
 - **Input never leaks into the game.** While the menu is open the game sees a neutral pad and no keys. On close, the
@@ -168,7 +177,7 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
   "Opened in Finder. It is behind the game window." in the footer for 4 s (`Core::notice`), and the rows' help says
   the window opens behind the game (Cmd+Tab shows it).
 - **The bottom hint line** picks the longest of four wordings that fits the room left of the buttons, so it is never
-  cut ("Q/E sec"); the shortest is `Enter, Esc, Q/E`.
+  cut ("Q/E sec"); the shortest is `Enter, Esc, Q, E`. The pad hint names the east button "Back", LB "Sections" and RB "Exit / Close".
 
 ## 6. Input: mapping and the live test
 
@@ -306,6 +315,26 @@ const char *const    *overlay_game_about(void);          /* extra About lines, N
   - write `risk`;
   - set `tweak` on rows that change the game.
 
+### Several games in one repo
+
+A repo with several games ([project-structure.md](project-structure.md#11-multi-game-repo)) builds one binary per game,
+and each binary links one settings table: `games/<id>/options.cpp`. First used by the FlatOut (Xbox) port, 2026-12-18.
+
+- **Shared rows, one file.** The rows that act only on the shared renderer, host and audio (display mode, scale, FPS
+  counter, anti-aliasing, volume, ...) live in `games/common/engine_rows.inc`: their value lists, apply functions and one
+  `ROW_<NAME>` macro per row. Each `options.cpp` includes it once, inside its own translation unit (after `COUNT`,
+  `using namespace ov` and the renderer's `extern "C"` variables), and places the rows in its table where it wants them:
+  `ROW_DISPLAY`, `ROW_SCALE("FO1")`. A macro with a parameter takes the game's key prefix, for keys stored per game. A
+  row with a game hook stays in the game's own file.
+- **Each game's own rows** (its tweaks, its picture modes) and its `OverlayGameInfo` (title, platform, pad, paths hook)
+  are in its `options.cpp`. Keys are per game where the value differs per game (`<GAME_PREFIX>_FPS60`).
+- **One table test for every game:** `games/common/tests/table_test.cpp` is built once per game against that game's
+  table (`OVERLAY_PREFIX="<GAME_PREFIX>"`) and runs the same rules: three help parts, real choices, labels and keys used
+  once, choices rising left to right (`row_order_problem()`), the picture rows defaulting to the console's look. The
+  host functions the rows call are stubbed in the test.
+- **One audit per game:** `docs/settings-audit.md` and `docs/settings-audit-<id>.md` (or one file with a table per
+  game). A shared row is proven in every game, because each game uses the shared code its own way.
+
 ## 8. What to include, and the rules
 
 - **Every visible row works in this game,** proven in the running game: the script moves the row and the picture or the
@@ -334,7 +363,8 @@ Lessons from the old overlays that still hold:
   effects and menu). It works with the menu closed too, so README screenshots come from it.
 - Shots are the stretched drawable: resample 4:3 games to 4:3 before publishing.
 - After any table change, walk every section and take a shot of each:
-  `<PREFIX>_OVERLAY_SCRIPT=8:open,9:shot,10:next,11:shot,12:next,13:shot,14:next,15:shot,16:next,17:shot`.
+  `<PREFIX>_OVERLAY_SCRIPT=8:open,9:shot,10:down,11:shot,12:down,13:shot,14:down,15:shot,16:down,17:shot` (the menu
+  opens on the sections column, so `down` is the next section; `next` is RB and jumps to the bar, since 2026-12-18).
 - `tests/` runs headless in `ctest`: the core (navigation, sections hidden when empty, values, restart tag, settings
   round trip, script parser) and the input map (section 6).
 

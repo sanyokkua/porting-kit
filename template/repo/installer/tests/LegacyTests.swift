@@ -27,8 +27,8 @@ struct LegacyTests {
 
     @Test func configReadsTheMarker() throws {
         let c = try Fixtures.config()
-        #expect(c.legacyInstall?.marker == "~/Library/Application Support/{title}/game/legacy.bin")
-        #expect(c.legacyInstall?.sha1 == nil)
+        #expect(c.games[0].legacyInstall?.marker == "~/Library/Application Support/{title}/game/legacy.bin")
+        #expect(c.games[0].legacyInstall?.sha1 == nil)
     }
 
     @Test func markerPresentMeansAlreadyInstalled() throws {
@@ -49,9 +49,9 @@ struct LegacyTests {
     @Test func shaMismatchMeansNormalChoose() throws {
         let r = Rig(); r.oldInstall()
         var c = try Fixtures.config()
-        c.legacyInstall?.sha1 = String(repeating: "0", count: 40)
+        c.games[0].legacyInstall?.sha1 = String(repeating: "0", count: 40)
         #expect(try r.session(c).existingInstall() == .none)
-        c.legacyInstall?.sha1 = Insecure.SHA1.hash(data: Data("old".utf8)).map { String(format: "%02x", $0) }.joined()
+        c.games[0].legacyInstall?.sha1 = Insecure.SHA1.hash(data: Data("old".utf8)).map { String(format: "%02x", $0) }.joined()
         if case .legacy = try r.session(c).existingInstall() {} else { Issue.record("sha should match") }
     }
 
