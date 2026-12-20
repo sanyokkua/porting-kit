@@ -90,7 +90,7 @@ A first `gh release download` came back truncated: compare asset size and downlo
 - A crash from a play test: reproduce it first (warp + pad replay of the tester's input), then fix and re-run the same
   reproduction.
 
-## 0.2.0 migration to the kit (in progress, 2026-12-19/20; not released)
+## 0.2.0 migration to the kit (2026-12-19/20; released 2026-12-20)
 
 - Same transplant as HP1 0.2.0: HP1's generic tree, CoS's own layer in `games/hpcos/`, foreign code rewritten clean-room.
 - Lift on the kit lifter found two lifter bugs (lost switch arms, false alias entries from data words; see
