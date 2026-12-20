@@ -107,6 +107,13 @@ A first `gh release download` came back truncated: compare asset size and downlo
   keeps saves in `game/UDATA/4541000e`; the upgrade (Rebuild over the 0.1.x folder) moves them and carries only the
   settings the player changed. Proven headless with a save written by the 0.1.3 app: Continue lists and loads it.
 - The learned stick range is on for this game (`game_stick_range` returns 1).
+- Wide picture (2026-12-20): the front end (level 51: legal screen, movies, title, Options) stacks full-screen 2D layers
+  over a 3D sky, so a wide view shows bright sky beside the darkening; the front end is drawn 4:3 with bars and play
+  keeps the Picture setting. The routine drawing the A/B/X/Y action sprites also draws the TO DO check boxes: it counts
+  as HUD (moved to the screen edge) only when called from the world view, not from the scroll menus.
+- Owner play test (2026-12-20, 52 min, Burrow to the flying lesson): stable. Exactly 30 steps/s in Mulpeppers (level 7)
+  at every scale: GPU 8-18 ms for ~600 draws at 640x480, the cost of the W-buffer / per-pixel depth paths (with them off,
+  3-5 ms); fix in work.
 
 ## Open
 
@@ -114,5 +121,5 @@ A first `gh release download` came back truncated: compare asset size and downlo
 - "Disc is dirty" once in about 70 boots.
 - One real stub left as is: `sub_000A4BE0`'s null-argument exit.
 - Reference fixes still to take: fade late pass, box animations, music state rules, Whomping Willow flags, room culling, ledge catch.
-- 16:9 and PAL; PulseEvent fix from NFSU1.
+- PAL; PulseEvent fix from NFSU1.
 - Moving dark patches are the game's cloud shadow layer (not a bug).
