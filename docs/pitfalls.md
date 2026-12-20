@@ -293,6 +293,8 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Never pass thousands of paths in one command (`ARG_MAX`); use `find | xargs`. BSD `find` has no `-exec ... {} dir +`;
   use `xargs -J %`.
 - Under `set -o pipefail`, `ls *.o | wc` with no files kills the script.
+- macOS `/bin/bash` is 3.2: under `set -u`, `"${ARR[@]}"` of an empty array is "unbound variable". A replay of a
+  recording made with no extra switches (empty `env.txt`) stopped there (2026-12-20). Write `${ARR[@]+"${ARR[@]}"}`.
 - Paths with spaces and apostrophes (player folders, installer app): tab-separated job lines, `xargs -0`, double
   quotes; check AppleScript with `osacompile`.
 - zsh does not word-split `$VAR` commands; `$t:a` is a modifier, write `${t}`. `env -i` PATH lacks `/usr/sbin`.
