@@ -127,6 +127,10 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Renderer
 
+- **Exactly 30 fps at every Resolution Scale is CPU, not GPU** (CoS Xbox, 2026-12-20): profile the pushbuffer thread
+  before touching shaders. A per-vertex loop over all 16 attributes in the raw-draw path cost more than a vblank in
+  a 600-draw level. GPU timings taken while other game instances share the Mac mislead: measure on a quiet machine.
+
 - **A render target cached by address goes stale when the game reuses the memory.** Symptom: a menu or texture shows
   white, black or an old picture only after a certain mode was played (FlatOut 2, after a stunt). Drop a target when
   the game's CPU writes the memory under it (2026-12-18).

@@ -112,8 +112,10 @@ A first `gh release download` came back truncated: compare asset size and downlo
   keeps the Picture setting. The routine drawing the A/B/X/Y action sprites also draws the TO DO check boxes: it counts
   as HUD (moved to the screen edge) only when called from the world view, not from the scroll menus.
 - Owner play test (2026-12-20, 52 min, Burrow to the flying lesson): stable. Exactly 30 steps/s in Mulpeppers (level 7)
-  at every scale: GPU 8-18 ms for ~600 draws at 640x480, the cost of the W-buffer / per-pixel depth paths (with them off,
-  3-5 ms); fix in work.
+  at every scale. Not the GPU (2-5 ms): the pushbuffer thread's `send_raw` tested 16 attributes on every vertex
+  (~640 draws x ~830 vertices a frame) and the off-screen box test called a variable-size `memcpy` per vertex; one
+  mask per batch and constant-size reads gave 60 fps at 1x-5x. A first GPU reading that blamed the W-buffer was taken
+  beside other game runs and did not repeat on a quiet Mac.
 
 ## Open
 
