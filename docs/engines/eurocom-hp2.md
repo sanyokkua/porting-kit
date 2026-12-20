@@ -45,11 +45,17 @@ Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
 ## Engine-wide hook patterns
 
 - Skip logo movies: the movie-open function returns at once for `warner.xmv` and `ea_logo_*.xmv`.
-- Skip cutscenes: one press (hidden from the game); the real limit is the frame loop waiting on the GPU in the world
-  render and in Swap. While skipping, run those only every 250 ms (about 30x). **For any title's fast-forward: skip render
-  and Swap per pass, not just the vblank** (a vblank turbo alone gave 1.3x). Stop at the first pass out of camera mode 7.
-  The audio clock can only run 6x, so the one-shot sounds the cutscene started are still playing when it ends: end them
-  with the fast-forward (2026-11-29, 0.1.4), or the speech outlives the scene.
+- Skip cutscenes (0.2.0 design, 2026-12-20): one press of Start or Back in a cut (hidden from the game) runs the cut
+  fast to its own end; every world step still runs, in the same order. **Do not skip the world render:** it draws from
+  the game's random numbers (leaving it out changed the step log at step 3). Skip the main loop's Swap and drop that
+  pass's draws in the executor instead, showing one picture every 0.1 s. **Keep host clocks the game reads in step with
+  its passes:** sound emitters poll "has my sound ended" and then pick the next sound at random, so the APU clock moves
+  one console frame of sound per pass and each pass waits for it (without it the game split from the normal run at
+  step 3179); a hidden pass during a file read or a busy loader lasts one console frame with the guest lock released.
+  Result: state identical through 4,500 steps with and without the skip, the Burrow's opening cut 15 s instead of 62-66 s
+  (about 4x). In a cut means camera mode 7, or the player held by the scene once the cut has begun; never on a choice
+  prompt, the pause, a save, a level change, the front end. 0.1.4 skipped render and Swap (about 30x) and cut the
+  speech; it changed the game.
 - Level warp for dev: set the level and start point; a warp without a start point can drop the player outside every room.
 
 ## Lessons for the next port on this engine

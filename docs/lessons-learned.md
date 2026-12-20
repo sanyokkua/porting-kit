@@ -665,3 +665,9 @@ gating cull the original view while the renderer draws the wider one, and state 
   status and notes, kit tables). Then validate `.recomp*.json` against the recomp.fyi schema.
 - **Name the FlatOut branch by release, not by branch.** Sibling repos' docs had said "flatout-xbox-port, branch
   `stage1/engine`"; once released, link the repo and the version instead.
+- **A fast-forward must keep every host clock the game reads in step with the game.** Chamber of Secrets (Xbox,
+  2026-12-20): skipping the render changed random numbers (the render draws them), and running the game faster than
+  its sound made emitters that wait for "sound ended" choose their next sound at other steps. Skip only presentation
+  (Swap, the draws), advance the sound clock one console frame per pass and wait for it, and prove with the step log
+  that the state after the cut is the same as without the skip. 4x with identical state beats 30x with a different game.
+
