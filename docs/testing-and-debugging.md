@@ -138,6 +138,21 @@ NFS5 PC gate (2026-12-09) became bit-exact with test-only aids, the game unchang
 Result: 5 of 5 pairs equal in every logged hash and every pixel; one pair each on two other builds of the game equal,
 with the same hash at the same tick.
 
+## A deterministic cutscene fast-forward
+
+A skip that runs the game's passes faster than the display (several passes per flip, hidden ones not presented) is
+still a frame-locked world: each pass is one step. It stays replayable only if nothing a pass waits on comes from host
+time. CoS Xbox (2026-12-20) had two such inputs:
+
+- **Loads between a cut's parts:** the loader moves one state per pass, set by read callbacks on a worker thread, so
+  the gap's length in steps was the disk's wall time in frames (2 of 20 replays split by one step; a simulated slow
+  disk split every time). During the skip, each pass waits until the loader's tracked callbacks have run (counted out
+  before the read is issued, back in after the callback; a missing one costs one logged timeout).
+- **Sound blocks** stayed on the wall clock of the moment the skip started; restart them on the skip's own clock.
+
+Prove it with a slow-disk switch and stalls inside the skip, not only plain replays. A recording made before the fix
+can split for reasons a replay never shows (a sound state of the live run): say "identical up to tick N".
+
 ## Proving a frame-rate mode equal to Original
 
 How NFS5 PS1's 60/120 lost its "experimental" mark (2026-12-09):
