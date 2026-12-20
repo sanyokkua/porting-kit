@@ -45,6 +45,12 @@ progress. Rules (HP1 Xbox, 2026-12-19, where a split replay ran on for 25 minute
   fix) invalidates every recording made with that setting on. Say so when the fix lands; prove the fix with a
   proof-only switch that keeps the old behaviour up to a tick (`HP1_FF_OLD_UNTIL`, `HP1_SYNC_LOADS_UNTIL`), then
   ask for a new recording.
+- A recording's own VAR=value switches come back in every replay, its time limit too (`RECOMP_SMOKE_SECONDS`):
+  on a loaded machine the replay is slower in wall time and the limit stops it before the end ("stopped after N of M,
+  no difference"). Pass a larger limit after the recording's switches (later ones win) before calling it a split
+  (Chamber of Secrets Xbox, 2026-12-20).
+- A lifter fix with no difference over a replay proves only that the route did not reach the changed code. Say which
+  changed functions the route ran (a probe, a hit count) before calling the fix proven.
 A freeze-and-tweak mode (`NFSU2_FREEZE` with a control file, [platforms/xbox.md](platforms/xbox.md#8-tools-and-switches))
 holds one moment and lets you hide, pick and override draws and show single inputs without restarting.
 
