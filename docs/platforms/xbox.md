@@ -5,7 +5,9 @@ class chip driven through a push buffer, with vertex programs, register combiner
 (DSOUND DSP) for sound, a Win32-like kernel plus the XDK libraries (D3D, DSOUND, XAPI, XInput) statically linked into
 each title's XBE.
 
-Games ported on this stack: see [../games/README.md](../games/README.md) (NFS Underground 1 and 2, Harry Potter 1 to 4).
+Games ported on this stack: see [../games/README.md](../games/README.md) (NFS Underground 1 and 2, FlatOut 1 and 2, Harry Potter 1 to 4).
+**Engine audit** (what is implemented, tested and checked against documentation; the work list for every next Xbox
+port): [../audits/xbox-engine-2026-12/](../audits/xbox-engine-2026-12/README.md).
 Engine notes: [../engines/nfs-blackbox.md](../engines/nfs-blackbox.md), [../engines/warthog-hp1.md](../engines/warthog-hp1.md),
 [../engines/eurocom-hp2.md](../engines/eurocom-hp2.md), [../engines/ea-uk-tb-hp3.md](../engines/ea-uk-tb-hp3.md),
 [../engines/renderware-studio-hp4.md](../engines/renderware-studio-hp4.md). Related: [../process.md](../process.md),

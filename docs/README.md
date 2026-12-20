@@ -49,6 +49,7 @@ through these docs, phase by phase, with the output each phase must leave.
 | [pitfalls.md](pitfalls.md) | traps by area |
 | [top-issues.md](top-issues.md) | symptom → cause → fix table |
 | [agent-workflow.md](agent-workflow.md) | working with AI coding agents on a port |
+| [audits/](audits/README.md) | engine audits: what is implemented, tested and checked against documentation, as work lists (Xbox: [audits/xbox-engine-2026-12/](audits/xbox-engine-2026-12/README.md)) |
 | [references.md](references.md) | public links: recompilers, emulators, upstreams, published ports |
 | [platforms/](platforms/) | one file per console |
 | [engines/](#engines) | one file per engine family |

@@ -75,6 +75,13 @@ own guide: [template/README.md](template/README.md).
 - Engine/runtime fixes found in one port are checked in the other ports on the same stack.
 - Use sub-agents for parallel read-only research and independent pieces; give each its own build dir. See
   [docs/agent-workflow.md](docs/agent-workflow.md).
+- **Engine quality audit, every port.** During each new port (and each migration) of a platform, work the open rows
+  of that platform's engine audit, starting with what the game uses: for the original Xbox,
+  [docs/audits/xbox-engine-2026-12/](docs/audits/xbox-engine-2026-12/README.md) (CPU instructions, kernel exports,
+  GPU, sound, input, timers, memory). Research each item in official documentation, write tests from an independent
+  source (golden answers from real hardware; never Rosetta), fix, verify by replays, and mark the row. Measure the
+  game's own use first (instructions, imports, GPU methods). When an area is verified, backport it to every port of the
+  platform, and update the audit's log. Leave the tooling better than you found it.
 
 ## Feeding lessons back
 
