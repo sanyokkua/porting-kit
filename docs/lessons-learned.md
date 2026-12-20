@@ -670,4 +670,9 @@ gating cull the original view while the renderer draws the wider one, and state 
   its sound made emitters that wait for "sound ended" choose their next sound at other steps. Skip only presentation
   (Swap, the draws), advance the sound clock one console frame per pass and wait for it, and prove with the step log
   that the state after the cut is the same as without the skip. 4x with identical state beats 30x with a different game.
+- **Two independent audits after the migration find what the builder's own checks miss.** Chamber of Secrets 0.2.0
+  (2026-12-20): a Claude and a Codex reviewer, each with the tree and a 60-minute log, found about 145 lifted
+  conditions on a never-set flag (the builder had checked only function openings) and a default-on save hook from
+  0.1.x that changes the game's logic. They disagreed on how many sites are live; the lifter fix settles it. Give both
+  the same brief, merge by item, and check each claim in the code before acting.
 

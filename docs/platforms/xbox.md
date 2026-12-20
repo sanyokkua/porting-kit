@@ -262,7 +262,9 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   eax`, so the lifted "function" began with a branch on a flag nothing set (`_flags`, always 0): a null check lost. An
   older port patched the generated C by hand after every lift. Fix: no alias entry where nothing reaches the address
   (no branch, call or immediate), its code reads a flag before setting one, and the code running straight into it
-  sets flags. **Check:** no lifted function may open on `if (_flags`.
+  sets flags. **Check:** count every `if (_flags` in the lifted C, not only at function openings (Chamber of
+  Secrets, 2026-12-20: 0 openings, but about 145 conditions inside bodies, found by an independent audit; the lifter
+  printed no warning for them). Each one is a branch that never goes the other way.
 - **Review a lifter change with a second model.** The first version of both fixes above passed the game's audits and a
   smoke run; an independent review constructed five inputs that broke it (an extra data word read as an arm, a nested
   table in `.rdata`, a reached `nop`, a real pointer-only callee starting with `adc` after the caller's `clc`, an arm
