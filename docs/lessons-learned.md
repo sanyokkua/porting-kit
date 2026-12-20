@@ -675,4 +675,8 @@ gating cull the original view while the renderer draws the wider one, and state 
   conditions on a never-set flag (the builder had checked only function openings) and a default-on save hook from
   0.1.x that changes the game's logic. They disagreed on how many sites are live; the lifter fix settles it. Give both
   the same brief, merge by item, and check each claim in the code before acting.
+- **Trace a carried-over symptom fix to its cause before keeping it.** Chamber of Secrets 0.1.x kept the save slot
+  through an init "in play" after a player saw saving off. A trace of the code (2026-12-20) found the init runs only at
+  start-up and the symptom matched an empty stub fixed at the same time: the hook had never acted. Removed, with the
+  replay identical. A default-on hook with no measured effect is a logic change waiting to happen.
 
