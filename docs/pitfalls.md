@@ -155,6 +155,15 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   apart, and a framed panel's thin sides look like separate art. Keep the frame's elements, join the pieces of one
   widget (drawn one right after the other and lying inside, or sharing a whole edge; overlap alone is not enough,
   widgets overlap on the 4:3 screen) and place the next frame's elements by their piece.
+- **Hor+ when game logic reads what was drawn** (Chamber of Secrets Xbox, 2026-12-20): entity draws stamp "last drawn"
+  when the frustum test passes, and AI/trigger code reads it. A wider frustum would change the game. Widen only inside
+  the render call and run the visibility test a second time against the 4:3 view for the stamp; prove with the same
+  replay at 4:3, 16:9, 16:10 and Screen (identical step logs; CoS: 12,000 steps).
+- **HUD to the edges only in play, and whole strings:** move 2D to the screen edges only while the game is in play
+  (menus and the game's pause stay a centred 4:3), and never split one text string between edge and centre (a
+  subtitle line cut in two).
+- **Movies drawn from the left edge at a wide shape:** the video overlay must be centred with side bars when the game's
+  picture is 4:3 content (a per-game switch, `nv2a_mtl_overlay_43`).
 - **60/120 extra pictures and the game's allocator:** writing back every page an extra picture changed undoes heap pages
   the game's pool allocator took during the picture (NFS5 PC: divide by zero, 3 of 4 runs). Restore identified records.
 - **A FIFO present that takes the newest picture** loses pictures when two finish in one refresh (PC Glide host at 120:
