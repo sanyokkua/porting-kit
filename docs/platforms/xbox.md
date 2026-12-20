@@ -265,6 +265,19 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   sets flags. **Check:** count every `if (_flags` in the lifted C, not only at function openings (Chamber of
   Secrets, 2026-12-20: 0 openings, but about 145 conditions inside bodies, found by an independent audit; the lifter
   printed no warning for them). Each one is a branch that never goes the other way.
+- **Where never-set flag reads come from, and the fix (kit lifter, 2026-12-20).** Of Chamber of Secrets' 148:
+  131 were in blocks no path from the entry reaches (a body that runs past its last `ret` into the next function; the
+  owner's body lifts that code): such blocks are no longer lifted. 6 were alias entries kept only because an
+  immediate equalled their address (an NV2A method word, a bitmask). 2 were MSVC CRT x87 helpers whose entry `je`
+  reads the ZF of the call before it, and 1 the pow helper's `je` after a call: flags now cross a call through
+  per-thread slots tagged with the stack pointer, **only** when the callee sets every flag exactly on every path to
+  its `ret`s (cmp/test/logic/32-bit add-sub; not neg, shifts by 0, SSE/x87 compares, sahf/popf, inc/dec carry);
+  anything else keeps the old lift and warns. 1 was `jg` after `sbb` (adc/sbb had no OF). Found on the way: 8/16-bit
+  add/sub/adc carry read the sign-extended source (`adc ax,-1` carried at bit 32). The rest (23) are alias entries
+  kept on purpose (a mov/push immediate or a data word may be a pointer); each warns and logs if it ever runs.
+  A flag-reading alias rule lives in the disassembler: a lift-only regen does not apply it.
+  Codex needed ten review rounds on this change; each round found a real edge case. Cap the scope: what is not
+  certain keeps the old behaviour with a warning.
 - **Review a lifter change with a second model.** The first version of both fixes above passed the game's audits and a
   smoke run; an independent review constructed five inputs that broke it (an extra data word read as an arm, a nested
   table in `.rdata`, a reached `nop`, a real pointer-only callee starting with `adc` after the caller's `clc`, an arm
