@@ -367,6 +367,9 @@ static void test_input_block() {
   post_key("W", true, 0); drain(110);
   CHECK(overlay_input_read(out) == PS_COUNT && out[PS_CROSS].down == 1 && out[PS_CROSS].value == 255);
   overlay_set_dead_zone(0.25f); CHECK(overlay_input_map()->dead_zone == 0.25f);
+  CHECK(!overlay_input_map()->stick_range);
+  overlay_set_stick_range(1); CHECK(overlay_input_map()->stick_range);
+  overlay_set_stick_range(0); CHECK(!overlay_input_map()->stick_range);
   CHECK(overlay_input_map()->console == CONSOLE_PS && out[PS_LSTICK_X].value == 128);
 }
 
@@ -428,6 +431,42 @@ static void test_key_repeat() {
   post_key("Up", false, 0); drain(3120);
   drain(3489); CHECK(core().item == 4);                    // the first key's release does not stop the second
   drain(3490); CHECK(core().item == 5);
+}
+
+// A held Right that opens a section (from the sections column) must not run on into changing its first setting; a
+// held Down from the sections must not leave the old section's mouse targets live.
+static void test_zone_change_hold() {
+  fresh();
+  menu_open(); core().sec = OV_GRAPHICS; CHECK(core().zone == ZONE_SECTIONS);
+  const OverlayRow *first = items(OV_GRAPHICS)[0].row;
+  int before = row_value(first);
+  post_key("Right", true, 0); drain(1000);
+  CHECK(core().zone == ZONE_ROWS && core().item == 0);
+  drain(3000); CHECK(row_value(first) == before);         // held for 2 s: no repeat into the row
+  post_key("Right", false, 0); drain(3010);
+  post_key("Right", true, 0); drain(3020); CHECK(row_value(first) != before);   // a new press changes it
+  post_key("Right", false, 0); drain(3030);
+
+  fresh();
+  RecordingDraw d;
+  menu_open(); core().zone = ZONE_SECTIONS; core().sec = OV_GRAPHICS;
+  d.clear(); draw_menu(d, 1280, 720); CHECK(!core().hits.empty());
+  post_key("Down", true, 0); drain(4000); post_key("Down", false, 0); drain(4010);
+  CHECK(core().sec != OV_GRAPHICS && core().hits.empty());   // a section change drops the old rows' targets
+
+  // Back (or LB/RB) while a direction is held: the held Right must not repeat on into the rows Back just left.
+  fresh();
+  open_rows(); core().sec = OV_GRAPHICS; core().item = 0;
+  post_key("Right", true, 0); drain(5000);
+  post_key("Escape", true, 0); drain(5010); post_key("Escape", false, 0); drain(5020);
+  CHECK(core().open && core().zone == ZONE_SECTIONS);
+  drain(7000); CHECK(core().zone == ZONE_SECTIONS);      // still held 2 s later: no repeat
+  post_key("Right", false, 0); drain(7010);
+  // LB in the sections changes no zone: a held Down goes on repeating.
+  post_key("Down", true, 0); drain(8000); int sec = core().sec;
+  post_key("Q", true, 0); drain(8010); post_key("Q", false, 0); drain(8020);
+  drain(8500); CHECK(core().zone == ZONE_SECTIONS && core().sec != sec);
+  post_key("Down", false, 0); drain(8510);
 }
 
 static void test_exit_modal() {
@@ -983,6 +1022,7 @@ int main() {
   test_input_block();
   test_open_keys_and_combo();
   test_key_repeat();
+  test_zone_change_hold();
   test_exit_modal();
   test_test_mode();
   test_jobs();

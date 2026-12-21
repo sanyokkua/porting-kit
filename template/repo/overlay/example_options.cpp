@@ -36,12 +36,17 @@ static const char *const k_aspect[] = {"Original 4:3", "16:9 wide", "16:10"};
 static const char *const k_aspect_v[] = {"4:3", "16:9", "16:10"};
 
 // Resolution Scale. The base is the game's own render size, measured in the running game (docs/settings-overlay.md,
-// "Resolution Scale"), and the picture's shape. Each choice shows its size; the help names the chosen step's size and
-// tier and the best step for the player's display (overlay_host_display_pixels). See scale_row_update below.
+// "Resolution Scale"), and the picture's shape. Each choice shows its size and tier ("2x  1280x896  HD"); the help names
+// the chosen step and the best step for the player's display (overlay_host_display_pixels). The first run starts at
+// the display's best step, no higher than GAME_SCALE_SMOOTH_MAX: the highest step this game keeps at 60 fps in its
+// heaviest scene, measured by the port (game.cmake sets it; 0 = not measured, no cap). See scale_row_update below.
+#ifndef GAME_SCALE_SMOOTH_MAX
+#define GAME_SCALE_SMOOTH_MAX 0
+#endif
 enum { BASE_W = 640, BASE_H = 448, PICTURE_W = 4, PICTURE_H = 3, MAX_SCALE = 4 };
-static const char *k_scale[MAX_SCALE] = {"Original", "2x", "3x", "4x"};   // rewritten with the sizes by scale_row_update
+static const char *k_scale[MAX_SCALE] = {"1x", "2x", "3x", "4x"};   // rewritten with the sizes by scale_row_update
 static const char *const k_scale_v[] = {"1", "2", "3", "4"};
-static int g_scale = 0;                                  // the choice: 0 = Original (1x) .. 3 = 4x
+static int g_scale = 0;                                  // the choice: 0 = 1x (the original size) .. 3 = 4x
 static void apply_scale(int choice, int) { g_scale = choice; }
 
 static const char *const k_crt[] = {"Off", "Light", "Strong"};
@@ -152,13 +157,12 @@ static int frame_rate_visible(void) {
 static int scale_row_update(void) {
   static std::string labels[MAX_SCALE], see;
   for (int s = 1; s <= MAX_SCALE; s++) {
-    labels[s - 1] = (s == 1 ? std::string("Original") : std::to_string(s) + "x") + "  " + std::to_string(BASE_W * s) + "×" +
-                    std::to_string(BASE_H * s);
+    labels[s - 1] = scale_choice_label(BASE_W, BASE_H, s);
     k_scale[s - 1] = labels[s - 1].c_str();
   }
   int dw = 0, dh = 0;
   if (!overlay_host_display_pixels(&dw, &dh)) dw = dh = 0;
-  see = scale_help(BASE_W, BASE_H, g_scale + 1, MAX_SCALE, dw, dh, PICTURE_W, PICTURE_H);
+  see = scale_help(BASE_W, BASE_H, g_scale + 1, MAX_SCALE, dw, dh, PICTURE_W, PICTURE_H, GAME_SCALE_SMOOTH_MAX);
   g_rows[ROW_SCALE].see = see.c_str();
   return 1;
 }
@@ -176,7 +180,16 @@ static const OverlayControl g_controls[] = {
 static const char *const g_about[] = {"This is the kit's sample table, not a real game.", nullptr};
 
 extern "C" {
-const OverlayRow *overlay_game_rows(int *count) { *count = COUNT(g_rows); return g_rows; }
+// Resolution Scale starts at the display's best step, no higher than the measured smooth-60 cap, when the player has
+// saved no choice (a saved value wins in the core). The host must read the display before it loads the settings; an
+// unknown display keeps the fallback (here 2x, choice 1). Reset all goes back to this step too.
+const OverlayRow *overlay_game_rows(int *count) {
+  int dw = 0, dh = 0;
+  if (!overlay_host_display_pixels(&dw, &dh)) dw = dh = 0;
+  g_rows[ROW_SCALE].def = default_scale_choice(BASE_H, MAX_SCALE, 1, dw, dh, PICTURE_W, PICTURE_H, GAME_SCALE_SMOOTH_MAX);
+  *count = COUNT(g_rows);
+  return g_rows;
+}
 const OverlayGameInfo *overlay_game_info(void) { return &g_info; }
 const OverlayControl *overlay_game_controls(int *count) { *count = COUNT(g_controls); return g_controls; }
 const char *const *overlay_game_about(void) { return g_about; }

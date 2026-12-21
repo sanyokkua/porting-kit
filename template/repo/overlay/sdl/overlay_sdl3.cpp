@@ -18,13 +18,17 @@ SDL_Window *g_window = nullptr;
 PadSet g_pads;
 SDL_Gamepad *g_gamepad[PadSet::MAX] = {};
 SDL_JoystickID g_id[PadSet::MAX] = {};
+int g_cursor_again = 0;   // set by window events, read by overlay_main_tick (both on the main thread)
 
 int mods_of(SDL_Keymod m) { return ((m & SDL_KMOD_SHIFT) ? MOD_SHIFT : 0) | ((m & SDL_KMOD_GUI) ? MOD_GUI : 0); }
 
 void open_pad(SDL_JoystickID id) {
-  for (int i = 0; i < PadSet::MAX; i++)
-    if (g_gamepad[i] && g_id[i] == id) return;
   SDL_Gamepad *gp = SDL_OpenGamepad(id);
+  for (int i = 0; i < PadSet::MAX; i++)
+    if (g_gamepad[i] && g_id[i] == id) {                    // already open: SDL returned the same one and counted the
+      if (gp) SDL_CloseGamepad(gp);                         // open, so one close drops this second reference
+      return;
+    }
   int slot = gp ? g_pads.add() : -1;
   if (slot < 0) { if (gp) SDL_CloseGamepad(gp); return; }
   g_gamepad[slot] = gp;
@@ -175,14 +179,27 @@ int overlay_sdl_event(const SDL_Event *e) {
       }
       return 0;
     case SDL_EVENT_WINDOW_FOCUS_LOST: post_release_all(); return 0;
+    case SDL_EVENT_WINDOW_FOCUS_GAINED:
+    case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+    case SDL_EVENT_WINDOW_SHOWN: g_cursor_again = 1; return 0;   // the pointer may be back over the game: hide it again
     default: return 0;
   }
 }
 
 void overlay_main_tick(void) {
-  static int shown = -1;                                    // the pointer: over the menu only, never over the game
+  // The pointer: over the menu only, never over the game. The host's overlay_host_cursor hides it at once (on macOS SDL
+  // hides it only where the mouse moves next). Again after the window gains focus or changes size.
+  static int shown = -1;
   int want = cursor_shown() ? 1 : 0;
-  if (want != shown) { if (want) SDL_ShowCursor(); else SDL_HideCursor(); shown = want; }
+  if (want != shown) {
+    if (want) SDL_ShowCursor(); else SDL_HideCursor();
+    shown = want;
+    overlay_host_cursor(want);
+    g_cursor_again = 0;
+  } else if (g_cursor_again) {
+    g_cursor_again = 0;
+    if (!want) overlay_host_cursor(0);
+  }
   for (int i = 0; i < PadSet::MAX; i++)
     if (g_gamepad[i]) fill(g_gamepad[i], g_pads.now[i]);
   g_pads.update();

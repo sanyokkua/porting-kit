@@ -199,6 +199,10 @@ void hold_stop(const std::string &src) {
   if (C().hold_act != ACT_NONE && (src.empty() || C().hold_src == src)) { C().hold_act = ACT_NONE; C().hold_src.clear(); }
 }
 
+// The held direction stays held, but repeats no more until it is released (a zone change must not run on into the
+// new zone: a held Right that opens a section would go on to change its first setting).
+void hold_latch() { if (C().hold_act != ACT_NONE) C().hold_next = 1e300; }
+
 void hold_start(Act a, const std::string &src) {
   Core &c = C();
   if (c.hold_act == a && c.hold_src == src) return;
@@ -223,6 +227,7 @@ void go_section(int d) {
   int at = (int)(std::find(v.begin(), v.end(), c.sec) - v.begin());
   c.sec = v[((at + d) % (int)v.size() + (int)v.size()) % (int)v.size()];
   c.item = 0; c.mapi = 0; c.scroll = 0; c.follow = true;
+  c.hits.clear();                                           // the rows on screen are the old section's until the next draw
 }
 
 void move(int d) {
@@ -240,11 +245,14 @@ void move(int d) {
 void change(int d) {
   Core &c = C();
   if (c.zone == ZONE_BAR) { c.bar = d < 0 ? 0 : 1; return; }
-  if (c.zone == ZONE_SECTIONS) { if (d > 0) { c.zone = ZONE_ROWS; c.item = 0; c.mapi = 0; } return; }
+  if (c.zone == ZONE_SECTIONS) {                            // Right goes in; a held Right must not go on to change a value
+    if (d > 0) { c.zone = ZONE_ROWS; c.item = 0; c.mapi = 0; hold_latch(); }
+    return;
+  }
   std::vector<Item> list = items(c.sec);
   if (c.item < 0 || c.item >= (int)list.size()) return;
   Item it = list[c.item];
-  if (it.pad || row_n(it.row) <= 0) { if (d < 0) c.zone = ZONE_SECTIONS; return; }   // nothing to change: Left leaves
+  if (it.pad || row_n(it.row) <= 0) { if (d < 0) { c.zone = ZONE_SECTIONS; hold_latch(); } return; }   // nothing to change: Left leaves
   set_value(it.row, row_value(it.row) + d, true);
 }
 
@@ -780,9 +788,10 @@ void act(Act a) {
   switch (a) {
     // The three zones (sections, a section's rows, the Exit Game / Close Menu bar): LB jumps to the sections, RB to the
     // bar on Close Menu, Back goes one zone up (rows and bar to the sections, the sections close the menu).
-    case ACT_PREV: c.zone = ZONE_SECTIONS; break;
-    case ACT_NEXT: c.zone = ZONE_BAR; c.bar = 1; break;
-    case ACT_BACK: if (c.zone == ZONE_SECTIONS) menu_close(); else c.zone = ZONE_SECTIONS; break;
+    // A zone change latches a held direction, so it does not repeat on into the new zone.
+    case ACT_PREV: if (c.zone != ZONE_SECTIONS) { c.zone = ZONE_SECTIONS; hold_latch(); } break;
+    case ACT_NEXT: if (c.zone != ZONE_BAR) hold_latch(); c.zone = ZONE_BAR; c.bar = 1; break;
+    case ACT_BACK: if (c.zone == ZONE_SECTIONS) menu_close(); else { c.zone = ZONE_SECTIONS; hold_latch(); } break;
     case ACT_UP: move(-1); break;
     case ACT_DOWN: move(1); break;
     case ACT_LEFT: change(-1); break;
@@ -917,14 +926,15 @@ void overlay_request(int what, const char *arg) { request(what, arg ? arg : "");
 
 __attribute__((weak)) void overlay_host_pause(int) { core().default_pause_used = true; }
 
-__attribute__((weak)) int overlay_host_display_pixels(int *, int *) { return 0; }   // unknown display
-
 __attribute__((weak)) void overlay_host_open_folder(const char *path) {
   const char *argv[] = {"open", path, nullptr};
   pid_t pid;
   if (posix_spawnp(&pid, "open", nullptr, nullptr, const_cast<char *const *>(argv), environ) != 0) { std::perror("open"); return; }
   std::thread([pid] { int status; waitpid(pid, &status, 0); }).detach();   // reap it: no zombie
 }
+
+__attribute__((weak)) int overlay_host_display_pixels(int *, int *) { return 0; }   // unknown display
+__attribute__((weak)) void overlay_host_cursor(int) {}                          // SDL_ShowCursor alone
 
 }  // extern "C"
 
@@ -933,6 +943,11 @@ ov::InputMap *overlay_input_map(void) { return &core().map; }
 void overlay_set_dead_zone(float zone) {
   std::lock_guard<std::mutex> g(core().lock);
   core().map.dead_zone = zone;
+}
+
+void overlay_set_stick_range(int on) {
+  std::lock_guard<std::mutex> g(core().lock);
+  core().map.stick_range = on != 0;
 }
 
 int overlay_input_read(ov::ConsoleValue *out) {
