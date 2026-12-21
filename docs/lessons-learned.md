@@ -680,3 +680,35 @@ gating cull the original view while the renderer draws the wider one, and state 
   start-up and the symptom matched an empty stub fixed at the same time: the hook had never acted. Removed, with the
   replay identical. A default-on hook with no measured effect is a logic change waiting to happen.
 
+## HP1 and Chamber of Secrets Xbox engine fixes (2026-12-20/21): stutter, lake, code audit
+
+Local `main` of both ports, not released. Facts and numbers: the HP1 and Chamber of Secrets port docs (PORTING 3q-3s);
+platform detail in [platforms/xbox.md](platforms/xbox.md); audit rows in
+[audits/xbox-engine-2026-12/](audits/xbox-engine-2026-12/README.md).
+
+- **Take a stutter apart per thread before touching anything.** A sampler that takes every thread's stack once a
+  millisecond while a flip is 25 ms late, written out for each frame of 50 ms or more, then symbolised per thread (leaf,
+  first own frame, guest function, kernel call), ranked the causes by cost. The biggest (30 of 54 frames of 100 ms or
+  more) was not the GPU: DPCs queued by an ISR waited for the next vblank (rumble reports, USB completion), then the
+  OHCI thread's 4 ms poll, then a spin in an NtSetEvent hand-off, then a system call on every kernel call. See
+  [testing-and-debugging.md](testing-and-debugging.md#finding-the-cause-of-a-hitch-per-thread) and
+  [top-issues.md](top-issues.md) row 111.
+- **Frames of 100 ms or more on 13,000 ticks: 54 -> 10 (three runs each, replays identical); at 8x 53-56 -> 10.** The ten
+  left are the boot, the first level load and a load at the end. What is left at 8x is the GPU. Chamber of Secrets had no
+  stutter of that size to remove in its recordings (p95 -0.7 ms): a fix measured in one port can be a no-op in its
+  sibling; measure there too and say so.
+- **Unmeasured causes stay marked.** One thread-local variable per guest register (`_tlv_get_addr` 35-45% of the game
+  thread's samples in loads) is a lifter and runtime change for every port: in progress, not verified.
+- **A code audit finds what play never reaches.** Compiler warnings, clang-tidy, ASan+UBSan and TSan builds with
+  replays, Metal API validation, `leaks`, and six read-only second-reader reviews found the lifter forms, a Mach port leak
+  per call, races on a GPU semaphore and a DPC busy check, and a clock that could step back. Every finding was checked in
+  the code before acting; the first versions of two fixes (the divide, the busy count) were wrong and found by the
+  second review. Run a second review of the **fixes**, not only of the code.
+- **A fix found in one port is checked in its sibling, and the sibling finds its own.** Chamber of Secrets took the HP1
+  code commit by commit (engine and overlay byte-equal afterwards) and found the KeTickCount first-sample bug that HP1
+  also had; it also checked whether its game draws what the renderer change touches (only texture modes 0 and 1 in the
+  places tested) and said so: "not reached, not verified there" is a result.
+- **A water look is verified against the console, not against our old frame.** The lake fix was judged by full replay
+  (identical to the recording), shots at fixed steps (100 of 123 differed only in the FPS counter, 23 only where water
+  is) and a longplay of the console at the same places.
+

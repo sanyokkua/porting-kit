@@ -249,6 +249,34 @@ Method used on 2026-12-09 for ten games (five PC, five PS1) at Original, 60 and 
 - Record the 1-minute load average with every row. Parallel sessions kept it at 5-115; rows at high load were re-run.
 - Install all the DMGs into one throwaway HOME: that is how the PC/PS1 name clash of one game was found.
 
+## Finding the cause of a hitch per thread
+
+A frame of 100 ms is a symptom with many possible causes. Sample, do not guess (HP1 Xbox, 2026-12-20):
+- `RECOMP_HITCH_PROF=<file>` (off by default; `mac_perf.m`) takes every thread's stack once a millisecond while a flip is
+  25 ms late and writes them for each frame of 50 ms or more. Read the other process's stacks with `vm_read_overwrite`,
+  not by faulting.
+- `tools/hitch_report.py <binary> <file>` symbolises them per thread: leaf, first own frame, guest function, kernel call.
+  Rank the causes by the share of hitch frames they explain, fix the top one, run again.
+- Take frame intervals from `RECOMP_FRAME_CSV` after the boot's first 300 flips; report frames over 33.4 ms, 50 ms and
+  100 ms, time in frames of 50 ms or more, p95 / p99 / p99.9, and the game thread's share of a core. Alternate the builds
+  (A B A B), at least two or three runs each, hold the game lock, and say what else was running.
+- Frames the game makes long on purpose (a hidden cutscene fast-forward pass, a front-end sleep) show up in the profile
+  as waits in the game's own code: do not count them as a regression.
+- Separate "GPU-bound" from "stutter": at 8x the GPU took 10-12 ms a frame, and 123-168 ms in the heaviest room.
+
+## Counting a proof
+
+- A replay check counts only at **full length** ("IDENTICAL: N ticks" with N the recording's length). A run cut short
+  by a time limit, a pause for memory sampling (`heap`, `vmmap`, `leaks`: the replay leaves the recording about 20 ticks
+  later) or a lost game lock says "identical up to tick N", not "identical". Say which bounded runs are bounded.
+- Shots at fixed steps that differ between two builds are not yet a regression. Compare them also with **two runs of the
+  old build**: if the old build differs from itself at the same steps, the difference is a host-timed effect (a ghost's
+  translucent effect, a cutscene's camera and fades) and not the change. Mask the FPS counter out first.
+- Write down which shots differ and where (here: only where water is). "123 shots, 100 differ only in the FPS counter,
+  23 only at the lake" is a proof; "looks the same" is not.
+- A fix that no recording reaches (HP1's 35 `imul` sites are data; Chamber of Secrets' replays draw only texture modes 0
+  and 1) is proven by unit tests only; say that.
+
 ## Keep a "ruled out" list
 
 Write down every suspect a run or tester A/B ruled out, per game, with the switch used (for example: dynamic texture

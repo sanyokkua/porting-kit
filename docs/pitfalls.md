@@ -61,6 +61,14 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   unordered compare never ends it. `fxtract` was dropped without a warning, leaving the x87 stack one short. List every
   x87 mnemonic in a lift and test each one that has no lift test.
 
+- **A lifter's rare-operand semantics (Xbox, 2026-12-20/21).** A lift that is right for the common form can be wrong or
+  undefined C for a rare one: `div`/`idiv` that read the divisor after writing EAX, the 8/16-bit divide forms and divide
+  by zero; shifts and rotates by a count of 32 or more, or by a count that masks to 0 (value and flags must stay);
+  one-operand `mul`/`imul` at 8/16 bits; `movsx` from `bp`/`sp`; `rol`/`ror` carry; 16-bit `shld`/`shrd`. Scan the title's
+  sites per form, write compiled sweeps under UBSan **without** `-fwrapv`, and have the fix reviewed by a second reader
+  (the first version of the divide fix was itself wrong in two ways). Many such sites are data decoded as code: say how
+  many a replay really ran. Details: [Xbox notes, section 4](platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class).
+
 ## Concurrency and timing
 
 - I/O completes instantly here but takes milliseconds on the console; guest code racy "only in theory" becomes racy in
@@ -124,6 +132,22 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   change a single pixel, so its Picture row became live. A frame-step mode can change live only between races, never in one.
 - Under a step lock (game steps paced by presented frames), a GPU that cannot hold the frame rate slows the whole game, not
   just the picture. Say so in the help of every quality step that can get there (NFSU1: Resolution Scale 8x on an M1 Pro).
+
+- **A timer-driven thread must not be the only thing that runs a DPC or a device pass (Xbox, 2026-12-20).** If an ISR
+  queues a DPC and the DPC waits for the next vblank pass, or a USB controller thread polls every 4 ms, a title that waits
+  for a device answer several times a frame loses a frame or more per wait (130-200 ms frames while a pad rumbled). Run
+  the DPC when the ISR returns and make the controller pass when the driver writes its list-filled bits. Do not wake it
+  from the queue call itself while the ISR is still inside a kernel call.
+- **A wake-up hand-off that watches a waiter count can spin its full timeout.** If the woken thread waits again at once,
+  the count reads the same as before the set. Watch a count of satisfied waits instead (HP1 Xbox: 70% of the loader
+  thread in a 150 ms load frame).
+- **Thread-cancellation toggles and thread-local registers cost real time on macOS.** `pthread_setcancelstate` on every
+  kernel call was 14.6% of a game thread; one `__thread` variable per guest register makes `_tlv_get_addr` the top frame in
+  loads. Profile the game thread's stack per millisecond before guessing (`RECOMP_HITCH_PROF`).
+- **A clock slot that was never written is not "behind".** Compare a new tick against a zero slot and the host's ms
+  clock past 2^31 (24.8 days up) or just before its 2^32 wrap (49.7 days) looks stale and every sample is refused. Take
+  the first sample unconditionally; refuse only small backward steps. Short test runs never see it: use a unit test with a
+  fake clock.
 
 ## Renderer
 
@@ -254,6 +278,15 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   distance by 4 (the shared append function hooked and the calls seen) changed 0.00 to 0.02 % of the presented bytes;
   fog and the far plane already hid the difference. Measure the presented-frame difference at several race steps; a
   hook that only runs is not a feature. Not offered, hook removed.
+
+- **"PROJECT3D ignores q" was a wrong test (HP1 Xbox, 2026-12-21).** NV2A texture mode PROJECT3D divides by q like
+  PROJECT2D; sampling at (s, t) gave grey noise and streaks on a lake. A unit test that pins a wrong belief keeps it
+  alive: check a test's expected value against a second source (here an emulator's behaviour and a longplay of the
+  console) before trusting it. Also: BUMPENVMAP matrix words are in the order m00, m01, m11, m10, and signed texture
+  channels come from `SET_TEXTURE_FILTER` bits 28-31. See [Xbox notes](platforms/xbox.md#6-renderer-nv2a-on-metal).
+- **A cache keyed weakly on a texture does not free it if its value retains the texture.** A view onto a texture retains
+  its parent, so the entry never cleared; stale render-target textures piled up (the figures, up to 16 textures and about
+  78 MB each at 8x, are unverified). Empty such a cache at each flip and watch the process footprint across a replay.
 
 ## Input
 
