@@ -143,7 +143,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   thread in a 150 ms load frame).
 - **Thread-cancellation toggles and thread-local registers cost real time on macOS.** `pthread_setcancelstate` on every
   kernel call was 14.6% of a game thread; one `__thread` variable per guest register makes `_tlv_get_addr` the top frame in
-  loads. Profile the game thread's stack per millisecond before guessing (`RECOMP_HITCH_PROF`).
+  loads: keep guest registers in one per-thread struct (one lookup per lifted function; `docs/platforms/xbox.md`). Profile the game thread's stack per millisecond before guessing (`RECOMP_HITCH_PROF`).
 - **A clock slot that was never written is not "behind".** Compare a new tick against a zero slot and the host's ms
   clock past 2^31 (24.8 days up) or just before its 2^32 wrap (49.7 days) looks stale and every sample is refused. Take
   the first sample unconditionally; refuse only small backward steps. Short test runs never see it: use a unit test with a

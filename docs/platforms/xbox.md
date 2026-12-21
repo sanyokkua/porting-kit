@@ -318,10 +318,13 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   must watch a count that moves even when the waiter is back at once (the event's satisfied-wait count), not the number
   of waiters. (4) Do not toggle `pthread_setcancelstate` on every kernel call (a system call on macOS, 14.6% of the game
   thread). Numbers: [HP1 Xbox](games/hp1-sorcerers-stone-xbox.md).
-  Not fixed, unverified as a cause of the rest: one `__thread` variable per guest register makes `_tlv_get_addr` the top
-  frame of the game thread in level loads (35-45% of samples there, about 8 calls per lifted function entry); one
-  thread-local register block would cut that, a change to the lifter and runtime for every port (in progress, not
-  verified).
+  (5) One `__thread` variable per guest register made `_tlv_get_addr` the top frame of the game thread in level loads
+  (47% of busy samples, about 8 lookups per lifted function). Fixed 2026-12-21 in HP1: all guest registers in one
+  per-thread struct (`recomp_cpu.h`, `g_recomp_cpu`), the old names are macros for its fields, so a lifted function does
+  one thread-local lookup. `-ftls-model=initial-exec`/`local-exec` change nothing on macOS. Effect: lookups in the binary
+  43,226 -> 8,051, game thread 10.0 -> 8.4% of a core, the boot's 600 ms frame gone; level starts still 2-3 frames of
+  about 130 ms (file reads, kernel calls, the runtime's own thread-locals). Full replay identical. A game file that
+  declares `extern RECOMP_TLS ... g_*` no longer compiles; a fresh lift is needed.
 - **KeTickCount is written forward only.** Two writers (the tick thread and the ack pass) each stored a sampled host
   tick, and a preempted one moved the guest clock back. Publish with "newer only". A never-written slot (0) must accept
   the **first** sample whatever the host clock says: judged against the zero, a host millisecond clock past 2^31 looked

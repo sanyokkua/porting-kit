@@ -697,8 +697,13 @@ platform detail in [platforms/xbox.md](platforms/xbox.md); audit rows in
   left are the boot, the first level load and a load at the end. What is left at 8x is the GPU. Chamber of Secrets had no
   stutter of that size to remove in its recordings (p95 -0.7 ms): a fix measured in one port can be a no-op in its
   sibling; measure there too and say so.
-- **Unmeasured causes stay marked.** One thread-local variable per guest register (`_tlv_get_addr` 35-45% of the game
-  thread's samples in loads) is a lifter and runtime change for every port: in progress, not verified.
+- **Unmeasured causes stay marked until measured.** One thread-local variable per guest register (`_tlv_get_addr` 35-45%
+  of the game thread's samples in loads) was marked unverified until the register block was built and measured
+  (2026-12-21: boot freeze gone, game thread -16%, load frames unchanged). A suspected cause can be real and still not
+  the whole cause.
+- **A replay of a session that starts from a save needs the save's menu input.** The recording starts at the first world
+  step, so the front-end presses that loaded the save are not in it; replay with the same menu pad script
+  (`RECOMP_PAD_SCRIPT`) or the replay starts in another level and leaves the recording at once.
 - **A code audit finds what play never reaches.** Compiler warnings, clang-tidy, ASan+UBSan and TSan builds with
   replays, Metal API validation, `leaks`, and six read-only second-reader reviews found the lifter forms, a Mach port leak
   per call, races on a GPU semaphore and a DPC busy check, and a clock that could step back. Every finding was checked in
