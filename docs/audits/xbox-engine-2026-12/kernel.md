@@ -185,7 +185,7 @@ are preliminary: the sample found 6 of 30 wrong. Some data exports go through wr
 | 153 | Ke (kernel) | `KeSynchronizeExecution` | 23 lines | none | HP3, HP4 | — | HP1, HP2 | no | todo |
 | 154 | Ke (kernel) | `KeSystemTime` | 5 lines | none | — | — | — | no | todo |
 | 155 | Ke (kernel) | `KeTestAlertThread` | stub/log only | none | — | — | — | no | todo |
-| 156 | Ke (kernel) | `KeTickCount` | data | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | HP1, HP2 | no | todo |
+| 156 | Ke (kernel) | `KeTickCount` | data | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | HP1, HP2 | no | fixed 2026-12-21 in HP1 and HP2 (forward-only publish, first sample accepted near the wrap; `test_kernel_parts`); not in the other ports |
 | 157 | Ke (kernel) | `KeTimeIncrement` | data | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | — | no | todo |
 | 158 | Ke (kernel) | `KeWaitForMultipleObjects` | 49 lines | none | HP3, HP4 | — | HP2 | no | todo |
 | 159 | Ke (kernel) | `KeWaitForSingleObject` | 27 lines | none | HP3, HP4 | — | HP1, HP2 | no | todo |

@@ -49,12 +49,12 @@ The counts come from scripts that read the repos. Three limits:
 
 | Area | Implemented | Tested | Checked vs docs | Biggest gaps |
 |---|---|---|---|---|
-| **x86 integer** (lifter) | 311 instruction names (HP3/HP4: 319/324 with aliases) | 645 lifter tests on `main` (11 fail there; 656 pass on `fix/hp1-audit`); 182 of 334 rows named in a test | no | Bugs found 2026-12-20 (see below); flags of narrow and rare forms |
+| **x86 integer** (lifter) | 311 instruction names (HP3/HP4: 319/324 with aliases) | 645 lifter tests on `main` (11 fail there; 656 pass on `fix/hp1-audit`); 182 of 334 rows named in a test | no | Fixed 2026-12-21: div/idiv, shift/rotate counts, mul/imul, rol/ror CF, 16-bit shld/shrd, movsx bp/sp (§4); open: PF and one-bit OF of shifts, CF of `shld`/`shrd`, no golden answers from real x86 |
 | **x87** | 53 types used by HP1/HP2 | a few files (FPU stack, `fist` rounding, branches) | no | 64-bit `double` instead of 80-bit; precision control ignored; libm for transcendental functions |
 | **SSE / MMX** | 67 types used by HP1/HP2 | very few | no | `addss`/`subss`/`divss`/`cvt*`/`p*` with no literal test match; NaN, ±0, out-of-range conversion, MXCSR |
 | **Kernel exports** | 371: 347 routed to functions, 24 data slots; by a preliminary label about 275 implemented and 72 stubs | 49 named in a test file (48 in HP1/HP2) | no | 79 of HP1's 110 imports and 85 of HP2's 115 have no literal test match; both import no-ops (`KeSaveFloatingPointState`, `KeRestoreFloatingPointState`) |
 | **NV2A executor** (`nv2a_pb_exec.c`, `nv2a_pb_scan.c`) | ring walker, register shadow, surfaces, clears, traps, vertex paths, 2D copies (HP1/HP2 only) | none for the executor itself; ~110 checks for `nv2a_vsh`/`nv2a_vtx`, 31 for `nv2a_2d` | no | unhandled-method counter over-reports; texture, palette, surface addresses not range-checked |
-| **Metal renderer** | combiners, texture formats, surfaces, depth incl. W-buffer, fog, texgen, post effects | shader translation, cache file, pacing helpers | no | bump-environment, BRDF and dot-product texture-shader modes not emulated; signed, A8L8, AL8, depth and float texture formats show magenta |
+| **Metal renderer** | combiners, texture formats, surfaces, depth incl. W-buffer, fog, texgen, post effects | shader translation, cache file, pacing helpers | no | BRDF, dot-product modes and volume textures not emulated (PROJECT3D divide, bump-environment and signed channels added in HP1 on 2026-12-21); A8L8, AL8, depth and float texture formats show magenta |
 | **Sound** (APU, DSound path) | voice processing, ADPCM, mixer, SDL output | ADPCM, mixer maths; the Mac SDL output path has no test | no | GP/EP DSP (reverb, I3DL2, EQ) not emulated |
 | **USB / pad, timers, memory, XDK hooks, Mac host** | OHCI pad, vblank/timers/DPCs, 64 MB guest block, 7 XDK hooks | pad, vblank scheduler, steplock, paths, a few kernel parts | no | `KeQueryPerformanceFrequency` returns the host's rate; a bad guest pointer is a host crash; quit races |
 
@@ -68,24 +68,25 @@ Details per item: [hardware.md](hardware.md).
 ## 4. Known defects (open on 2026-12-21)
 
 Found by an audit (sanitizers, static checks, Codex review) on HP1 on 2026-12-20. Branch `fix/hp1-audit` in the HP1
-repo holds the first fixes; it was not merged on this date.
+repo held the first fixes; by 2026-12-21 they and the follow-up are on local `main` in HP1 and in Chamber of Secrets (not
+released, not pushed). "On the branch" below means that branch; "fixed 2026-12-21" is the state after the merge.
 
 | # | Area | Defect | State |
 |---|---|---|---|
-| 1 | lifter | `movsx r32, bp/sp` zero-extended | fixed on the branch |
-| 2 | lifter | one-operand `mul`/`imul` at 8/16 bits wrote the wrong width | fixed on the branch |
-| 3 | lifter | `idiv` dividend shift undefined for negative `edx` | fixed on the branch |
-| 4 | lifter | shift count not masked to 5 bits; narrow `shl` carry read past the width | fixed on the branch |
-| 5 | lifter | `div`/`idiv` read the divisor again after writing EAX: wrong when the divisor is EAX or an EAX-based address (EDX alone is safe); 8/16-bit divide forms; divide by zero and quotient overflow (#DE) not delivered to the guest | being fixed on `fix/hp1-audit` |
-| 6 | lifter | a shift whose masked count is 0 still replaces the flag snapshot, and a rotate still writes the value back (x86 leaves value and flags alone); `shld`/`shrd` already guard 0 | being fixed on `fix/hp1-audit` |
-| 7 | lifter | `mul`/`imul` do not set CF/OF; `rol`/`ror` do not set CF/OF; 16-bit `shld`/`shrd` with count 16 | being fixed on `fix/hp1-audit` |
-| 8 | lifter | some narrow left shifts are written on signed `int` and rely on `-fwrapv` (find each expression) | being fixed on `fix/hp1-audit` |
+| 1 | lifter | `movsx r32, bp/sp` zero-extended | fixed 2026-12-21 (unit tests; replay identical); on `main` in HP1 and HP2 only |
+| 2 | lifter | one-operand `mul`/`imul` at 8/16 bits wrote the wrong width | fixed 2026-12-21 (unit tests; replay identical) |
+| 3 | lifter | `idiv` dividend shift undefined for negative `edx` | fixed 2026-12-21 (unit tests) |
+| 4 | lifter | shift count not masked to 5 bits; narrow `shl` carry read past the width | fixed 2026-12-21 (unit tests) |
+| 5 | lifter | `div`/`idiv` read the divisor again after writing EAX: wrong when the divisor is EAX or an EAX-based address (EDX alone is safe); 8/16-bit divide forms; divide by zero and quotient overflow (#DE) not delivered to the guest | fixed 2026-12-21 (unit tests, UBSan); divide fault logged, not delivered to the guest (open) |
+| 6 | lifter | a shift whose masked count is 0 still replaces the flag snapshot, and a rotate still writes the value back (x86 leaves value and flags alone); `shld`/`shrd` already guard 0 | fixed 2026-12-21 (unit tests, UBSan); one run-time-zero register-count site left (open) |
+| 7 | lifter | `mul`/`imul` do not set CF/OF; `rol`/`ror` do not set CF/OF; 16-bit `shld`/`shrd` with count 16 | fixed 2026-12-21 (unit tests); PF, one-bit OF, `shld`/`shrd` CF open |
+| 8 | lifter | some narrow left shifts are written on signed `int` and rely on `-fwrapv` (find each expression) | fixed 2026-12-21 (unit tests, UBSan without `-fwrapv`) |
 | 9 | x87 | stack is `double` (not 80-bit); precision-control bits ignored; `fsin`/`fcos`/`fpatan`/`fyl2x`/`f2xm1`/`fprem`/`fscale` via libm | approximation, not documented per instruction |
 | 10 | SSE | `minss`/`maxss` with NaN and ±0, out-of-range `cvt(t)ss2si` (x86 gives 0x80000000), NaN propagation, `rcpss`/`rsqrtss` precision, MXCSR rounding | not checked |
-| 11 | kernel | the GPU DPC busy check could read idle between dequeue and run | fixed on the branch; the fix takes a lock on every poll and can wait 500 ms (open) |
-| 12 | kernel | `KeTickCount` could move backwards (two writers) | fixed on the branch |
-| 13 | kernel | `GlobalMemoryStatusEx` leaked a Mach port reference per call | fixed on the branch |
-| 14 | executor | GPU semaphore address: data race, guest write not range-checked | fixed on the branch (checks the real mappings) |
+| 11 | kernel | the GPU DPC busy check could read idle between dequeue and run | fixed 2026-12-21: one count read without a lock (`dpc_busy.h`); the 500 ms wait is open |
+| 12 | kernel | `KeTickCount` could move backwards (two writers) | fixed 2026-12-21 (forward-only publish, first sample accepted near the wrap; `test_kernel_parts`) |
+| 13 | kernel | `GlobalMemoryStatusEx` leaked a Mach port reference per call | fixed 2026-12-21 (`test_win32_compat`) |
+| 14 | executor | GPU semaphore address: data race, guest write not range-checked | fixed 2026-12-21 (atomic; written only where guest memory is mapped); no dedicated test noted |
 | 15 | executor, Metal | texture, palette and semaphore addresses and the Metal colour digest read guest memory without a span check on `main` (vertex arrays and CPU blits check nominal spans; Metal `copy_rect` clips); a draw diagnostic reads a vertex before the batch guard | open |
 | 16 | 2D / wide view | the wide-view 2D hook moves guest vertices on the game thread while the executor reads them (TSan) | open |
 | 17 | APU | idle frame thread could miss its wake-up; `pause_requested` is a plain flag across threads | partly fixed on the branch |
@@ -95,7 +96,7 @@ repo holds the first fixes; it was not merged on this date.
 | 21 | tests | 11 lifter test files failed to import on `main` (fixed on the branch; pytest needed: run them with `uvx --with capstone pytest`) | fixed on the branch |
 | 22 | tests | HP1 has 28 `ctest` tests; the 19 suites under `engine/xboxrecomp/tests/` (17 with CMake) are not in `ctest`, and several build only on Windows or x86 (the MMX tests skip their arm64 branches) | open |
 | 23 | tests | HP3 and HP4 have no engine `ctest` at all | open |
-| 24 | renderer | texture-shader modes BUMPENVMAP(_LUM), BRDF and the dot-product modes are not emulated; signed texture formats are not decoded (a suspected cause of HP1's lake, unverified) | open |
+| 24 | renderer | texture-shader modes BUMPENVMAP(_LUM), BRDF and the dot-product modes are not emulated; signed texture formats are not decoded (a suspected cause of HP1's lake, unverified) | partly fixed 2026-12-21 in HP1: PROJECT3D q divide, BUMPENVMAP(_LUM) and signed channels (unit tests, replay identical, the lake matches an Xbox longplay); BRDF, dot-product and volume textures open; the lake was the cause of the grey noise |
 | 25 | 2D | NFSU, NFSU2 and FlatOut have no NV062/NV09F 2D copies (HP1/HP2 do); HP3/HP4 hard-code the 2D subchannels with an unchecked copy | check per port |
 | 26 | Mac host | `AddVectoredExceptionHandler` is a stub, so the Windows MMIO trap decoder, the APU MMIO hook and the AC97 write handler never run on the Mac; the Mac relies on lifted MMIO macros and polling | document, then remove or test the dead paths |
 | 27 | timing | `KeQueryPerformanceFrequency` returns the host counter's rate, not the Xbox's; consistency with `rdtsc` and the step lock unverified | open |
@@ -176,6 +177,12 @@ agent, then checked by Codex). Inputs on 2026-12-21: HP1 `main` `460c5c9` (lift 
 HP2 `main` `1a61bd0`, NFSU `81ae2a4`, NFSU2 `86ee33e`, FlatOut `922895f`, HP3 `74a8678`, HP4 `243d471`.
 
 ## 9. Log
+
+- 2026-12-21: HP1 engine fixes (PORTING 3q, 3r, 3s) and the Chamber of Secrets port taking them: rows marked in cpu.md
+  (movsx, div, idiv, mul, imul, shifts, rotates), hardware.md 1.23, 2.4, 2.5, 2.7, 2.12, 4.2, 5.6, 5.8, kernel.md
+  `KeTickCount`, defects 1-8, 11-14, 24. Evidence is unit tests and full-length replays, all on HP1 and HP2 only; the
+  other five ports have not taken them. Rows not listed stay open. No row has "checked vs docs" yet (no golden answers
+  from real x86).
 
 - 2026-12-21: first audit (this page). Fact-checked by Codex (gpt-6.2-sol): 13 corrections applied (kernel labels,
   test counts, defect wording, range-check scope, executor default, texture-shader scope).

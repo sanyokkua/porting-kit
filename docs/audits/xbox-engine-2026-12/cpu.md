@@ -212,7 +212,7 @@ handles, or an HP1/HP2 game uses.
 | extend | `cbw` | 0 | 0 | 0 | all 7 | no |  | todo |
 | extend | `cdq` | 157 | 161 | 0 | all 7 | no |  | todo |
 | extend | `cwde` | 0 | 1 | 0 | all 7 | no |  | todo |
-| extend | `movsx` | 0 | 0 | 0 | all 7 | no | from bp/sp zero-extended (fixed on branch fix/hp1-audit, unmerged) | todo |
+| extend | `movsx` | 0 | 0 | 0 | all 7 | no | `movsx r32, bp/sp` now sign-extends (4 HP1 sites); other sources unchecked | fixed 2026-12-21 (unit tests (UBSan sweeps), replay identical) |
 | extend | `movzx` | 0 | 0 | 3 | all 7 | no |  | todo |
 | flags | `clc` | 0 | 0 | 2 | all 7 | no |  | todo |
 | flags | `cld` | 2 | 5 | 1 | all 7 | no |  | todo |
@@ -251,20 +251,20 @@ handles, or an HP1/HP2 game uses.
 | int | `xlat` | 0 | 0 | 1 | all 7 | no |  | todo |
 | int | `xlatb` | 3 | 3 | 2 | all 7 | no |  | todo |
 | int | `xor` | 12421 | 12720 | 15 | all 7 | no |  | todo |
-| muldiv | `div` | 91 | 0 | 2 | all 7 | no | re-reads the divisor after writing EAX: wrong when the divisor is EAX or an EAX-based address (EDX is safe); 8/16-bit forms; guest #DE not delivered (open) | todo |
-| muldiv | `idiv` | 118 | 0 | 0 | all 7 | no | dividend shift UB (fixed on fix/hp1-audit); same EAX re-read as div; 8/16-bit forms; #DE (open) | todo |
-| muldiv | `imul` | 34 | 0 | 1 | all 7 | no | 8/16-bit one-operand result width (fixed on fix/hp1-audit); CF/OF not set (open) | todo |
-| muldiv | `mul` | 0 | 0 | 2 | all 7 | no | 8/16-bit result width (fixed on fix/hp1-audit); CF/OF not set (open) | todo |
+| muldiv | `div` | 91 | 0 | 2 | all 7 | no | divisor read once before EAX is written; 8/16-bit forms divide AX / DX:AX; #DE (zero divisor, quotient overflow) calls `recomp_div_fault` (logged per site) and goes on with quotient 0, not delivered to the guest (open); not run on real x86 (no golden answers yet) | fixed 2026-12-21 (unit tests (UBSan sweeps), replay identical; HP1 has no divisor EAX/EDX or narrow form, so no result changed) |
+| muldiv | `idiv` | 118 | 0 | 0 | all 7 | no | as `div`; the dividend shift of a negative value no longer undefined; #DE not delivered (open) | fixed 2026-12-21 (unit tests (UBSan sweeps), replay identical) |
+| muldiv | `imul` | 34 | 0 | 1 | all 7 | no | one-operand 8/16-bit forms write AX / DX:AX; CF = OF at every width, computed only where a path reads the flags; `imul r, r/m` multiplies unsigned; HP1's 34-35 sites are data decoded as code (the fix was not exercised by a replay) | fixed 2026-12-21 (unit tests, UBSan sweeps; replay identical) |
+| muldiv | `mul` | 0 | 0 | 2 | all 7 | no | as `imul`: result width and CF = OF | fixed 2026-12-21 (unit tests, UBSan sweeps; replay identical) |
 | shift | `rcl` | 0 | 0 | 1 | all 7 | no |  | todo |
 | shift | `rcr` | 8 | 8 | 1 | all 7 | no |  | todo |
-| shift | `rol` | 0 | 0 | 2 | all 7 | no | count 0 writes the value back; CF/OF not set (open) | todo |
-| shift | `ror` | 0 | 0 | 3 | all 7 | no | as rol | todo |
-| shift | `sal` | 0 | 0 | 0 | all 7 | no | as shl | todo |
-| shift | `sar` | 188 | 444 | 7 | all 7 | no | as shr | todo |
-| shift | `shl` | 0 | 0 | 7 | all 7 | no | count not masked (fixed on fix/hp1-audit); a masked count of 0 still replaces the flag snapshot (open) | todo |
-| shift | `shld` | 8 | 8 | 1 | all 7 | no | zero count already guarded; 16-bit count 16 (open) | todo |
-| shift | `shr` | 0 | 0 | 5 | all 7 | no | a masked count of 0 still replaces the flag snapshot (open) | todo |
-| shift | `shrd` | 12 | 6 | 1 | all 7 | no | as shld | todo |
+| shift | `rol` | 0 | 0 | 2 | all 7 | no | count masked to 5 bits; a masked count of 0 leaves value and flags alone; CF set only where read; OF, PF not set (open); HP1 has 0 sites | fixed 2026-12-21 (unit tests, UBSan sweeps; no HP1 site) |
+| shift | `ror` | 0 | 0 | 3 | all 7 | no | as `rol` | fixed 2026-12-21 (unit tests, UBSan sweeps; no HP1 site) |
+| shift | `sal` | 0 | 0 | 0 | all 7 | no | as `shl` | fixed 2026-12-21 (unit tests (UBSan sweeps), replay identical) |
+| shift | `sar` | 188 | 444 | 7 | all 7 | no | as `shl` | fixed 2026-12-21 (unit tests (UBSan sweeps), replay identical) |
+| shift | `shl` | 0 | 0 | 7 | all 7 | no | count masked to 5 bits; a masked count of 0 changes neither value nor flags (a register count is guarded: 185 HP1 guards); narrow `shl` unsigned; open: one site where a register count is 0 at run time and a later branch reads the shift's form, no PF, no one-bit OF | fixed 2026-12-21 (unit tests (UBSan sweeps), replay identical) |
+| shift | `shld` | 8 | 8 | 1 | all 7 | no | 16-bit form takes a count of 16; zero count guarded; CF not produced (open) | fixed 2026-12-21 (unit tests, UBSan sweeps) except CF (open) |
+| shift | `shr` | 0 | 0 | 5 | all 7 | no | as `shl` | fixed 2026-12-21 (unit tests (UBSan sweeps), replay identical) |
+| shift | `shrd` | 12 | 6 | 1 | all 7 | no | as `shld` | fixed 2026-12-21 (unit tests, UBSan sweeps) except CF (open) |
 | string | `lodsb` | 0 | 0 | 0 | all 7 | no |  | todo |
 | string | `lodsw` | 0 | 0 | 0 | all 7 | no |  | todo |
 | string | `movsb` | 9 | 1 | 2 | all 7 | no |  | todo |
