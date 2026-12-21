@@ -67,12 +67,16 @@ for the game's own options.
 - **Navigation:** keyboard, mouse and gamepad each reach every section, row and button. Same keys in every port: open
   with Back+Start, F1 or Cmd+,; close with the same keys, or Esc or B from the sections column. Three zones (sections,
   rows, the Exit Game / Close Menu bar): LB (Q) jumps to the sections, RB (E) to Close Menu, Back goes one zone up. The
-  mouse pointer shows only while the menu is open.
+  mouse pointer is hidden over the game at once (also when the mouse is still, through the host's `overlay_host_cursor`)
+  and shown only while the menu is open.
 - **Help on every row,** in simple, non-technical words: what it does, what the player will see, what can go wrong
   (for example "may cause stutter on older Macs", "needs a restart").
 - **Values rise from left to right:** the original, lowest or off value is on the left, and quality goes up to the right
   (Off → On, 1x → 2x → 3x → 4x, 30 → 60 → 120 → Unlimited). Every port's table test checks it with
   `row_order_problem()` ([settings-overlay.md](settings-overlay.md)).
+- **Resolution Scale shows what the player gets.** Each step reads "Nx  W×H  tier" (`2x  1280×960  HD`), the help names
+  the best step for this display, and the first run starts at the lower of that step and the game's measured smooth-60
+  cap (`GAME_SCALE_SMOOTH_MAX`). Details: [settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17).
 - **Close Menu** hides the menu and returns to the game with no input leaking into it.
 - **Exit Game** asks once, then quits through the same path as the app's normal quit: settings saved, threads stopped,
   audio and GPU released, no crash on the way out.

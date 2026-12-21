@@ -316,6 +316,15 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **A held direction in a settings menu must not repeat across a zone change** (FlatOut port overlay, 2026-12-17): with
   three zones (sections, rows, bottom bar), a stick or d-pad held while focus moved to the next zone kept repeating there
   and ran past the first row. Clear the repeat timer on every zone change and require a new press.
+- **SDL2 on macOS hides the pointer only when the mouse moves** (HP1 Xbox play test, 2026-12-21): `SDL_ShowCursor(0)`
+  works through cursor rects, which AppKit applies at the next mouse move, so a still mouse stayed visible over the game
+  after the start, after a switch to full screen and after Cmd+Tab back. Fix: a host hook `overlay_host_cursor(shown)`
+  called by the SDL adapter after `SDL_ShowCursor` (at the first tick, on menu open and close, and again after
+  FOCUS_GAINED, SIZE_CHANGED and SHOWN), which on macOS calls `[NSCursor setHiddenUntilMouseMoves:YES]` (NO to show).
+  The SDL3 adapter in the template has the same call. Test the adapter by recording the hook's calls in a headless test.
+- **A controller can be opened twice and then never closes** (2026-12-21): SDL returns the same handle for a pad it
+  already opened and counts the open, so an "already open: return" early exit leaks one reference and the pad stays
+  held after unplug. Close the second handle on that path (`SDL_GameControllerClose`, SDL3 `SDL_CloseGamepad`).
 
 ## Host and build
 

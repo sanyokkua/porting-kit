@@ -67,9 +67,13 @@ Menu). The active zone has an accent frame. The menu opens on the sections colum
 
 - Back goes one zone up: rows and bar to the sections, the sections close the menu. The open keys (Back+Start, F1,
   Cmd+,) close it from any zone.
-- **Mouse pointer (2026-12-18).** It is hidden over the game and shown only while the menu is open. The core answers
-  `cursor_shown()`; the SDL adapter calls `SDL_ShowCursor` when the answer changes (`overlay_main_tick`). Clicks reach
-  every zone as before.
+- **Mouse pointer (2026-12-18, hook 2026-12-21).** The rule: hidden over the game, shown only while the menu is open.
+  The core answers `cursor_shown()`; the SDL adapter calls `SDL_ShowCursor` and then the host's
+  `overlay_host_cursor(shown)` when the answer changes, at the first tick, and again after the window gains focus,
+  changes size or is shown. Why the hook: SDL2 on macOS hides the pointer with cursor rects, which apply only when the
+  mouse moves, so a still mouse stayed visible over the game after the start, a switch to full screen or Cmd+Tab back
+  (seen in a play test). The Mac host hides it at once with `[NSCursor setHiddenUntilMouseMoves:YES]`; from the first
+  move on SDL's rects keep it hidden. Clicks reach every zone as before.
 - A held direction repeats after 380 ms, then every 110 ms.
 - Focus is always visible (accent outline). The mouse moves the focus to what it clicks.
 - **Input never leaks into the game.** While the menu is open the game sees a neutral pad and no keys. On close, the
@@ -129,6 +133,7 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
 | `overlay_host_quit()` | host provides | Exit Game. Must use the app's normal quit path: flush `settings.ini`, stop the game thread, release audio and GPU, exit 0. Never `exit()` from the render thread. |
 | `overlay_host_fullscreen(int on)` | host provides | Main thread. |
 | `overlay_host_open_folder(const char *path)` | host provides (default: `open` the path with NSWorkspace) | Main thread. |
+| `overlay_host_cursor(int shown)` | host provides (weak no-op default) | Main thread, after the adapter's `SDL_ShowCursor`: 0 when the pointer goes over the game (first tick, menu closed, window focus or size changed), 1 when the menu opens. Mac host: `[NSCursor setHiddenUntilMouseMoves:shown ? NO : YES]`. See the mouse pointer rule in section 2. |
 | `overlay_host_display_pixels(int *w, int *h)` | host provides (weak default: 0, unknown) | Any thread, cheap (cached). The native pixels of the display the window is on, for the Resolution Scale help ([section 8](#resolution-scale-2026-12-17)). |
 
 ## 5. Settings and paths files
@@ -209,7 +214,12 @@ The rules are in [principles.md](principles.md#gamepad-mapping). How the templat
   and no clamp in the adapter (`sdl_common.h` keeps SDL's -32768..32767 as value / 32767, so -1.00003 is possible). A
   game that has its own zone, range or curve sets 0 and leaves `stick_range` off, so the overlay never shapes it twice.
   `stick_range` (off by default) stretches each of 8 directions by the travel the pad was seen to reach there
-  (`input_pad_learn`, floor 0.60), for a pad whose sticks do not reach the corners.
+  (`input_pad_learn`, floor 0.60), for a pad whose sticks do not reach the corners. It is a per-game engine choice,
+  not a row: the runtime calls `overlay_set_stick_range(on)` once (input lock) from the game's own answer
+  (`game_stick_range()` in the Xbox template ports; `RECOMP_STICK_RANGE=0|1` overrides it for an A/B run).
+- **A zone change latches a held direction** (`hold_latch`): a held Right that opens a section, or a Left, Back, LB or RB
+  that changes zone, does not repeat on into the new zone (it would change the first setting of the section it just
+  opened). A new press acts again. A section change also drops the old rows' mouse targets.
 - **Exact console conversions.** `ConsoleDef.exact` (the original Xbox): the trigger is `axis >> 7`, Y is `-1 - axis`
   and X the raw axis, as the Xbox recomp's SDL code did, so a port reads the same numbers as before. Other consoles:
   `round(level * 255)` and `-axis`, with -32768 held at -32767. A new console that must match an older code path sets
@@ -380,12 +390,15 @@ own mode list (late-1990s games often 640×480); the base is the mode the port r
 | SD | 480–576 | 640×480, 720×480, 720×576, 854×480, 800×600 |
 | HD 720p | 720 | 1280×720; 1280×800, 1366×768, 1600×900 |
 | Full HD 1080p | 1080 | 1920×1080; 1920×1200, 2560×1080 |
-| QHD 1440p ("2K" in gamer slang) | 1440 | 2560×1440; 2560×1600, 3440×1440, 5120×1440 |
+| 2K QHD 1440p | 1440 | 2560×1440; 2560×1600, 3440×1440, 5120×1440 |
 | 4K UHD 2160p | 2160 | 3840×2160; 4096×2160 (DCI), 3840×2400, 5120×2160 |
 | 8K 4320p | 4320 | 7680×4320 |
 
 A step gets the highest tier whose lines it reaches; from 90% of a tier's lines it is "about" that tier (1344 lines:
-"about QHD 1440p"); under 432 lines it is "below SD". `resolution_tier()` in the template does exactly this.
+"about 2K QHD 1440p"); under 432 lines it is "below SD". `resolution_tier()` in the template does exactly this. The
+full names are `HD 720p`, `Full HD 1080p`, `2K QHD 1440p`, `4K UHD 2160p`, `8K 4320p`. A choice label uses the short
+form the players say: `HD`, `Full HD`, `2K`, `4K`, `8K` (`SD` below), "~" for "about" (`~2K`), nothing below SD
+(`resolution_tier_short()`).
 
 **The best step for a display.** The smallest step whose render height reaches the display's native lines in the
 game's picture area. The picture area is the part of the screen the game fills at its own shape: a 4:3 game on a
@@ -428,21 +441,40 @@ Use the display the window is on (the `NSScreenNumber` of the window's `NSScreen
 Checked on a built-in Retina panel only; **external monitors and TVs are not verified** (a TV may not flag a native
 mode, then the current mode is used).
 
-**The row.** Label "Resolution Scale". Choices rise from left to right and show their size: `Original  640×480`,
-`2x  1280×960`, … The three help parts follow this pattern (`<…>` filled from the game's facts; the template builds
-the middle one with `scale_help()`):
+**The row.** Label "Resolution Scale". Choices rise from left to right and show step, size and tier, in the format
+"Nx  W×H  tier" (two spaces; `scale_choice_label()`): `1x  640×480  SD`, `2x  1280×960  HD`, `3x  1920×1440  2K`, …
+(no tier below SD; "~" when a step is within 10% under a tier: `~SD`). The three help parts follow this pattern (`<…>`
+filled from the game's facts; the template builds the middle one with `scale_help()`):
 
 | Part | Pattern |
 |---|---|
 | What it does | Draws the game's 3D at a multiple of its original size (`<base W×H>`): real extra detail, not a stretched picture. |
-| What you will see | `<N>x = <W×H> (<tier>).` Best for this display (`<display W×H>` pixels): `<R>x`, the smallest step that fills its `<L>` lines. [Steps above it only smooth edges, at a cost.] |
+| What you will see | `<N>x = <W×H> (<full tier>).` then, when it is the best step for the display: "This is the best step for this display (`<display W×H>` pixels): the smallest step that fills its `<L>` lines."; otherwise "Best for this display (`<display W×H>` pixels): `<R>x`, the smallest step that fills its `<L>` lines." |
 | Watch out | Each step costs more GPU time: `<measured limit, e.g. "8x drops below 60 fps on an M1 Pro in a race">`. Steps above the best one only smooth edges. |
 
-The middle part names the **chosen** step and marks the best one for the display the game is on. With an unknown
-display it says "The display size is unknown, so no step is marked as best." An overlay that cannot build text at
-run time (old overlays, section 11) puts the whole table in "What you will see" instead: `1x 640×480 SD · 2x 1280×960
-HD · 3x 1920×1440 QHD · 4x 2560×1920 QHD. Best: the first step at or above your screen's height (1080p: 3x, 1440p:
-3x, 4K: 5x).`
+With an unknown display it says "The display size is unknown, so no step is marked as best." When the highest step is
+the best one: "the highest step; the display has more lines."
+
+**The first-run step, and the smooth-60 cap.** A player who saved no choice starts at
+`min(the display's best step, the game's measured cap)` (`default_scale_choice()`; the table sets the row's `def` in
+`overlay_game_rows`, so Reset all goes back to it; a saved value always wins). The host must read the display's native
+pixels before it loads the settings (an unknown display keeps the port's fallback, usually 2x). The cap is the highest
+step this game keeps at a steady 60 fps in its heaviest scene on the slowest Mac the port supports. It is the game's own
+value, `GAME_SCALE_SMOOTH_MAX` in its `game.cmake` (default 0 = not measured, no cap), passed to the options source and
+the table test as a compile definition; never a constant in shared code. When the display wants more than the cap,
+the help says so:
+
+- chosen step = the cap: "This is the best step for smooth 60 fps: this display (`<W×H>` pixels) would need `<R>x` to fill
+  its `<L>` lines, which drops frames in the busiest scenes."
+- another step: "Best for smooth 60 fps: `<C>x`; this display ... would need ..." and, above the cap, "Steps above `<C>x`
+  can drop frames there."
+
+**How to measure the cap.** Take the heaviest segment of a long replay (the busiest room or race, found from frame
+times at the default step). Under the game lock and with the replay identical to its recording each time, play that
+segment at every step from 1x up and take the frame times from a run without profiling hooks. A step passes when the
+99th-percentile frame time is at most 17.5 ms at 60 fps and no second of the segment drops under 57 fps. The cap is the
+highest step that passes; the "Watch out" help names the first step that fails and what it dropped to (HP1 on an M1
+Pro: 3x holds, 4x dropped to 55 fps in its heaviest room). Record the table of steps in the port's PORTING doc.
 
 **Worked example 1: an Xbox game rendering 640×480 (4:3).**
 
@@ -450,8 +482,8 @@ HD · 3x 1920×1440 QHD · 4x 2560×1920 QHD. Best: the first step at or above y
 |---|---|---|
 | 1x | 640×480 | SD |
 | 2x | 1280×960 | HD 720p |
-| 3x | 1920×1440 | QHD 1440p |
-| 4x | 2560×1920 | QHD 1440p |
+| 3x | 1920×1440 | 2K QHD 1440p |
+| 4x | 2560×1920 | 2K QHD 1440p |
 | 5x | 3200×2400 | 4K UHD 2160p |
 | 6x | 3840×2880 | 4K UHD 2160p |
 | 7x | 4480×3360 | 4K UHD 2160p |
@@ -474,9 +506,9 @@ HD · 3x 1920×1440 QHD · 4x 2560×1920 QHD. Best: the first step at or above y
 | 3x | 960×720 | HD 720p |
 | 4x | 1280×960 | HD 720p |
 | 5x | 1600×1200 | Full HD 1080p |
-| 6x | 1920×1440 | QHD 1440p |
-| 7x | 2240×1680 | QHD 1440p |
-| 8x | 2560×1920 | QHD 1440p |
+| 6x | 1920×1440 | 2K QHD 1440p |
+| 7x | 2240×1680 | 2K QHD 1440p |
+| 8x | 2560×1920 | 2K QHD 1440p |
 
 | Display | Native pixels | Picture lines (4:3) | Best step |
 |---|---|---|---|
@@ -522,7 +554,7 @@ and its render height, from steps 1x to 8x; "highest" means even 8x is short of 
 - On a 4K or larger screen a 240-line PS1 game does not fill the lines even at 8x: the 1920-line picture is stretched
   the rest of the way.
 
-The template's `tests/resolution_scale_test.cpp` checks both worked examples and the Mac rows of this table.
+The template's `tests/resolution_scale_test.cpp` checks both worked examples, the Mac rows of this table, the choice labels, the first-run step and the capped help.
 
 **Audit.** The settings audit row of Resolution Scale proves each offered step in the running game (a shot at each
 step has the stated size; the frame-time limit is measured) and names the base size it was measured from.

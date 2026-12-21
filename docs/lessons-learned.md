@@ -716,4 +716,14 @@ platform detail in [platforms/xbox.md](platforms/xbox.md); audit rows in
 - **A water look is verified against the console, not against our old frame.** The lake fix was judged by full replay
   (identical to the recording), shots at fixed steps (100 of 123 differed only in the FPS counter, 23 only where water
   is) and a longplay of the console at the same places.
-
+- **A present-driven step lock must not count the in-level loading screen.** HP1's in-level loading screen presents
+  frames and reads the pad while the game is not playing (PORTING 3u). Under a lock that steps the game per present,
+  those presents and pad reads are not part of the recording: leave them untimed and uncounted in proof runs, or a replay
+  drifts and a frame-time table gets loading frames in it.
+- **`RECOMP_HITCH_PROF` makes its own hitches at 30 fps.** Its 25 ms threshold samples every frame of a 30 fps game
+  (33 ms frames), so the profiler logs constantly and its logging adds the stalls it reports. Take frame times from runs
+  without it; use it only to see which thread is slow in a run that is already known to hitch.
+- **The first-run Resolution Scale follows the display but is capped by a measured number.** The step that fills the
+  display (e.g. 5x on a 16" MacBook Pro) can be too heavy for the game's busiest scene; each port measures its own
+  smooth-60 cap on the busiest replay segment (HP1: 3x on an M1 Pro) and the first run takes the lower of the two
+  ([settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17)).
