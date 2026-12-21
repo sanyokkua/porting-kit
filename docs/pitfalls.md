@@ -149,6 +149,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   the first sample unconditionally; refuse only small backward steps. Short test runs never see it: use a unit test with a
   fake clock.
 
+- **A proof-run load sync that covers only the read still splits.** A stream poll that answers "done" a step later,
+  or a loader callback that runs a few steps late, reaches game state on a slow disk or a busy Mac (Chamber of Secrets,
+  2026-12-21). Sync every completion the game thread observes; prove with a per-read delay switch and with `yes` load.
+- **A scripted pad press counted in pad reads during a load is host-timed.** It can land before the screen that takes it
+  (FlatOut 2 countdown, 2026-12-21). Time it from a game event.
+
 ## Renderer
 
 - **Exactly 30 fps at every Resolution Scale is CPU, not GPU** (CoS Xbox, 2026-12-20): profile the pushbuffer thread
@@ -403,6 +409,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   benchmark scripts (NFSU2, 2026-12-16). Check what runs, and tell the owner when a run waits on the gate.
 - **A quarantined DMG breaks test runs.** Copy it with `cp -c` and clear its extended attributes (`xattr -c`) before
   mounting or running it in tests.
+
+- **Saving every settings row at quit freezes computed defaults.** The first-run scale chosen for the display became a
+  saved choice after one quit (all Xbox ports, fixed 2026-12-21). Store only rows that differ from the default the next
+  start computes.
+- **A migration marker written before the migration succeeds hides a failure for good.** Write a pending mark before the
+  app swap and clear it after success (FlatOut, 2026-12-21).
 
 ## Git and repo hygiene
 

@@ -727,3 +727,46 @@ platform detail in [platforms/xbox.md](platforms/xbox.md); audit rows in
   display (e.g. 5x on a 16" MacBook Pro) can be too heavy for the game's busiest scene; each port measures its own
   smooth-60 cap on the busiest replay segment (HP1: 3x on an M1 Pro) and the first run takes the lower of the two
   ([settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17)).
+
+## Final round across the Xbox ports (2026-12-21): proof replays under load, settings that store only changes
+
+Local `main` of HP1 0.2.0, Chamber of Secrets 0.2.1, NFSU 0.2.4, NFSU2 0.2.3 and FlatOut 0.1.2; not released yet.
+Facts and evidence: each port's PORTING (HP1 3w/3x, CoS 3u/3v/3w/3x/3y, the NFSU/NFSU2/FlatOut backport sections).
+
+- **A proof replay must not depend on how fast the host is.** Every input the game thread sees that the host times is
+  a split waiting for a busy Mac. Found in Chamber of Secrets, one per round: the APU ran on the wall clock (fixed by a
+  proof-run APU lock, off during movies), then a stream poll that finished one step later on a slow disk, then boot
+  loader callbacks that ran a few steps late. A proof-run load sync must cover **every completion the game thread
+  observes** (a poll's answer, a callback, an event), not only the main read. NFSU, NFSU2 and FlatOut replayed
+  identically with every core busy, so each port is tested, not assumed.
+- **A slow-disk switch reproduces a busy Mac every time.** A per-read delay (CoS `HPCOS_FC_DELAY_US=20000`) split the
+  replay at the same tick and with the same fields as the rare split under CPU load (1 in 5). Use it to find and to
+  prove a load-sync fix; then also prove under real load (`yes` per core).
+- **A scripted press timed by pad reads can land before its screen.** FlatOut 2's rare countdown split was a scripted A
+  press during the race load: the replay counts the game's pad reads, the load follows the host clock, and under load the
+  read came before the screen that takes the press. Removing that press reproduced the split with no load. Time scripted
+  presses from a game event (the race screen), not from a pad-read count during a load.
+- **Not every split is found; say so.** Chamber of Secrets' first owner recording splits at tick 3857 on every build,
+  quiet or loaded, even on the build it was recorded with. What was ruled out is written down; the likely cause is a
+  hidden fast-forward that ran on the wall clock while recording. A recording made with a host-timed feature on may never
+  replay; record proof sessions with such features off.
+- **A settings file stores only what the player changed.** Writing every row at quit froze the first-run Resolution
+  Scale (picked for the display) into a saved choice after the first quit, so it never followed another display. Now a
+  row is stored only when it differs from the default the next start will compute; a row set back to its default is
+  removed; defaults that follow another row (scale on the Picture shape) are recomputed after load and Reset all. Test:
+  two starts with nothing changed leave the file with only its title line.
+- **A migration marker is written only after success.** FlatOut's carry-over of 0.1.x settings keyed on the replaced
+  app's version, and the swap put the new app in place first, so a failed carry-over was never retried. Write a pending
+  mark (old version and a hash of the old file) before the swap, remove it after success, and retry only while the file
+  is still the marked one (a file the new game has written since holds the player's new choices).
+- **An installer must not swap or migrate a running game, and its last step is not stoppable.** A Stop during Finish
+  could report a rollback that did not happen; Stop is now refused once Finish starts (button greyed, signals ignored
+  in the script). Disc, App and Finish steps check for a process inside the app being replaced; in a multi-game repo
+  only that game's app counts.
+- **Square-pixel and shape-aware labels come from the renderer's own sizing.** A label that says "3x 3840×1440" while
+  the renderer draws 2560×1440 is wrong; one shared `render_width(base, pct, shape, square)` copies the renderer's
+  rounding and every label and help line uses it.
+- **A smooth cap is measured per game on a quiet Mac, or marked.** Measured caps at the busiest replay segment, M1 Pro:
+  HP1 3x, CoS 7x (60 fps), NFSU 7x (30 fps), NFSU2 6x (30 fps), FlatOut 1 and 2 8x (30 fps). A run with another game
+  or build on the Mac is not a measurement: the NFSU2 frame-time A/B got one run at load 15 in 6.5 hours and was
+  stopped; frame-time A/Bs wait until no agent runs.
