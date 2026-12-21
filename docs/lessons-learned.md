@@ -770,3 +770,9 @@ Facts and evidence: each port's PORTING (HP1 3w/3x, CoS 3u/3v/3w/3x/3y, the NFSU
   HP1 3x, CoS 7x (60 fps), NFSU 7x (30 fps), NFSU2 6x (30 fps), FlatOut 1 and 2 8x (30 fps). A run with another game
   or build on the Mac is not a measurement: the NFSU2 frame-time A/B got one run at load 15 in 6.5 hours and was
   stopped; frame-time A/Bs wait until no agent runs.
+- **The release-date commit changes the DMG.** The installer app carries `CHANGELOG.md`, so the commit that dates the
+  release ("unreleased" → the date) must come before the last DMG build; rebuild and re-run `dmg_no_game_code` after it.
+- **A replay can match every gameplay field and still leave the recording.** FlatOut 2's owner recording left at tick
+  line 34 with every car's position equal: the cars' objects were 0x1000 bytes higher in guest memory, so something in
+  the front end allocated differently. Step-log hashes that include object addresses catch that early; a front end
+  replayed by host time (FlatOut's menus) can also miss a later race start. Both are tool gaps, recorded as open.
