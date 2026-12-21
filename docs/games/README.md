@@ -29,7 +29,7 @@ All repos are under github.com/sanyokkua/.
 | [NFS ProStreet](nfs-prostreet-x360.md) | Xbox 360 | Black Box | speedbreaker-prostreet | prostreet-v0.1.3 (2026-11-28) | not played start to finish; move to the installer model |
 | [NFS Undercover](nfs-undercover-x360.md) | Xbox 360 | Black Box | speedbreaker-undercover | undercover-v0.1.3 (2026-11-28) | single-frame object flicker; installer model |
 | [HP1 Philosopher's Stone](hp1-philosophers-stone-ps2.md) | PS2 | [Warthog](../engines/warthog-hp1.md) | not published | none (`VERSION` 0.1.0) | floor noise, spell check, publish |
-| [HP1 Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) | Xbox | Warthog | hp1-xbox-port | v0.1.5 (2026-11-28) | 16:9, barrel shadows, Peeves fast-forward |
+| [HP1 Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) | Xbox | Warthog | hp1-xbox-port | v0.1.5 (2026-11-28); 0.2.0 (kit migration) in test, not released | 16:9, barrel shadows, Peeves fast-forward |
 | [HP2 Chamber of Secrets](hp2-chamber-of-secrets-xbox.md) | Xbox | [Eurocom](../engines/eurocom-hp2.md) | [hpcos-xbox-port](https://github.com/sanyokkua/hpcos-xbox-port) | [v0.2.0](https://github.com/sanyokkua/hpcos-xbox-port/releases/tag/v0.2.0) (2026-12-20): kit installer and overlay, Xbox step lock, Hor+ | PAL; school year after the flying lesson unplayed |
 | [HP3 Prisoner of Azkaban](hp3-prisoner-of-azkaban-xbox.md) | Xbox | [EA UK in-house engine (Tb = audio library)](../engines/ea-uk-tb-hp3.md) | hp3-poa-xbox-port | v0.1.2 (2026-11-28) | 16:9, PAL, 60 fps lip sync |
 | [HP4 Goblet of Fire](hp4-goblet-of-fire-xbox.md) | Xbox | [RenderWare Studio + EA UK](../engines/renderware-studio-hp4.md) | hp4-gof-xbox-port | v0.1.0 (2026-11-26) | later levels and co-op unchecked; in-engine cutscene skip |
