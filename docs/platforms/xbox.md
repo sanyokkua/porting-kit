@@ -182,6 +182,27 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   of both FlatOut games). Lift them to the runtime's per-thread values (2026-12-18). `fs:[0x20]` (PRCB) and `fs:[0x28]`
   (current thread) are still shared stand-ins (open). **NFS Xbox ports: same lifter, not relifted (open).**
 
+- **Instruction semantics found by a code audit (HP1 and Chamber of Secrets, 2026-12-20/21; fixed with unit tests).** The
+  class is "the lift is right for the common operand, wrong for the rare one". Check a new title's lift for each:
+  - `div`/`idiv`: read the divisor **once, before** EAX is written (`div eax`, `idiv edx`, or a divisor addressed through
+    EAX/EDX was wrong); the 8- and 16-bit forms divide AX or DX:AX, not 32 bits; a zero divisor or a quotient that does not
+    fit is a #DE on the console. The lift cannot raise it, so it calls a logged fault routine (per site, at hits 1, 10,
+    100, ...) and goes on with quotient 0 and the dividend's low part as remainder, without undefined C. The `idiv`
+    dividend must not shift a negative `int`.
+  - **Shift and rotate counts** are masked to 5 bits (a C shift by 32 or more is undefined); a count that masks to 0
+    leaves the value **and the flags** alone (a register count needs a run-time guard, an immediate one is a no-op and no
+    flag setter). `rol`/`ror` give CF. 16-bit `shld`/`shrd` take a count of 16. Narrow `shl` and `imul r, r/m` multiply
+    unsigned, so no signed overflow is left to rely on `-fwrapv`.
+  - One-operand `mul`/`imul` at 8 and 16 bits write AX or DX:AX, not EDX:EAX; every width sets CF = OF ("the product
+    does not fit"). Compute the carry/overflow flags only at sites whose flags some path reads (follow fall-through and jump
+    targets until a reader or a new setter; `inc`/`dec` keep CF).
+  - `movsx r32, bp` and `movsx r32, sp` sign-extend the 16-bit register (they were zero-extended).
+  - Test method: compile sweeps of the lifted C under UBSan **without** `-fwrapv`, per operand width and edge value; the
+    first versions of these tests failed 9 of 11 and 59 subtests. Not done (open): PF and the one-bit OF of shifts and
+    rotates, CF of `shld`/`shrd`, narrow `xadd`/`cmpxchg`, x87 precision control, SSE rounding. HP1 reaches few of these
+    sites (209 divides, none with divisor EAX/EDX; 35 `imul`, all in data decoded as code), so most fixes changed no
+    replay. Details: [audit, CPU rows](../audits/xbox-engine-2026-12/cpu.md).
+
 ## 5. Kernel / XAPI pitfalls
 
 - **Per-thread KTHREAD and thread ids:** XAPI keys per-thread tables by `GetCurrentThreadId()` (`fs:[0x28]` → KTHREAD +
@@ -285,6 +306,29 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   table in `.rdata`, a reached `nop`, a real pointer-only callee starting with `adc` after the caller's `clc`, an arm
   with a hook). All five were real; two occurred in real lifts. Write one failing test per case before fixing.
 
+- **DPCs, OHCI and stutter (HP1 Xbox, 2026-12-20; Chamber of Secrets took the same code 2026-12-21).** A title that sends a
+  rumble report and waits for it to complete, several times a frame, turned each wait into one or two frames (130-200 ms
+  frames every two or three frames while a rumble played). Causes: (1) the completion DPC queued by the USB ISR ran at the
+  timer thread's next pass, up to a vblank later; on the console a DPC runs as soon as the processor drops below
+  DISPATCH_LEVEL, so after the ISR returns, wake the thread that runs DPCs (not from `KeInsertQueueDpc`: the ISR is still
+  running then); (2) the OHCI thread polled on its own 4 ms tick: make a pass at once when the driver sets
+  ControlListFilled/BulkListFilled or acknowledges a done list, and retry an interrupt held back by the guest's IRQL after
+  1 ms; keep the frame clock, the periodic list (pad reports) and every count per tick, and owe the periodic list per
+  tick so control traffic cannot starve the pad reports. (3) A hand-off that spins until a woken waiter leaves its wait
+  must watch a count that moves even when the waiter is back at once (the event's satisfied-wait count), not the number
+  of waiters. (4) Do not toggle `pthread_setcancelstate` on every kernel call (a system call on macOS, 14.6% of the game
+  thread). Numbers: [HP1 Xbox](games/hp1-sorcerers-stone-xbox.md).
+  Not fixed, unverified as a cause of the rest: one `__thread` variable per guest register makes `_tlv_get_addr` the top
+  frame of the game thread in level loads (35-45% of samples there, about 8 calls per lifted function entry); one
+  thread-local register block would cut that, a change to the lifter and runtime for every port (in progress, not
+  verified).
+- **KeTickCount is written forward only.** Two writers (the tick thread and the ack pass) each stored a sampled host
+  tick, and a preempted one moved the guest clock back. Publish with "newer only". A never-written slot (0) must accept
+  the **first** sample whatever the host clock says: judged against the zero, a host millisecond clock past 2^31 looked
+  "behind" and refused every tick (HP1: past 24.8 days up), and in the last minute before the 32-bit wrap (49.7 days) the
+  guest clock stayed 0 until the wrap (Chamber of Secrets). Refuse only samples up to a minute behind. Unit test
+  `test_kernel_parts`.
+
 ## 6. Renderer (NV2A on Metal)
 
 The NFS titles draw with vertex programs and almost no fixed-function state; the Harry Potter titles used much more.
@@ -354,6 +398,23 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
   and loads a texture there, the old target stands in for the texture (FlatOut 2: after a stunt the menu's backdrop and
   video showed the stunt's white-cleared targets). Drawing never reaches guest memory here, so a change in the bytes
   under a target means it was reused: drop it (once a frame, 2026-12-18). `RECOMP_MTL_PROBE=1` logs such writes.
+
+- **Texture shader modes (HP1 Xbox lake, 2026-12-21; verified by replay and unit tests, not on the other ports).**
+  PROJECT3D (mode 2) divides (s, t, r) by q, like PROJECT2D divides (s, t); sampling it at (s, t) without the divide put
+  the lookups many tiles wide as q grows with distance: grey noise from the air, grey streaks at a low angle (a lake drawn
+  with three PROJECT3D stages and a projective texture matrix). The renderer had a test that said "PROJECT3D ignores q";
+  it was wrong. BUMPENVMAP and BUMPENVMAP_LUMINANCE: stage t samples at (s, t) + M (du, dv), with (du, dv) the source
+  stage's blue and green, an unsigned source read as two's complement, and the matrix words in the order **m00, m01, m11,
+  m10**; luminance = red x scale + offset clamped to [0, 1], on rgb. **Signed texture channels** follow
+  `SET_TEXTURE_FILTER` bits 28-31 (A, R, G, B), not the format byte: upload as RGBA16Float (not DXT, not above 2048x1024,
+  not render targets). A bump pass alone changed the lake by a few pixels; the divide fixed it. Still open: volume
+  textures (mode 2 on a 3D texture samples 2D), the dot-product and BRDF modes, signed render-target reads. Find which
+  modes a title draws with before reading shader code: a dev log of every draw set-up with a bump or dot stage
+  (`RECOMP_MTL_BUMP_LOG=1`), or a temporary counter of stage modes per draw (Chamber of Secrets drew only modes 0 and 1
+  in the places tested).
+- **A view cache can keep its textures alive.** The alpha-1 view of a render target read through a format without alpha
+  was cached with a weak key on the source texture; the view retains its parent, so the key never cleared and up to 16
+  stale textures stayed (about 78 MB each at 8x Resolution Scale; these figures are unverified, the port docs only say "leak"). Empty such a cache at each flip.
 
 ### Typical render sizes (for Resolution Scale)
 
