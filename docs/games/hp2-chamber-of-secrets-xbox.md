@@ -9,6 +9,13 @@
 | Public repo | github.com/sanyokkua/hpcos-xbox-port |
 | Latest release | v0.1.4, 2026-11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc). Earlier: 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
 
+**Status 2026-12-21:** the 0.2.0 engine (kit installer, Picture, step lock) plus the HP1 port's engine fixes (lake modes,
+code audit, stutter fixes) are on local `main` (0.2.1, not released). Recordings replay identically; the
+game draws only texture modes 0 and 1 in the places tested, so the lake change is not reached or verified here, and it had
+no stutter of HP1's size (p95 -0.7 ms). Found here and shared: the KeTickCount first-sample bug near the host's clock
+wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause not found. See
+[Xbox notes](../platforms/xbox.md) and the [audit](../audits/xbox-engine-2026-12/README.md).
+
 ## Disc and XBE facts
 
 - `default.xbe` 2,174,976 B, SHA-1 `dd881f2c...70ce` (truncated), title `0x4541000E`, **XDK 5028**, entry `0x10E698`, `.text` 1,177,120 B.

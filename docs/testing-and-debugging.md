@@ -253,8 +253,7 @@ Method used on 2026-12-09 for ten games (five PC, five PS1) at Original, 60 and 
 
 A frame of 100 ms is a symptom with many possible causes. Sample, do not guess (HP1 Xbox, 2026-12-20):
 - `RECOMP_HITCH_PROF=<file>` (off by default; `mac_perf.m`) takes every thread's stack once a millisecond while a flip is
-  25 ms late and writes them for each frame of 50 ms or more. Read the other process's stacks with `vm_read_overwrite`,
-  not by faulting.
+  25 ms late and writes them for each frame of 50 ms or more. The profiler reads the threads' stack frames with `vm_read_overwrite`.
 - `tools/hitch_report.py <binary> <file>` symbolises them per thread: leaf, first own frame, guest function, kernel call.
   Rank the causes by the share of hitch frames they explain, fix the top one, run again.
 - Take frame intervals from `RECOMP_FRAME_CSV` after the boot's first 300 flips; report frames over 33.4 ms, 50 ms and
@@ -268,7 +267,7 @@ A frame of 100 ms is a symptom with many possible causes. Sample, do not guess (
 
 - A replay check counts only at **full length** ("IDENTICAL: N ticks" with N the recording's length). A run cut short
   by a time limit, a pause for memory sampling (`heap`, `vmmap`, `leaks`: the replay leaves the recording about 20 ticks
-  later) or a lost game lock says "identical up to tick N", not "identical". Say which bounded runs are bounded.
+  later) says "identical up to tick N", not "identical". Say which bounded runs are bounded.
 - Shots at fixed steps that differ between two builds are not yet a regression. Compare them also with **two runs of the
   old build**: if the old build differs from itself at the same steps, the difference is a host-timed effect (a ghost's
   translucent effect, a cutscene's camera and fades) and not the change. Mask the FPS counter out first.

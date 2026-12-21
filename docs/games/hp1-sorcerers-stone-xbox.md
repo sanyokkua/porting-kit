@@ -9,6 +9,13 @@
 | Public repo | github.com/sanyokkua/hp1-xbox-port |
 | Latest release | v0.1.6, 2026-11-29 (crash after the Ollivanders cutscene). Earlier: 0.1.0 2026-11-22, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26, 0.1.5 11-28 |
 
+**Status 2026-12-21:** the 0.2.0 work (new installer, Picture setting, shared engine fixes) and later engine fixes are on
+local `main`, not released: the lake (PROJECT3D divide, bump, signed textures), a code audit (lifter
+semantics, clock, races), stutter fixes (rumble waits, DPC and OHCI timing, event hand-off, guest-lock overhead) and a
+render-target view-cache leak. Replays of the recorded session (37,180 ticks) are identical. Facts:
+[Xbox notes](../platforms/xbox.md), [audit](../audits/xbox-engine-2026-12/README.md). Open: level loads and the boot
+(thread-local register variables), 8x Resolution Scale in the heaviest room (GPU).
+
 ## Disc and XBE facts
 
 - `default.xbe` SHA-1 `f6cb092f...2a66` (truncated), title `0x45410037`, XDK 5659, entry `0x153DD1`, `.text` 1.57 MB. Disc
