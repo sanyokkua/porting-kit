@@ -4,7 +4,7 @@ Code that does not depend on a game lives in [`../shared/`](../shared/) and nowh
 copy, so each repo builds alone: no submodule, and nothing of the kit is fetched by a build.
 
 **The rule:** a shared fix goes into the kit first, with its test. Then it goes to the ports, in batches. Never edit a shared
-file inside a port: the port's checks fail, and the next `pull` would drop the edit.
+file inside a port: the port's checks fail, and the next `pull` would overwrite a committed edit.
 
 ## Layers
 
@@ -33,7 +33,7 @@ tools/kit_sync.py pull <port> --layers common,xbox      # kit -> port; stages th
 ```
 
 - `pull` refuses (exit 2) when `shared/` has uncommitted changes, when the port has uncommitted changes in shared files, or when
-  the port has files there that the kit does not know. Move those to `games/<id>/`, take them into the kit, or drop them with
+  the port has files there that the kit does not know. Move the unknown ones to `games/<id>/`, take them into the kit, or drop them with
   `--remove-extra`. The layers are remembered in `kit.lock`.
 - `kit.lock` in the port names the kit's commit (the last one that changed `shared/`), the layers, and each file's mode and git
   blob id. So a kit commit that ports name must never be rewritten or squashed.

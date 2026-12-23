@@ -41,6 +41,8 @@ def differences(repo, files, owned):
     unstaged = set(split0(git(repo, 'diff', '--name-only', '-z', '--', *ROOTS)))
     new = split0(git(repo, 'ls-files', '-o', '-z', '--exclude-standard', '--', *ROOTS))
     out = []
+    if not git(repo, 'ls-files', '--', LOCK) or git(repo, 'diff', '--name-only', '--', LOCK):
+        out.append('not the staged one: ' + LOCK)
     for p in sorted(set(files) | set(have) | set(new)):
         if p not in files:
             if not is_owned(p, owned):

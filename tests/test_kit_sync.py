@@ -144,6 +144,31 @@ class KitSync(unittest.TestCase):
         git(self.port, 'checkout', '-q', '.')
         self.pull(ok=False)                                     # with the xbox layer these files are extra
 
+    def test_the_kits_files_in_a_ports_own_folder_stay_the_kits(self):
+        """Without the xbox layer tools/ is the port's, but the common layer's files in it are not."""
+        write(self.kit, 'shared/owned.txt', 'installer/installer.json\n!xbox tools/*\n')
+        commit(self.kit)
+        self.assertEqual(self.sync('pull', self.port, '--layers', 'common')[0], 0)
+        commit(self.port)
+        write(self.port, 'tools/run.sh', 'my edit\n', 0o755)
+        self.assertEqual(self.sync('pull', self.port)[0], 2)     # an uncommitted edit is never overwritten
+        git(self.port, 'checkout', '-q', '.')
+        git(self.kit, 'rm', '-q', 'shared/common/tools/run.sh')
+        commit(self.kit)
+        self.assertEqual(self.sync('pull', self.port)[0], 0)
+        self.assertFalse(os.path.exists(os.path.join(self.port, 'tools/run.sh')))
+        self.assertEqual(self.sync('pull', self.port, '--layers', 'vulkan')[0], 2)   # the check itself is in common
+
+    def test_a_lock_that_is_not_the_staged_one_fails(self):
+        self.pull()
+        commit(self.port)
+        with open(os.path.join(self.port, 'kit.lock'), 'a') as f:
+            f.write('\n')
+        self.assertEqual((self.sync('check', self.port)[0], self.self_check()[0]), (1, 1))
+        git(self.port, 'checkout', '-q', '.')
+        git(self.port, 'rm', '-q', '--cached', 'kit.lock')
+        self.assertEqual(self.self_check()[0], 1)
+
     def test_mode_change_fails(self):
         self.pulled()
         os.chmod(os.path.join(self.port, 'tools/run.sh'), 0o644)

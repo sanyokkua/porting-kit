@@ -89,17 +89,20 @@ def pull(port, layers, remove_extra):
     layers = layers or (old or {}).get('layers')
     if not layers:
         raise Refused('a first pull needs --layers')
+    if 'common' not in layers:
+        raise Refused('every port has the common layer')
     files, source = kit_files(layers)
+    before = (old or {}).get('files', {})
     owned = owned_patterns(layers)
     if os.path.realpath(git(port, 'rev-parse', '--show-toplevel').strip()) != os.path.realpath(port):
         raise Refused(port + ' is not the top folder of a git repo')
     dirty = [e[3:] for e in split0(git(port, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--', *ROOTS, LOCK))]
-    dirty = [p for p in dirty if not is_owned(p, owned)]
+    dirty = [p for p in dirty if p in files or p in before or not is_owned(p, owned)]
     if dirty:
         raise Refused('the port has uncommitted shared files:\n  ' + '\n  '.join(dirty))
     mine = tracked(port, *ROOTS)
-    gone = [p for p in mine if p not in files and not is_owned(p, owned)]
-    extra = [p for p in gone if p not in (old or {}).get('files', {})]
+    gone = [p for p in mine if p not in files and (p in before or not is_owned(p, owned))]
+    extra = [p for p in gone if p not in before]
     if extra and not remove_extra:
         raise Refused('the kit does not know these files of the port (move them to games/<id>/, take them into the kit, '
                       'or --remove-extra):\n  ' + '\n  '.join(extra))
