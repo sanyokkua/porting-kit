@@ -783,6 +783,8 @@ Three ports at once on HP1's shared tree. The ports are in test, not released. S
 HP1 repo first, then sent to the games as patch series with the same file bytes.
 
 **Player-visible faults that scripted runs did not show**
+- **Every action that deletes needs the same guards.** The installer refused Rebuild while the game ran, but Remove had no
+  such check and deleted the files under it. Put the check in the function that deletes, not in its callers.
 - **macOS App Nap slows a game whose window nobody sees** (about 40 fps, half a minute after the start). Only an
   installed app shows it, not a binary started from a shell. Test the installed app, once with its window covered.
 - **A dropped hardware read can hang a movie.** The lift dropped D3D's read of the TV encoder's field pin (port

@@ -237,6 +237,9 @@ stop or crash between the two renames; the old app is then in `PORT_WORK/app.old
   and the player folder itself goes too when nothing else is left in it (`rmdir`; a folder with the player's own files
   stays; fixed in the template 2026-12-16, a Remove used to leave an empty `Application Support/<Game>`).
   A legacy remove (no `install.json`) deletes only the app and the data folder, so `keep` is what protects saves there.
+- **Remove refuses while the game runs** and changes nothing: it looks for a process whose program file is inside the
+  recorded app (headless: `failed:` and exit code 3). Rebuild has had this check from the start; Remove did not until
+  2026-12-23 and deleted the app and game files under a running game. Test it with a listing before and after.
 - **Rebuild:** runs the script with `PORT_MODE=rebuild` against the installed targets. Saves and settings stay.
   The manifest gets the new versions and the new `created` entries. A failed or stopped rebuild rolls back only what
   the run added to the manifest, plus the paths it announced inside `PORT_WORK`. A `CREATED` for a path the earlier
