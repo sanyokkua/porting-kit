@@ -1,3 +1,11 @@
 # Files a port owns inside the shared folders (engine/ overlay/ installer/ mac/ tools/ tests/ games/common/).
-# One path or fnmatch pattern a line. Everything else there is the kit's: tools/kit_sync.py (docs/shared-code.md).
-installer/installer.json    # the game's titles, bundle id, folders
+# A line: one path or fnmatch pattern (* also matches /). "!<layer> <pattern>": owned only by a port without that layer.
+# Everything else there is the kit's: tools/kit_sync.py, docs/shared-code.md.
+installer/installer.json           # the game's titles, bundle id, folders
+!xbox engine/*                     # another console's runtime, disc reader, build scripts and tests
+!xbox mac/*
+!xbox tools/*
+!xbox tests/*
+!xbox games/common/*
+!xbox installer/probe.py
+!xbox installer/install_steps.sh

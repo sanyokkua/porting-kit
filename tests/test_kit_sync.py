@@ -127,6 +127,23 @@ class KitSync(unittest.TestCase):
         self.assertEqual(self.sync('check', self.port)[0], 0)
         self.assertEqual(self.self_check()[0], 0)
 
+    def test_folders_a_missing_layer_would_fill_are_the_ports(self):
+        """A port without the xbox layer has its own engine/ and tools/; the kit's files there are still checked."""
+        write(self.kit, 'shared/owned.txt', 'installer/installer.json\n!xbox engine/*\n!xbox tools/*\n')
+        commit(self.kit)
+        write(self.port, 'engine/own.c')
+        write(self.port, 'tools/own.sh')
+        commit(self.port)
+        rc, out = self.sync('pull', self.port, '--layers', 'common')
+        self.assertEqual(rc, 0, out)
+        commit(self.port)
+        self.assertEqual((self.sync('check', self.port)[0], self.self_check()[0]), (0, 0))
+        self.assertTrue(os.path.exists(os.path.join(self.port, 'engine/own.c')))
+        write(self.port, 'tools/run.sh', 'mine\n', 0o755)
+        self.assertEqual((self.sync('check', self.port)[0], self.self_check()[0]), (1, 1))
+        git(self.port, 'checkout', '-q', '.')
+        self.pull(ok=False)                                     # with the xbox layer these files are extra
+
     def test_mode_change_fails(self):
         self.pulled()
         os.chmod(os.path.join(self.port, 'tools/run.sh'), 0o644)

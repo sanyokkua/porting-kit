@@ -18,25 +18,30 @@ sys.path.insert(0, os.path.join(KIT, 'shared', 'common', 'tools'))
 from kit_check import LOCK, ROOTS, differences, git, is_owned, split0, tracked  # noqa: E402
 
 
+LAYERS = ('common', 'vulkan', 'xbox')
+
+
 class Refused(Exception):
     pass
 
 
-def owned_patterns():
+def owned_patterns(layers):
+    """What a port with these layers owns: the plain lines of owned.txt, and "!<layer> <pattern>" when it lacks the layer."""
     with open(os.path.join(KIT, 'shared', 'owned.txt'), encoding='utf-8') as f:
-        lines = [line.split('#', 1)[0].strip() for line in f]
-    return [line for line in lines if line]
+        lines = [line.split('#', 1)[0].split() for line in f]
+    return [words[-1] for words in lines if words and (len(words) == 1 or words[0][1:] not in layers)]
 
 
-def kit_files(layers, owned):
+def kit_files(layers):
     """({path in the port: [mode, blob id]}, {path in the port: file in the kit}) of the layers."""
     if git(KIT, 'status', '--porcelain', '--', 'shared'):
         raise Refused('the kit has uncommitted changes in shared/: commit them first')
+    never = owned_patterns(LAYERS)
     files, source = {}, {}
     for layer in layers:
         top = 'shared/' + layer + '/'
         entries = tracked(KIT, top)
-        if '/' in layer or not entries:
+        if layer not in LAYERS or not entries:
             raise Refused('the kit has no layer "%s"' % layer)
         for path, entry in entries.items():
             p = path[len(top):]
@@ -44,7 +49,7 @@ def kit_files(layers, owned):
                 raise Refused('two layers hold ' + p)
             if not p.startswith(tuple(r + '/' for r in ROOTS)):
                 raise Refused('outside the shared folders: ' + path)
-            if is_owned(p, owned):
+            if is_owned(p, never):
                 raise Refused('owned.txt gives this file to the port: ' + path)
             if entry[0] not in ('100644', '100755'):
                 raise Refused('not a plain file: ' + path)
@@ -80,12 +85,12 @@ def in_the_way(port, path, mine):
 
 
 def pull(port, layers, remove_extra):
-    owned = owned_patterns()
     old = read_lock(port)
     layers = layers or (old or {}).get('layers')
     if not layers:
         raise Refused('a first pull needs --layers')
-    files, source = kit_files(layers, owned)
+    files, source = kit_files(layers)
+    owned = owned_patterns(layers)
     if os.path.realpath(git(port, 'rev-parse', '--show-toplevel').strip()) != os.path.realpath(port):
         raise Refused(port + ' is not the top folder of a git repo')
     dirty = [e[3:] for e in split0(git(port, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=all', '--', *ROOTS, LOCK))]
@@ -125,7 +130,7 @@ def pull(port, layers, remove_extra):
 
 
 def check(ports):
-    owned, commit, rc = owned_patterns(), kit_commit(), 0
+    commit, rc = kit_commit(), 0
     for port in ports:
         name = os.path.basename(port)
         lock = read_lock(port)
@@ -133,7 +138,8 @@ def check(ports):
             print(name + ': no ' + LOCK)
             rc = 1
             continue
-        files, _ = kit_files(lock['layers'], owned)
+        files, _ = kit_files(lock['layers'])
+        owned = owned_patterns(lock['layers'])
         bad = differences(port, files, owned)
         if lock['kit_commit'] != commit or lock['files'] != files or lock['owned'] != owned:
             bad.append('%s is of kit %s, the kit is at %s' % (LOCK, lock['kit_commit'][:7], commit[:7]))
