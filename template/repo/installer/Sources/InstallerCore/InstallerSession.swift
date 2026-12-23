@@ -130,7 +130,8 @@ public final class InstallerSession {
     public func install(_ request: InstallRequest, sink: (SessionEvent) -> Void) -> RunOutcome {
         let fm = FileManager.default
         let t = request.targets
-        if let why = t.overlap() ?? otherGamesOverlap(t) { sink(.ended(.failed(why))); sink(.rollbackFinished); return .failed(why) }
+        // an existing install keeps the places it has, so this is looked at for a new one only
+        if let why = t.overlap() ?? otherGamesOverlap(t) ?? (request.mode == .install ? savesInOwnFolder(t) : nil) { sink(.ended(.failed(why))); sink(.rollbackFinished); return .failed(why) }
         // the folders the targets sit in belong to the player's Mac: made here, never recorded, never removed
         for p in [t.app, t.data, t.saves, t.logs] {
             try? fm.createDirectory(at: URL(fileURLWithPath: p).deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -176,6 +177,7 @@ public final class InstallerSession {
         env["PORT_APP"] = t.app; env["PORT_DATA"] = t.data; env["PORT_SAVES"] = t.saves; env["PORT_LOGS"] = t.logs
         env["PORT_KIT"] = kitURL.path; env["PORT_WORK"] = t.work
         if !game.id.isEmpty { env["PORT_GAME"] = game.id }
+        env["PORT_KEEP"] = (game.legacyInstall?.keep ?? []).joined(separator: "\n")
         env["PORT_MODE"] = request.mode.rawValue; env["PORT_JOBS"] = String(DiskInfo.jobs())
 
         var lastError: String?
@@ -302,9 +304,12 @@ public final class InstallerSession {
         let r = Rollback.perform(created: list, targets: m.targets, work: m.targets.work,
                                  saves: deleteSaves ? .delete : .keep, keep: game.keepPaths(data: m.targets.data))
         // The game's own folders in the player folder (docs/project-structure.md): the shader cache always goes,
-        // settings (player/) only with the tick. Fixed names, never a target the player chose.
+        // settings (player/) and the install script's pending migration mark (migrate.pending: the saves and settings
+        // it would still move) only with the tick. Fixed names, never a target the player chose.
         let fm = FileManager.default
-        for name in ["cache"] + (deleteSaves ? ["player"] : []) {
+        // An older install allowed the saves in cache/, or the game folder, which may hold saves of 0.1.x.
+        let cache = !deleteSaves && [m.targets.saves, m.targets.data].contains { isIn("cache", $0) } ? [] : ["cache"]
+        for name in cache + (deleteSaves ? ["player", "migrate.pending", "migrate.pending.tmp"] : []) {
             try? fm.removeItem(at: playerFolder.appendingPathComponent(name))
         }
         try? fm.removeItem(at: pathsIniURL)
@@ -312,6 +317,19 @@ public final class InstallerSession {
         // the player folder itself goes only when nothing is left in it (rmdir refuses a folder that is not empty)
         _ = playerFolder.withUnsafeFileSystemRepresentation { $0.map { rmdir($0) } }
         return r.kept + r.refused
+    }
+
+    /// The saves are the one target Remove leaves behind, so they must not be in a folder of the player folder that this
+    /// installer, or a game's migration, deletes or writes by name. A plain message when they are, else nil.
+    public func savesInOwnFolder(_ t: ResolvedTargets) -> String? {
+        ["build", "cache", "player"].first { isIn($0, t.saves) }.map {
+            "The installer uses the folder \(playerFolder.path)/\($0) itself, so the saves cannot be in it. Choose a different place."
+        }
+    }
+
+    private func isIn(_ name: String, _ path: String) -> Bool {
+        let folder = PathGuard.normalize(playerFolder.appendingPathComponent(name).path)
+        return (PathGuard.normalize(path) + "/").lowercased().hasPrefix((folder + "/").lowercased())   // most Mac disks ignore case
     }
 
     // MARK: every game
