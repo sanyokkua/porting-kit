@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "@GAME_ID@",
+  "title": "@GAME_TITLE@",
+  "disc": "@GAME_TITLE@ (TODO(port): region)",
+  "prefix": "@PREFIX@",
+  "bundle_id": "@BUNDLE_ID@",
+  "ready": false,
+  "not_ready_message": "@GAME_TITLE@ is recognised, but its port is not finished yet.",
+  "copy": ["TODO(port)"],
+  "data_files": [],
+  "space_needed_mb": 0
+}

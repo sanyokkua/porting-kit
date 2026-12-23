@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "@GAME_ID@",
+  "title": "@GAME_TITLE@",
+  "disc": "@GAME_TITLE@ (TODO(port): region)",
+  "prefix": "@PREFIX@",
+  "bundle_id": "@BUNDLE_ID@",
+  "category": "public.app-category.games",
+  "ready": false,
+  "not_ready_message": "@GAME_TITLE@ is recognised, but its port is not finished yet.",
+  "xbe": {
+    "title_id": "0x00000000",
+    "sections": []
+  },
+  "copy": ["default.xbe", "TODO(port)"],
+  "data_files": [],
+  "space_needed_mb": 0
+}
