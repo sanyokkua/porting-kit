@@ -321,7 +321,7 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   tick so control traffic cannot starve the pad reports. (3) A hand-off that spins until a woken waiter leaves its wait
   must watch a count that moves even when the waiter is back at once (the event's satisfied-wait count), not the number
   of waiters. (4) Do not toggle `pthread_setcancelstate` on every kernel call (a system call on macOS, 14.6% of the game
-  thread). Numbers: [HP1 Xbox](games/hp1-sorcerers-stone-xbox.md).
+  thread). Numbers: [HP1 Xbox](../games/hp1-sorcerers-stone-xbox.md).
   (5) One `__thread` variable per guest register made `_tlv_get_addr` the top frame of the game thread in level loads
   (47% of busy samples, about 8 lookups per lifted function). Fixed 2026-12-21 in HP1: all guest registers in one
   per-thread struct (`recomp_cpu.h`, `g_recomp_cpu`), the old names are macros for its fields, so a lifted function does
