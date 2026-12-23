@@ -21,7 +21,7 @@ Related: [project-structure.md](project-structure.md), [release-and-installer.md
 
 | File | Content |
 |---|---|
-| `COPYING` (or `LICENSE`) | The GPL-3.0 text. |
+| `LICENSE` | The GPL-3.0 text. |
 | `NOTICE` | Copyright line, GPL notice, who the code comes from, installer-model credit, LGPL source offer, the legal notice (section 4). |
 | `THIRD_PARTY_NOTICES.md` | A table of every third-party project: name and copyright, what it does here, licence, link to the text in `LICENSES/`. Split into runtime/recompiler, compiled into the game, libraries in the app, the installer. |
 | `LICENSES/` | One text per dependency, named `<SPDX>-<project>.txt` as in the finished ports (`MIT-NFSU2Deadware.txt`, `MIT-imgui.txt`, `Apache-2.0-Roboto.txt`, `LGPL-2.1-xemu.txt`, `BSD-capstone.txt`, `MIT-xboxrecomp.txt`). Plain texts shared by several rows keep the bare SPDX name (`GPL-3.0.txt`, `Apache-2.0.txt`). Some later ports mix in `<project>-<SPDX>` names (`SDL3-Zlib.txt`, `FFmpeg-LGPL-2.1.txt`); use one scheme per repo. |
@@ -73,7 +73,7 @@ Built on <Upstream>, Copyright (C) <year> <upstream authors>
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
 License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
-version (GPL-3.0-or-later). The full text of version 3 is in COPYING. It is distributed in the hope that it will be
+version (GPL-3.0-or-later). The full text of version 3 is in LICENSE. It is distributed in the hope that it will be
 useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
 PURPOSE. See the GNU General Public License for more details.
 
@@ -123,7 +123,7 @@ Build LGPL code without its GPL-only parts (for FFmpeg, no `--enable-gpl`). Say 
 
 ## 6. Checks
 
-- `tools/publish_check.sh` fails if LICENSE/COPYING is missing.
+- `tools/publish_check.sh` fails if LICENSE is missing.
 - Every dependency in the build has a row in `THIRD_PARTY_NOTICES.md` and a text in `LICENSES/`. Walk the vendored
   `third_party/` and the kit's library list against the table before each release.
 - Every copied file keeps its header (grep for the upstream's name).
@@ -138,4 +138,4 @@ Build LGPL code without its GPL-only parts (for FFmpeg, no `--enable-gpl`). Say 
 documents the game's formats (optional courtesy, link them); libraries that matter to the player (SDL, MoltenVK,
 FFmpeg, the overlay's drawing library); the installer scripts' origin while the port ships them; testers. One line each, with a link. The "License" section
 states GPL-3.0-or-later for the port while it has GPL blockers (MIT once it has none), says that files headed MIT are
-MIT, and points to `COPYING`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/`.
+MIT, and points to `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/`.

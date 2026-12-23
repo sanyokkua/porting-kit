@@ -90,6 +90,19 @@ class PublishCheck(PublishCase):
         self.write("games/gy/game.json", json.dumps({"copy": ["x"]}))   # no data_files
         self.assertEqual(self.check_all()[0], 1)
 
+    def test_a_new_ports_empty_lists_pass(self):
+        self.write("games/gx/game.json", json.dumps({"copy": [], "data_files": []}))
+        self.assertEqual(self.check(), (0, []))
+
+    def test_other_consoles_executables_and_recompiler_output_are_refused(self):
+        self.write("games/gx/game.json", json.dumps({"copy": [], "data_files": []}))
+        rels = ("default.xex", "a/patch.xexp", "SLUS_1.elf", "a/x.pdb", "a/x.wmv", "a/x.big", "game-eu/readme", "ppc/a.txt",
+                "ppc-eu/a.txt", "x/ppc_recomp.12.cpp", "x/ppc_func_mapping.cpp", "x/ppc_recomp_shared.h")
+        for rel in rels:
+            self.write(rel)
+        code, fails = self.check()
+        self.assertEqual((code, len(fails)), (1, len(rels)), fails)
+
     def test_changed_shared_code_is_refused(self):
         self.write("games/gx/game.json", json.dumps({"copy": ["art"], "data_files": ["*.pak"]}))
         self.write("tools/kit_check.py", "import sys\nprint('kit_check: differs: mac/a')\nsys.exit(1)\n")

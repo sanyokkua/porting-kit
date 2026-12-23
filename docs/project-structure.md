@@ -10,7 +10,7 @@ Related: [release-and-installer.md](release-and-installer.md), [licensing-and-cr
 
 ```text
 <port>/
-  README.md  CHANGELOG.md  VERSION  COPYING  NOTICE  THIRD_PARTY_NOTICES.md  .gitignore
+  README.md  CHANGELOG.md  VERSION  LICENSE  NOTICE  THIRD_PARTY_NOTICES.md  .gitignore
   LICENSES/            one licence text per dependency
   engine/ or runtime/  the vendored upstream runtime/host + your changes (Xbox: engine/, Xbox 360: runtime/)
   recomp/              recompiler glue: config, symbol lists, seeds, generated-code checks (not the output)

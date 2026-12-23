@@ -69,7 +69,7 @@ static const OverlayControl g_controls[] = {
   {XB_BLACK, "Black", "E", nullptr},
   {XB_L, "Left trigger", "Z", nullptr},
   {XB_R, "Right trigger", "X", nullptr},
-  {XB_START, "Start", "P|Return|Keypad Enter", nullptr},
+  {XB_START, "Start", "P", nullptr},
   {XB_BACK, "Back", "Tab", nullptr},
   {XB_UP, "D-pad up", "Up", nullptr},
   {XB_DOWN, "D-pad down", "Down", nullptr},

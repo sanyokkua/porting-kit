@@ -286,7 +286,7 @@ once before calling it a regression.
   `strings` on the binary holds no user folder or `$HOME`, and that the signature is valid.
 - Python in the template always runs as `python3 -IB` (shebangs `#!/usr/bin/python3 -IB`, or
   `#!/usr/bin/env -S python3 -IB`). `-I` alone is not enough: macOS `/usr/bin/python3` still writes bytecode into
-  `~/Library/Caches/com.apple.python`, which a throwaway-`HOME` run should not touch. `tests/python_flags.sh` checks it.
+  `~/Library/Caches/com.apple.python`, which a throwaway-`HOME` run should not touch. The kit's `tests/test_new_port.py` checks it in a new port's files.
 - Gatekeeper: the app is signed ad hoc, not notarised. The README says: System Settings > Privacy & Security > Open
   Anyway (right-click > Open no longer works on macOS 15+).
 - Upgrades migrate an older player-folder layout once, in the install script, with `LOG` lines.
