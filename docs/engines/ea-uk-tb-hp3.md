@@ -2,7 +2,7 @@
 
 Called "HP3" in this kit. Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
 [settings overlay](../settings-overlay.md), [release and installer](../release-and-installer.md). Facts below are from
-the 0.1.x port and its 0.2.0 migration (in test, not released, 2026-12-23).
+the 0.1.x port and its 0.2.0 migration (released 2026-12-23).
 
 ## Identity (checked in the binary)
 
@@ -98,8 +98,8 @@ glue matches by signature).
 
 ## Open
 
-The 0.2.0 port has an unsolved crash (2026-12-23): the sound decoder read an invalid address during a level load; cause
-not proven. See the [game page](../games/hp3-prisoner-of-azkaban-xbox.md#open).
+The 0.2.0 port crashed once (2026-12-23): the sound decoder read an invalid address during a level load. The cause is
+not proven; the release holds a guard. See the [game page](../games/hp3-prisoner-of-azkaban-xbox.md#open).
 
 ## Games on this engine
 

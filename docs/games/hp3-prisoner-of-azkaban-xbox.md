@@ -7,12 +7,13 @@
 | Region / edition | USA, plain XISO |
 | Built on | 0.2.0: the [Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) port's tree (engine, overlay, installer). 0.1.x: the [Chamber of Secrets](hp2-chamber-of-secrets-xbox.md) tree. References [MiddleDucky/HP-POA-Xbox-Recomp](https://github.com/MiddleDucky/HP-POA-Xbox-Recomp) `2c2fb7b` (MIT; same XBE) and [Barthes-Recompiled/HP3-Recompiled](https://github.com/Barthes-Recompiled/HP3-Recompiled) `ecd59ad` (MIT; address map in `port/DEVELOPING.md`) |
 | Public repo | github.com/sanyokkua/hp3-poa-xbox-port |
-| Latest release | v0.1.2, 2026-11-28. 0.1.0 2026-11-25, 0.1.1 11-26. **0.2.0 is in test, not released** |
+| Latest release | v0.2.0, 2026-12-23. 0.1.0 2026-11-25, 0.1.1 11-26, 0.1.2 11-28 |
 
 **Status 2026-12-23 (0.2.0):** the port is on the kit: shared engine, menu and installer, step lock, experimental wide
 picture and 60 fps, new Skip Cutscenes. New Game, the Hogwarts Express and into Hogwarts were played with saving and
-loading. The game has not been played from start to finish. **Open crash, blocks the release:** on 2026-12-23, in a play
-test, the sound decoder read an invalid address during a level load. The cause is not proven.
+loading. The owner played the final build for 27 minutes that day (60 fps, Screen; many level loads, two saves): no faults.
+The game has not been played from start to finish. **One crash is not explained** (sound decoder, level load, that
+morning): the release holds a guard, see Open.
 
 ## Disc and XBE facts
 
@@ -148,15 +149,15 @@ At 30 fps no frame was over 34 ms at 3x to 8x on that walk. A busy Hogwarts plac
 ## Installer and upgrade
 
 - The kit's installer: disc check, Stop, Rebuild, Remove, Info. Free space needed 2,300 MB. 0.1.0 installed in 3 min 13 s;
-  a fresh 0.2.0 install has not been run or timed.
+  0.2.0 takes about 4 min 30 s on an M1 Pro.
 - Upgrade from 0.1.x is **Rebuild**, without the disc. `game/UDATA` and `TDATA` move to `saves/xboxrecomp/` (merged,
   never overwritten); changed settings are carried; the old file stays as `settings-0.1.ini`; each dropped value is
   logged (1.5x, Fill, 60 fps, ambient occlusion, partial vibration, Skip Cutscenes "on").
 - Proven headless with the real installer on a copy of a 0.1.2 install: five save files identical, forced failure then
-  retry, wrong disc and incomplete folder refused, Remove keeps saves. Not proven: loading a moved save in 0.2.0, the
-  installer window, a second Rebuild.
+  retry, wrong disc and incomplete folder refused, Remove keeps saves; Rebuild and Remove
+  refuse while the game runs. A moved save loads and plays in 0.2.0 (seen). Not tried: the installer window by hand.
 - The first 0.2.0 DMG failed the no-game-code test on a false hit (the lifter has its own `data/` folder, as the disc
-  does); a shared fix was asked for. A later passing run is not recorded.
+  does); fixed in the shared test. The release DMG passes.
 
 ## Verified (0.2.0, to 2026-12-23)
 
@@ -175,8 +176,15 @@ loudness was not measured in 0.2.0.
 
 ## Open
 
-- **The crash of 2026-12-23** (sound decoder, level load). Read so far: the decoder's source pointer was already bad on
-  entry at the first block. The same sound path is in the later builds. Cause not proven.
+- **The crash of 2026-12-23** (once, level load). The EA-XA decoder (`0x159640`, step `0x159740`, voice loop `0x156990`)
+  read at `0xBF363185`, which is the y of a vertex normal in a mesh of the scene package just read. A read pointer
+  (`decoder+0xA0`) overwritten in mid-packet gives the same registers (3 of 6 planted faults). Ruled out by test: a bad
+  chunk offset at the first packet, a voice left on a dead player. Best explanation, **not proven**: the wide view's side
+  pose put old bone bytes back into memory that a load had given to the music stream meanwhile. Closed since: one thread
+  owns the pose, no guest thread runs in it, the bones' owner is checked before anything is put back. More than 90
+  loads of the room and the final play test: no crash.
+- The guard (`sound_guard.c`): a decoder about to read outside memory plays silence for that packet and logs `[sound]`.
+  It is not the fix.
 - Play the whole game; spells, fights and the Carpe Retractum pull; lip sync at 60.
 - Input lag from pad to screen is not measured. Press to first movement is 1-2 pictures at 30 (the game reads the pad
   after the character update).

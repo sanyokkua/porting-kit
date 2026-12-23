@@ -843,3 +843,12 @@ HP1 repo first, then sent to the games as patch series with the same file bytes.
   throwaway home can therefore act on `/Applications`: test Remove headless, or choose the folder by hand.
 - **A test that loads a save must show the loaded scene.** A scripted "load" that pressed Start during the logos ended with
   exit code 0 and had loaded nothing (Prisoner of Azkaban, 2026-12-23).
+- **Putting temporary bytes back is a write too.** Check first that the memory still belongs to the same object: a level
+  load may have given it to something else (the best explanation of Prisoner of Azkaban's crash).
+- **A kernel call can hand the guest over to another thread.** Marking a stretch "no switch" stops only the switch at a
+  function's entry. Take temporary guest values out around every kernel call, or allow none in the stretch.
+- **Look the bad value of a crash up in the game's files.** `0xBF363185` turned out to be a vertex normal of the package
+  just loaded, which named the kind of memory involved. Then plant faults and compare **all** registers with the report.
+- **An installed game's code section need not equal the build tree's.** The kit's pre-linked objects keep duplicate inline
+  functions that the build tree's link folds. Compare by function, with link addresses left out.
+- **"Settings unchanged" is also true for two empty files.** An upgrade or Rebuild test needs a filled settings file.
