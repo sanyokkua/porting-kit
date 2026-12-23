@@ -1,0 +1,3 @@
+# Files a port owns inside the shared folders (engine/ overlay/ installer/ mac/ tools/ tests/ games/common/).
+# One path or fnmatch pattern a line. Everything else there is the kit's: tools/kit_sync.py (docs/shared-code.md).
+installer/installer.json    # the game's titles, bundle id, folders
