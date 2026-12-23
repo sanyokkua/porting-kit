@@ -11,7 +11,9 @@ games. No game code or data is in this repo, and no port depends on it at build 
 | [AGENTS.md](AGENTS.md) | the process and rules, for people and AI agents (`CLAUDE.md` just includes it) |
 | [docs/](docs/README.md) | knowledge base: strategy, process, platforms, engines, games, lessons, pitfalls, top issues, macOS, overlay, release, licences |
 | [docs/skills/](docs/skills/porting-console-games/SKILL.md) | an agent skill: the phase-by-phase route through the docs (also linked in `.claude/skills/`) |
-| [template/](template/README.md) | skeleton of a port repo plus reusable code (settings overlay, installer, kit tools, checks) |
+| [template/](template/README.md) | the files a new port starts with; `new_port.sh` adds the shared code |
+| [shared/](docs/shared-code.md) | the code every port carries unchanged: overlay, installer, the whole Xbox engine and its tools |
+| [tools/kit_sync.py](docs/shared-code.md#the-sync-tool) | brings the shared code into a port and checks it |
 | `work/` | your working area, ignored by git: upstream clones, disc images, the port being built |
 
 ## Before you start

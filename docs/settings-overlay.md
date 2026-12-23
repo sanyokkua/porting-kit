@@ -2,7 +2,7 @@
 
 One in-game menu for the port's own settings, with the same layout and the same code in every port. The rules (what
 the player gets) are in [principles.md](principles.md#2-overlay-menu); this page is the spec (how it is built, tested and
-filled). The code is the template's `overlay/` ([../template/repo/overlay/](../template/repo/overlay/)). It is our own and
+filled). The code is the kit's `shared/common/overlay/` ([../shared/common/overlay/](../shared/common/overlay/)). It is our own and
 MIT, and it draws through Dear ImGui's draw list.
 
 Ports made before 2026-12-14 still have the old overlay or, on the SpeedBreaker Xbox 360 runtime, that runtime's

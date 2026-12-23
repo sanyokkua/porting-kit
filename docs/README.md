@@ -39,6 +39,7 @@ through these docs, phase by phase, with the output each phase must leave.
 | [recompiler-and-runtime.md](recompiler-and-runtime.md) | recompiler/runtime split, memory, control flow, FP, config, hooks, GPU strategies, new-CPU checklist |
 | [project-structure.md](project-structure.md) | port repo layout, what to commit/ignore, vendoring, naming, README structure, several games in one repo |
 | [macos.md](macos.md) | Command Line Tools, SDK, deps, signing, threads, memory order, Metal/MoltenVK, shell traps |
+| [shared-code.md](shared-code.md) | the code every port carries unchanged: layers, the sync tool, how a shared fix travels |
 | [settings-overlay.md](settings-overlay.md) | the overlay spec: layout, navigation, host API, input map and live test, the game table, testing |
 | [gamepads.md](gamepads.md) | source-console pads vs the player's pad: positions, analog vs digital, Black/White, PS1 digital pad, open items |
 | [release-and-installer.md](release-and-installer.md) | DMG + kit model, the installer app (screens, config, probe, step protocol, manifest, rollback), disc checks, release checklist, notes style |

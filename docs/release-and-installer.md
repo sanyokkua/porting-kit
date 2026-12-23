@@ -52,7 +52,7 @@ Related: [project-structure.md](project-structure.md), [settings-overlay.md](set
 
 ## 2. The installer app
 
-A SwiftUI app of our own (`template/repo/installer/`, MIT). It is built at release time with the Command Line Tools'
+A SwiftUI app of our own (`shared/common/installer/`, MIT). It is built at release time with the Command Line Tools'
 Swift (`installer/build_installer.sh`, arm64, minimum macOS 15) and shipped prebuilt in the DMG as `<Game> Installer.app`.
 It holds no game code. The app is the same in every port. A port gives it a config and two programs, a **probe** and
 an **install script**, and puts all game-specific logic in them. Mockup:

@@ -72,7 +72,8 @@ own guide: [template/README.md](template/README.md).
 - Verify every fix yourself before handing it over: reproduce it, show before/after at the reported place, and say
   plainly what is not verified. A fix that removes a feature is not a fix.
 - Measure before claiming (timestamps, profiles, the same frame before and after).
-- Engine/runtime fixes found in one port are checked in the other ports on the same stack.
+- **Shared code lives in `shared/` only.** A shared fix goes into the kit first, then to the ports in batches with
+  `tools/kit_sync.py`; never edit a shared file inside a port ([docs/shared-code.md](docs/shared-code.md)).
 - Use sub-agents for parallel read-only research and independent pieces; give each its own build dir. See
   [docs/agent-workflow.md](docs/agent-workflow.md).
 - **Engine quality audit, every port.** During each new port (and each migration) of a platform, work the open rows

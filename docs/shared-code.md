@@ -1,0 +1,51 @@
+# Shared code: the kit is the only source
+
+Code that does not depend on a game lives in [`../shared/`](../shared/) and nowhere else. Every port carries a byte-identical
+copy, so each repo builds alone: no submodule, and nothing of the kit is fetched by a build.
+
+**The rule:** a shared fix goes into the kit first, with its test. Then it goes to the ports, in batches. Never edit a shared
+file inside a port: the port's checks fail, and the next `pull` would drop the edit.
+
+## Layers
+
+| Layer | Holds | Used by |
+|---|---|---|
+| `shared/common/` | overlay (core, input, SDL2 and Metal backends, Dear ImGui, font), installer app, `assemble_app.sh`, publish check, dependency build, their tests | every port |
+| `shared/vulkan/` | the overlay's Vulkan backend and SDL3 adapter | PS2 and Xbox 360 ports |
+| `shared/xbox/` | `engine/` (lifter, runtime, Metal renderer, kernel, sound, input, XDK hooks, step lock, Mac host), `games/common/`, probe and install steps, disc tools, kit and DMG scripts, tests | Xbox ports |
+
+Inside a layer, a file has the path it has in a port (`shared/xbox/engine/...` is the port's `engine/...`).
+
+## What a port owns
+
+- `games/<id>/`: everything about one game (hooks, addresses, options, seeds, its tests, its settings migration).
+- `installer/installer.json`, the README, VERSION, CHANGELOG, notices, licences and `docs/`.
+- A port without the xbox layer also owns its `engine/`, `mac/`, `tools/`, `tests/` and `games/common/`, next to the common
+  layer's files in them.
+
+[`../shared/owned.txt`](../shared/owned.txt) is the one list of owned files inside the shared folders.
+
+## The sync tool
+
+```bash
+tools/kit_sync.py check <port>...                       # what differs between the ports and the kit; exit 1 if anything does
+tools/kit_sync.py pull <port> --layers common,xbox      # kit -> port; stages the change, commits nothing
+```
+
+- `pull` refuses (exit 2) when `shared/` has uncommitted changes, when the port has uncommitted changes in shared files, or when
+  the port has files there that the kit does not know. Move those to `games/<id>/`, take them into the kit, or drop them with
+  `--remove-extra`. The layers are remembered in `kit.lock`.
+- `kit.lock` in the port names the kit's commit (the last one that changed `shared/`), the layers, and each file's mode and git
+  blob id. So a kit commit that ports name must never be rewritten or squashed.
+- `tools/kit_check.py` in the port compares the port with `kit.lock` and needs no kit. `publish_check.sh` and `make_dmg.sh` run it: a
+  changed shared file stops a push and a DMG.
+
+## A shared fix, step by step
+
+1. Reproduce it in one port. Write the test and the fix in `shared/`, commit in the kit.
+2. `pull` into that port, build, run its suites, replay a recording against the build before.
+3. Collect more fixes. When the batch is ready, `pull` into every port, build, test, and release them together.
+4. `check` over all ports must be clean at the end of a batch.
+
+A fix found while working in a port is reported to the kit with its evidence, not patched in the port. Only a crash or a loss of
+data goes out before the batch is complete.
