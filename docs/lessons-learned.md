@@ -776,3 +776,52 @@ Facts and evidence: each port's PORTING (HP1 3w/3x, CoS 3u/3v/3w/3x/3y, the NFSU
   line 34 with every car's position equal: the cars' objects were 0x1000 bytes higher in guest memory, so something in
   the front end allocated differently. Step-log hashes that include object addresses catch that early; a front end
   replayed by host time (FlatOut's menus) can also miss a later race start. Both are tool gaps, recorded as open.
+
+## Prisoner of Azkaban, Goblet of Fire and Futurama on the shared Xbox tree (2026-12-22/23)
+
+Three ports at once on HP1's shared tree. The ports are in test, not released. Shared fixes were made and tested in the
+HP1 repo first, then sent to the games as patch series with the same file bytes.
+
+**Player-visible faults that scripted runs did not show**
+- **macOS App Nap slows a game whose window nobody sees** (about 40 fps, half a minute after the start). Only an
+  installed app shows it, not a binary started from a shell. Test the installed app, once with its window covered.
+- **A dropped hardware read can hang a movie.** The lift dropped D3D's read of the TV encoder's field pin (port
+  `0x80C0`), so the field never turned and a movie waiting for the even field stayed black. Dumping pictures hid the
+  fault, because the dropped flips turned the field: a proof tool must not change the pacing it observes.
+- **A movie with two clocks drifts after a slowdown.** Futurama's movie sound ran by real time and its pictures by D3D's
+  vblank count; the host drops late vblanks, so after one slowdown pictures stayed slow and the sound broke. Test each
+  movie path with a forced slowdown before and during the movie.
+- **A skipped scene can lose what it was to do.** Test every skip from New Game into play, not only the skip itself.
+- **Exit Game can cut a save short.** Quit now waits for held-up writes and for a save that continues in a second file
+  (up to 15 s). Test with a slow-disk switch.
+- **A pad found before the title asks can stay closed.** A title may ignore `XGetDevices`'s result and rely on
+  `XGetDeviceChanges`. A cold Metal shader cache changes the order at boot: test a first launch with an empty cache.
+
+**Lifter and installer**
+- **An unhandled instruction must fail the lift, not become a comment.** The xmm forms of `pxor`, `pand`, `pandn` and
+  `por` were silent no-ops. A lifter change is counted per port (sites changed) and replayed there before a backport.
+- **Switch tables can be longer than a fixed limit.** A script switch with 391 cases lost its tail at 256: read a table
+  as far as its own range check allows.
+- **The installer must lift with the developer's options.** Per-game lift options reach both `regen.sh` and the
+  installer's build, and a stamp over all lift inputs makes an old lift visible.
+- **Keep a copy of the old settings before the app swap.** The new app may rewrite them at quit, before a failed
+  migration is retried.
+
+**Measuring and proving**
+- **Never pair swaps with presents by position around a stall.** A guessed pairing showed 25 to 100 ms of growing input
+  delay that was not there. Count swaps minus presents, or tag each frame. A forced stall can also reach timeouts (the
+  250 ms flip wait) that play never reaches: look for them in the log before believing the numbers.
+- **The clocks of two logs may differ.** `CLOCK_MONOTONIC` and `CLOCK_UPTIME_RAW` differ by the time the Mac slept.
+- **An identical replay proves only what it reached.** Count the distinct player positions and rooms, and compare the
+  replay with the recording it came from before calling it progress.
+- **Compare pictures only when both were taken at the same distance from their step** (the "[shot] frame" log line).
+- **A test option out of range must be refused.** `RECOMP_SMOKE_SECONDS` takes 1 to 600; a larger value was ignored
+  without a word and the run never ended. The pad script used to cut off steps after the 64th; it is refused now.
+
+**Several sessions on one Mac**
+- **A lock does not make the Mac quiet.** Untimed runs also wait while it is held, and a timed run first waits until
+  the running games have ended.
+- **Stop processes by id, never by name pattern.** On macOS `pkill -f PATTERN -u UID` reads the options after the
+  pattern as more patterns and stops nearly everything the user runs. Runs active at that moment are void, not failed.
+- **`pgrep` compares only the first 16 characters of a process name** on macOS: use `ps -axo comm=`.
+- **Play tests come before long proof series.** The owner found in minutes what scripted routes had not reached.

@@ -1,7 +1,8 @@
 # Engine: RenderWare Studio + EA UK libraries (Harry Potter and the Goblet of Fire, Xbox, 2005)
 
 Called "HP4" or "GoF". Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
-[settings overlay](../settings-overlay.md), [release and installer](../release-and-installer.md).
+[settings overlay](../settings-overlay.md), [release and installer](../release-and-installer.md). Addresses:
+[game page](../games/hp4-goblet-of-fire-xbox.md). 0.2.0 of the port is in test, not released (2026-12-23).
 
 ## Identity (checked in the binary)
 
@@ -27,17 +28,26 @@ A disc with only a few files: `default.xbe`, `data.big` (`.str` streams named by
 | Subsystem | Notes |
 |---|---|
 | RWS message system | string-hashed events (FNV); `LinkMsg` and a dispatcher that walks a handler list and calls `handler->vtbl[1]` |
-| Clock | a nominal 100 Hz tick thread; it measures ~88 Hz because each wake re-arms a one-shot -10 ms timer (host wake latency adds to every period). A separate audio-synced movie/game clock absorbs it |
-| Frame pacing | Present asks for 1 vblank and the game moves by real time: **no frame-rate hook needed** (same camera place at 30 and 60) |
-| Widescreen | the game's own: aspect constant 16/9 is used when the present flags include widescreen. No 2D re-layout (menus and HUD are 4:3 art stretched, as on a 16:9 Xbox); movies stay 4:3 |
-| VP6 player | update function holds a playing flag; clearing it ends the movie through the normal path |
+| Main loop and pump | spins with no sleep or vblank wait: loader steps, then at most one 50 ms world tick and one render per pass; a render is due at 1/59.94 s steps up to the tick deadline; backlog is dropped |
+| Time sources | GetTickCount (pump, Apt), a 100 Hz timer thread (movie clock, EA audio ms, service table), rdtsc (the AudioSequencer, which decides when scripted sequences end). The thread re-arms a one-shot 10 ms timer, so unlocked it measured about 88 Hz |
+| Havok | constant 0.05 s step; sets MXCSR.FZ around it |
+| Random numbers | a Park-Miller gameplay generator; an audio LCG drawn on a host-paced sound thread (not comparable between runs) |
+| Camera | one aspect field feeds both the culling planes and the projection; the game-side camera manager is separate and drives entities and events |
+| 2D (menus, HUD, text) | CPU-written screen vertices (640x480) in a ring, three screen-space submits; Apt draws one triangle at a time |
+| VP6 player | update holds a playing flag; 25 fps movies; a busy wait polls the movie clock inside one pass |
+| Pad manager | stores `XGetDevices` without reading it: a pad enumerated earlier is never opened |
 | Worker job threads, save scan thread | save scan starts after Start |
 
 ## Hook patterns
 
-- Movie open (thiscall, names like `AVea.VP6`): Skip Logo Movies and "No level movies".
-- VP6 player update: Skip Cutscenes on Start/Back. **A skip must end the movie the way the game ends it** (same flags and
-  return value), not call the teardown: the movie's owner runs it too (double release froze the loading screen).
+- **Step lock:** present-counted virtual time, answered only to the callers that decide game state (by return address);
+  loading screen and audio threads stay on host time. A pass that presents nothing must advance time or the pump spins
+  for ever; while a load is queued let it spin, as on the console.
+- **Wider view:** change the one aspect constant of the drawing camera; move 2D by the submit's return address. Leave
+  the camera manager stock.
+- **Pause for the settings menu:** press Start for the game on pad 1's port only (Start on another pad joins a player).
+- **Movies:** skip at the opener (no player is a state the game handles) or end in the update with the last frame's flags.
+  **Never call the teardown:** the movie's owner runs it too (double release froze the loading screen).
 
 ## Lifter and kernel gaps this engine exposed (fixed; apply to other Xbox ports)
 
@@ -46,31 +56,33 @@ A disc with only a few files: `default.xbe`, `data.big` (`.str` streams named by
 | SSE compare predicates (`cmpltss`, `cmpnleps`...), `ldmxcsr`/`stmxcsr`, SSE2 word ops, `pxor`/`pand`/`por` on xmm, 4-lane `sqrtps`/`rsqrtps`/`rcpps`, MMX `pmulhuw` | unimplemented op or silent comment | lifter additions with tests |
 | `jcc` into another function's body | "ret N" stub, esp off, handler `0xFFFFFFFD` | function alias pass |
 | Audit seeds that fall inside function bodies | the above | removed |
-| `NtSetTimerEx` empty stub | clock stuck, logos wait for timeout | periodic `SetWaitableTimer` |
-| Callback after `ret 4`; skipped indirect call leaving esp 8 high | movie-player crash (`this` = a vtable) | seeds; immediate scan accepts `ret N` |
+| Trusted seed after a switch byte table | stayed a stub | kept; claimed tables are data |
+| Code pointers in operands, stack tables, after `jmp` or jump tables | function missing until called in play | review every pointer scan hit; `seedcheck` with a forced reviewed start |
+| `in al, dx` (port `0x80C0`, TV field) dropped | movie waiting for a field stays black | field pin toggles per vblank |
+| `NtSetTimerEx` empty stub | clock stuck, logos wait for timeout | periodic waitable timer |
+| Callback after `ret 4`; caller pops after a skipped indirect call | movie-player crash (`this` = a vtable) | seeds; verified caller-pop list per XBE |
+| XAPI writes the GDT (`sgdt`, far jump) | wild writes if reached (not seen reached) | game hook returns |
 | No drawable while the display sleeps | scripted runs got no screenshots | offscreen compose in `present()` |
 | DMG test sampled 64 windows | a 16 KB `.text` slice passed | 1024 windows |
 
+Harmless here: the other untranslated sites are data decoded as code, `wbinvd`, `cli`/`sti` around host-coherent work.
+
 ## Lessons for the next port on this engine
 
-- **Measure before fixing** (flips per second, frame-pointer changes, screenshots every 0.2 s with a hash, the source decoded
-  by ffmpeg). Three of the first reports had a cause elsewhere: heavy settings (4x + ambient occlusion gave ~43 fps with
-  uneven 60/30 pacing), a texture hash that missed dark-scene VP6 frames, and a hook that double-released an object.
-- Linear textures must be hashed in full (VP6 frame changes missed by a 256-dword sample).
-- `present()` must lay out in the drawable's own size: SDL resized for full screen between reading `drawableSize` and
-  `nextDrawable`, leaving small first frames.
-- Do not infer widescreen support from a HUD icon: check the aspect constant and its reader.
-- Scripted runs are timing-sensitive: one at a time through menus; a pad press shorter than the game's poll interval is
-  lost during loading (hold 400 ms). Scripted runs render offscreen, so full-screen and drawable bugs show only in real runs.
-- **Dispatcher crash (handler `0xFFFFFFFD`)** was a bad seed, not game code: an audit seed at a loop head split a function,
-  its `je` into the second half became a `ret 16` stub that skipped four pops, and a caller computed `this - 4` from
-  esi = 1. Found with temporary hooks: a bad-handler check in `LinkMsg`, then callee-saved and esp-delta checks around
-  callees (the callee that returns with esp off is the bug's frame). 118 of 123 stub-audit seeds lay inside function
-  bodies; never seed inside a body. A trusted seed was also rejected as "mid-instruction" (disassembler fixed).
+- **Measure before fixing** (flips per second, frame-pointer changes, hashed screenshots). Early reports had causes
+  elsewhere: heavy settings, a sampled texture hash, a hook that double-released an object.
+- Linear textures must be hashed in full; `present()` must lay out in the drawable's own size.
+- Do not infer widescreen support from a HUD icon or the flag: compare the same view and check the aspect's readers.
+- Widening culling and projection separately is easy to do twice: find the field both read first.
+- Proof runs: skip the logo movies (their clock is not the lock's), put the pad script on lock time, leave the audio
+  LCG and 100 Hz counters out of the compare. Fire and smoke differ between runs: judge pictures by crops.
+- Scripted runs render offscreen, so full-screen and drawable bugs show only in real runs.
+- **Dispatcher crash (handler `0xFFFFFFFD`)** was a bad seed, not game code. Found with temporary hooks: a bad-handler
+  check in `LinkMsg`, then callee-saved and esp-delta checks around callees. Never seed inside a function body.
 - The crash report names the faulting host pc (`sub_X + off`): a leaf or tail-called lifted function has no frame of its
   own in the backtrace.
-- Telling the game it has a 4:3 TV unless Widescreen is on (`RECOMP_WIDESCREEN` default 0) started here and was copied to
-  HP1, CoS and PoA, where Fit had stretched the picture.
+- Telling the game it has a 4:3 TV (`RECOMP_WIDESCREEN` default 0) started here and was copied to HP1, CoS and PoA,
+  where Fit had stretched the picture.
 - Some pages on game wikis carry prompt-injection text: do not feed them to an agent.
 
 ## Games on this engine

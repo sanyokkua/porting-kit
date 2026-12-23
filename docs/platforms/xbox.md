@@ -143,7 +143,11 @@ every memory operand size each x87 op gets:** an unhandled size falls through si
   below 512.
 - Games set the x87 control word to `0x23F` (precision control bits 8-9 = 10b = 53-bit double precision, exceptions
   masked, round to nearest). Observed: values like a normalised stick land on exactly ±1, which exposes edge cases.
-- Not yet ported from a public Windows recomp: `RECOMP_FP_PC` precision control and SSE compare predicates.
+- **xmm `pxor`/`pand`/`pandn`/`por` were a comment, so they did nothing** (fixed 2026-12-22 in the HP1 tree, with all SSE
+  compare predicates, `ldmxcsr`/`stmxcsr`, four-lane `sqrtps`/`rsqrtps`/`rcpps` and the SSE2 word forms). Flush-to-zero is a
+  per-game option (`SSE_FZ=1` in `lift.env`). The fix changes the lift of FlatOut 1 and 2 and NFSU2; not backported yet.
+- **Switch tables were cut at 256 entries**; now read as far as the title's range check allows.
+- Not yet ported from a public Windows recomp: `RECOMP_FP_PC` precision control.
 
 **Differential testing** (`tools/difftest.py`, `HPCOS_DIFF_DIR` / `HPCOS_DIFF_AT`, names from Chamber of Secrets): dump
 registers, x87 and guest memory before and after one lifted call, run the original x86 in Unicorn from the "pre" dump
@@ -525,13 +529,13 @@ every car compared word by word, including a run with host stalls
 **Present pacing.** The flip reaches Metal just after the emulated vblank. Showing it at the first refresh after the GPU
 finished makes a 30 fps picture alternate 3 and 5 refreshes on a 120 Hz panel, and a phase lock that measures its error
 modulo 60 Hz never settles. Pattern: show each frame `lead` refreshes after its own vblank (start 2, grows by one when
-a frame came a refresh late, at most 4, never shrinks) with `presentDrawable:atTime:`, and **snap the time to the
-panel's refresh grid**: a whole number of refreshes after the last frame actually shown (`presentedTime`). A ProMotion
-panel shows a frame at its own next step after the requested time (seen 0.6 ms early to 3.4 ms late), so a request off
-its grid comes out a refresh early or late by turns. Take the refresh period from the screen's highest rate. Measure with
-`presentedTime` intervals, not with the time the frame was handed over. Result on an M1 Pro 120 Hz: 30 fps intervals 4
-refreshes in 5365 of 5366 frames (before: 3/4/5 mixed); about 9 ms more delay. Not measured: a 60 Hz panel, an external
-display.
+frames came unevenly late, at most 4, shorter again after 90 frames ready a refresh early) with
+`presentDrawable:atTime:`, and **snap the time to the panel's refresh grid**: a whole number of refreshes after the last
+frame actually shown (`presentedTime`). A ProMotion panel shows a frame at its own next step after the requested time
+(seen 0.6 ms early to 3.4 ms late), so a request off its grid comes out a refresh early or late by turns. Take the
+refresh period from the screen's highest rate. Measure with `presentedTime` intervals, not with the time the frame was
+handed over. Result on an M1 Pro 120 Hz: 30 fps intervals 4 refreshes in 5365 of 5366 frames (before: 3/4/5 mixed);
+about 9 ms more delay. Not measured: a 60 Hz panel, an external display.
 
 **USB done queue.** If the guest's USB driver uses a host-controller model (OHCI), keep the done queue as the real
 controller does: completed descriptors are pushed to a held list, `HcDoneHead` survives the guest's WDH acknowledge, and
@@ -540,8 +544,8 @@ controller thread's sets race: use atomic set and clear. A short IN transfer wit
 UNDERRUN (9); the descriptor read during enumeration shows it once, which is normal. Run the interrupt service routine
 under the guest lock and pin its thread as an interrupt thread.
 
-**`RECOMP_PAD_SCRIPT` keeps only 64 entries** (a limit of the test tool, not of the game). A long scripted route (several
-race round trips) needs a step-indexed script or a pad command file (`RECOMP_PAD_CMD`).
+**`RECOMP_PAD_SCRIPT` takes up to 1024 steps** (since 2026-12-22; a longer or malformed script is refused, older trees cut
+it after 64 without a word). Check the log's "script with N step(s)" line against the steps you meant.
 
 **xboxrecomp (sp00nz) pitfalls found on the Mac** (2026-12-15, in kept upstream code; check each port on this base):
 - `RECOMP_EXT_VMA=1` (extended VMA) hangs the boot on POSIX: `host_free_run` loops while the host reports free memory,

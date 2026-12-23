@@ -5,7 +5,7 @@ One page per port, plus [engine pages](../engines/) for what is shared by games 
 [top issues](../top-issues.md). Overlay: [settings overlay](../settings-overlay.md). Packaging:
 [release and installer](../release-and-installer.md).
 
-## Status (2026-11-28; PS1 rows 2026-12-06)
+## Status (2026-11-28; PS1 rows 2026-12-06; HP3, HP4 and Futurama rows 2026-12-23)
 
 All repos are under github.com/sanyokkua/.
 
@@ -31,8 +31,9 @@ All repos are under github.com/sanyokkua/.
 | [HP1 Philosopher's Stone](hp1-philosophers-stone-ps2.md) | PS2 | [Warthog](../engines/warthog-hp1.md) | not published | none (`VERSION` 0.1.0) | floor noise, spell check, publish |
 | [HP1 Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) | Xbox | Warthog | [hp1-xbox-port](https://github.com/sanyokkua/hp1-xbox-port) | v0.1.6 (2026-11-29); [v0.2.0](https://github.com/sanyokkua/hp1-xbox-port/releases/tag/v0.2.0) (2026-12-21): kit installer and overlay, Hor+, lake water, stutter fixes | 16:9, barrel shadows, Peeves fast-forward |
 | [HP2 Chamber of Secrets](hp2-chamber-of-secrets-xbox.md) | Xbox | [Eurocom](../engines/eurocom-hp2.md) | [hpcos-xbox-port](https://github.com/sanyokkua/hpcos-xbox-port) | [v0.2.0](https://github.com/sanyokkua/hpcos-xbox-port/releases/tag/v0.2.0) (2026-12-20): kit installer and overlay, Xbox step lock, Hor+; [v0.2.1](https://github.com/sanyokkua/hpcos-xbox-port/releases/tag/v0.2.1) (2026-12-21, HP1 sync, proof-run load sync) | PAL; school year after the flying lesson unplayed |
-| [HP3 Prisoner of Azkaban](hp3-prisoner-of-azkaban-xbox.md) | Xbox | [EA UK in-house engine (Tb = audio library)](../engines/ea-uk-tb-hp3.md) | hp3-poa-xbox-port | v0.1.2 (2026-11-28) | 16:9, PAL, 60 fps lip sync |
-| [HP4 Goblet of Fire](hp4-goblet-of-fire-xbox.md) | Xbox | [RenderWare Studio + EA UK](../engines/renderware-studio-hp4.md) | hp4-gof-xbox-port | v0.1.0 (2026-11-26) | later levels and co-op unchecked; in-engine cutscene skip |
+| [HP3 Prisoner of Azkaban](hp3-prisoner-of-azkaban-xbox.md) | Xbox | [EA UK in-house engine (Tb = audio library)](../engines/ea-uk-tb-hp3.md) | hp3-poa-xbox-port | v0.1.2 (2026-11-28); 0.2.0 in test (2026-12-23): kit installer and overlay, step lock, wide picture and 60 fps experimental | crash in the sound decoder during a level load (cause not proven); PAL; later chapters unplayed |
+| [HP4 Goblet of Fire](hp4-goblet-of-fire-xbox.md) | Xbox | [RenderWare Studio + EA UK](../engines/renderware-studio-hp4.md) | hp4-gof-xbox-port | v0.1.0 (2026-11-26); 0.2.0 in test (2026-12-23): kit installer and overlay, step lock, wide picture | later levels, broom and two players unchecked |
+| [Futurama](futurama-xbox.md) | Xbox | [NetImmerse 4.2.1](../engines/netimmerse-futurama.md) | not published | none; 0.1.0 in test (2026-12-23) | levels after the first unplayed; 16:9 and Screen experimental |
 | [HP5 Order of the Phoenix](hp5-order-of-the-phoenix-x360.md) | Xbox 360 | [EA UK, 360 generation](../engines/ea-uk-x360-hp5-hp6.md) | hp5-ootp-x360-port | v0.1.3 (2026-11-28) | later chapters unplayed; 60 fps lip sync/duels; vibration unseen |
 | [HP6 Half-Blood Prince](hp6-half-blood-prince-x360.md) | Xbox 360 | EA UK, 360 generation | hp6-hbp-x360-port | v0.1.2 (2026-11-28) | lessons, Quidditch, duels unplayed; real-pad rumble untried |
 | [HP7 Deathly Hallows 1](hp7-deathly-hallows-1-x360.md) | Xbox 360 | [EA Bright Light](../engines/ea-bright-light-hp7.md) | hp7-dh-part1-x360-port | v0.1.1 (2026-11-28) | 2x stays 38-50 fps in heavy scenes; one corrupt VP6 frame seen once; chapters after the Forest of Dean substation unplayed; no Language row; Kinect not ported |
