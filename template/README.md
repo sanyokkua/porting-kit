@@ -3,12 +3,15 @@
 The starting point of a port of a console game to a native Apple Silicon macOS app (static recompilation, not emulation;
 the player builds the game on their own Mac from their own disc image, and the repository and DMG hold no game files).
 
-**What this is:** These files were extracted from working ports (github.com/sanyokkua/nfsu2-xbox-port,
-nfs-hp2-ps2-port, hp7-dh-part2-x360-port and the Harry Potter ports) and genericized. They are not a framework that builds
-by itself. The installer app (`installer/`) and the settings menu (`overlay/`) are the kit's own MIT code: they build and pass
-their tests as they are. Scripts and notices are complete in their flow,
-but every place that depends on the game, the disc, the recompiler or the port's build system is a block marked
-`TODO(port):`. A new port starts here, then adapts each block by looking at the closest real port.
+A new port is made of three things:
+
+- **the kit's shared code** (`../shared/`): the overlay, the installer app, the publish check, and for Xbox the whole engine
+  with its tools and tests. `tools/kit_sync.py` copies it; a port never edits it ([../docs/shared-code.md](../docs/shared-code.md));
+- **the port's own papers** (`repo/`): README, changelog, version, licences and notices, docs, `.gitignore`, `installer.json`;
+- **a starter** for its platform: `games/xbox/` (a game folder that compiles against the shared engine) or `other/` (tools to
+  adapt, for a port that brings its own engine).
+
+Every place that depends on the game, the disc or the port's build is marked `TODO(port)`.
 
 ## Use
 
@@ -21,15 +24,22 @@ template/scripts/new_port.sh --github-user myname hp9-xyz-xbox-port "Some Game" 
 template/scripts/new_port.sh --games "one=Racer One,two=Racer Two" twin-racers-xbox-port "Twin Racers" TWIN xbox
 ```
 
-With `--games`, each game gets `games/<id>/game.json` (a stub: title, disc, prefix, bundle id, `"ready": false`) and
-`installer/installer.json` becomes schema 2 with a `games[]` list; the "Game Title" names the installer and the DMG.
-Layout: the kit's docs/project-structure.md section 11. For platforms other than `xbox`, the Xbox probe helpers
-(`mac/xdvdfs.py`, `mac/xbe_check.py`, `installer/probe_xbox.example.py` and their tests) are removed.
+| Platform | Shared layers | Starter |
+|---|---|---|
+| `xbox` | `common`, `xbox` | `games/xbox/` into `games/<id>/` |
+| `ps2`, `xbox360` | `common`, `vulkan` | `other/` into the port, `games/other/` into `games/<id>/` |
+| `other` | `common` | the same; for Vulkan pull again with `--layers common,vulkan` |
 
-It copies `template/repo/` to `<kit root>/work/<RepoName>/` (`work/` is git-ignored at the kit root; it refuses if the folder
-exists), installs the platform's `.gitignore`, fills in the placeholders, runs `git init` (nothing is committed) and prints
-the next steps. Works with spaces in paths. The Game Title becomes the app's name and the player folder's name, so it must be
-a valid folder name; `/ : " \ $` and the backtick are refused.
+**Every port has `games/<id>/game.json`**, also with one game: the publish check reads the disc's file names (`copy`,
+`data_files`) from it. Without `--games` the id is the PREFIX in lowercase. `installer/installer.json` (schema 2) lists the same
+games in the order of their ids; the installer's tests compare the two. With `--games` the "Game Title" and the PREFIX are the
+installer's, and each game gets its own title, prefix (its id in uppercase) and bundle id. Layout: the kit's
+docs/project-structure.md section 11.
+
+The new repository is `<kit root>/work/<RepoName>/` (`work/` is git-ignored at the kit root; the script refuses if the folder
+exists). The shared code is staged, nothing is committed. It is taken from the kit's last commit: with uncommitted changes in
+`shared/` the script stops. Works with spaces in paths. The Game Title becomes the app's name and the player folder's name, so
+it must be a valid folder name; `/ : " \ $` and the backtick are refused. An id cannot be `common` (`games/common/` is shared).
 
 | Placeholder | Becomes |
 |---|---|
@@ -37,37 +47,68 @@ a valid folder name; `/ : " \ $` and the backtick are refused.
 | `@REPO@` | the RepoName (also the DMG's file name) |
 | `@PREFIX@` / `@prefix@` | the environment prefix, upper and lower case (`HP9_IMPORT_ISO`, program name `hp9`) |
 | `@BUNDLE_ID@` | `--bundle-id`, default `com.example.<repo name in lowercase>` |
+| `@GAME_ID@` | the game's id (in the starter tools: the first game's) |
 | `@YEAR@`, `@DATE@` | today |
-| `@PLATFORM@` | `ps2`, `xbox` or `xbox360` |
+| `@PLATFORM@` | `ps2`, `xbox`, `xbox360` or `other` |
 | `@PLATFORM_NAME@`, `@PLATFORM_COMPANY@`, `@PLATFORM_TRADEMARK@` | "Xbox 360", "Microsoft", the trademark line for the legal notice |
 | `@GITHUB_USER@`, `@AUTHOR@` | `--github-user` (default `YOUR-GITHUB-USER`), `--author` (default git's `user.name`) |
 
-`@KIT@`, `@PPC@` and `@FW@` in `tools/kit.py` are not placeholders: they are the link-line tokens the player's build
-(`mac/build_game.sh`) replaces. The script leaves them and says so. `overlay/third_party` and `overlay/fonts` are never touched.
+They are filled in the port's own files only; in `games/<id>/` and in the games list of `installer.json` the title, prefix and
+bundle id are that game's. `@KIT@`, `@PPC@` and `@FW@` in `other/tools/kit.py` are not placeholders: they are the link-line tokens the
+player's build (`mac/build_game.sh`) replaces.
 
 ## What to fill in after copying
 
-Run `grep -rn 'TODO(port)' . --exclude-dir=third_party`. Start with `docs/RESEARCH.md`, the research dossier (identity, disc facts, engine
-evidence, references, symbols, risks, decision; method in the kit's docs/preparation.md): fill it before choosing a base. In order:
+Run `git grep -n 'TODO(port)' -- . ':!engine' ':!overlay'`. Start with `docs/RESEARCH.md`, the research dossier (identity, disc facts,
+engine evidence, references, symbols, risks, decision; method in the kit's docs/preparation.md). Then, for every platform:
 
-1. **Vendor the runtime and the recompiler** (`engine/` or `runtime/`, `thirdparty/`) so the repository builds with no clone;
-   record where each came from, commit and patches, in `docs/upstream-patches/README.md`. Fix `NOTICE`,
-   `THIRD_PARTY_NOTICES.md` and `LICENSES/` to match (one licence text per dependency; `LICENSES/README.md`).
-2. **The identity and the installer**: `installer/installer.json` (steps, targets, space), the read-only probe (from
-   `installer/probe.example.py`: the main executable and its SHA on the supported disc, the verdicts) and the install steps (from
-   `installer/install_steps.example.sh`), the disc manifest used by `mac/import_disc.py`, the game's file types in `tests/dmg_no_game_code.sh`, `tools/publish_check.sh` and the `.gitignore`.
-3. **The overlay** (below): pick the backend, write the options table, wire `overlay/overlay.cmake` into your CMake.
-4. **`mac/`** (not in the template; see `mac/README.md`): `import_disc.py`, `build_game.sh`, `make_icon.sh`,
-   `assemble_app.sh`. Copy them from the closest real port.
-5. **`tools/`**: `kit.py`, `make_dmg.sh`, `smoke.sh`, `play_dev.sh`, `run_watch.sh`, `make_source_archive.sh`: replace the TODO blocks with your build.
-6. **Docs**: `README.md` (sections as the real ports have them), `docs/PORTING.md` (the log: write it as you go, not at the
-   end), `docs/settings-audit.md`, `docs/dmg/read-me-first.txt`, `CHANGELOG.md`.
-7. Tests: `tests/dmg_no_game_code.sh` on a real DMG before any release; `tools/publish_check.sh` before any push.
+1. **The game and the installer**: `games/<id>/game.json` (disc name, top-level files and folders in `copy`, name patterns of the
+   data files in `data_files`, space, `"ready": true` when it is) and the same title, prefix, bundle id and space in
+   `installer/installer.json`.
+2. **Licences**: `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/`, one licence text per dependency (`LICENSES/README.md`).
+3. **Docs**: `README.md` (sections as the real ports have them), `docs/PORTING.md` (the log: write it as you go, not at the end),
+   `docs/settings-audit.md`, `docs/dmg/read-me-first.txt`, `CHANGELOG.md`.
+
+### Xbox: `games/<id>/`
+
+| File | Holds | Before the first build |
+|---|---|---|
+| `game.json` | title id and section digests of the supported `default.xbe` | from the real disc, never a guess; `tests/test_probe.py` fails until they are there |
+| `lift.env`, `seed_functions.json` | lift parameters; function starts the lifter cannot see | check `MMIO_SECTIONS` against the XBE; seeds grow from run logs |
+| `hooks.c` | overrides of lifted functions | empty: the XDK hooks need this game's addresses |
+| `game.c`, `game.cmake` | identity, boot, what is built | complete; no step lock (three stubs), no wider view, no pause in the menu until their addresses are known |
+| `options.cpp`, `tests/game_table_checks.inc` | the settings table and its own checks | shared renderer, sound and pad rows only; measure the 3D size and prove each row |
+
+The starter compiles and links against the shared engine; the program itself comes from the lift
+(`GAME_XBE=<default.xbe> tools/build_release.sh <id>`). The game's own tests go to `games/<id>/tests/`.
+
+### Other platforms: the starter tools
+
+Vendor the runtime and the recompiler (`engine/` or `runtime/`, `thirdparty/`) so the repository builds with no clone; record
+where each came from, commit and patches, in `docs/upstream-patches/README.md`. The port owns these files (`!xbox` in
+`../shared/owned.txt`):
+
+| File | Does | State |
+|---|---|---|
+| `installer/probe.py` | the read-only probe the installer runs first | sample file names and hashes; reading a disc image is to be written |
+| `installer/install_steps.sh` | the install steps | to be written, from the shared `installer/install_steps.example.sh` |
+| `mac/` | disc import, build and icon on the player's Mac | not in the template: `mac/README.md` says what each script must do. `assemble_app.sh` is shared |
+| `tools/kit.py` | one game's part of the installer's kit: recompiler, runtime objects and libraries, link and compile flags as tokens, the app without its program, the hash list of the recompiler's output | worked example of the Xbox 360 + CMake/Ninja shape: adapt every TODO(port) |
+| `tools/make_dmg.sh` | release build, kit for every ready game, installer, licences, DMG, sha256, the no-game-code test, the LGPL source archive | the build steps are TODO(port); the packaging steps are real |
+| `tools/make_source_archive.sh` | the source of the kit's LGPL parts, next to the DMG | example for FFmpeg; does nothing when no component is listed |
+| `tools/smoke.sh` | boot gate: N seconds in a throwaway HOME, scripted START and F1, three frames captured, the last must not be black | adapt the runtime's variables |
+| `tools/play_dev.sh` | dev loop: build, play in a throwaway HOME, log to the terminal | skeleton |
+| `tools/run_watch.sh` | the same loop, showing only crashes, unresolved calls and level loads; `--app` runs the installed build | skeleton: set the binary, the build and the log pattern |
+| `tests/dmg_no_game_code.sh` | mounts the DMG: no disc file by name, no recompiled code, no file that equals a disc file or a recompiler output, no window of the program, no home path | complete in structure; set `DISC_DIR`, `MAIN_EXE_NAME` and the game's extensions; restrict the code windows to code sections |
+
+Order of a release: `tools/publish_check.sh`, `tools/make_dmg.sh` (builds, runs the DMG test), a clean install of the DMG on a
+Mac with no build tools, screenshots, README and CHANGELOG, then tag and publish. Full checklist: docs/release-and-installer.md
+of this kit.
 
 ## Which overlay backend
 
 `overlay/` is one menu (our own core, layout and input map) drawn with Dear ImGui's draw lists, with two renderer backends and
-two SDL adapters. Keep the pair your stack uses; `overlay/overlay.cmake` picks them. The spec is docs/settings-overlay.md in the kit.
+two SDL adapters. The shared layers bring the pair the platform uses; `overlay/overlay.cmake` picks them. The spec is docs/settings-overlay.md in the kit.
 
 | Stack | Backend + adapter | Notes |
 |---|---|---|
@@ -80,51 +121,31 @@ read the same values) and may define `overlay_host_pause`, `overlay_host_quit`, 
 `overlay_host_open_folder` (`overlay.h`). Xbox 360 ports on the SpeedBreaker runtime keep that runtime's menu until they are
 migrated (docs/migration.md in the kit).
 
-The options table is the only game-specific part: copy `example_options.cpp`, keep the rows the port really has, give each the
-three help parts, and prove each one in `docs/settings-audit.md`. `overlay_options.h` documents the row fields. Test hooks:
+The options table is the only game-specific part, `games/<id>/options.cpp`: Xbox has a starter, others copy
+`overlay/example_options.cpp`. Keep the rows the port really has, give each the three help parts, and prove each one in `docs/settings-audit.md`. `overlay_options.h` documents the row fields. Test hooks:
 `<PREFIX>_OVERLAY_SCRIPT`, `<PREFIX>_OVERLAY_PAD`, `<PREFIX>_OVERLAY_SHOT`.
 
-Verified here: `overlay/tests/compile_check.sh` compiles our sources with `-Wall -Wextra -Werror`, links Metal or Vulkan with
-SDL2 or SDL3, and runs the core, input-map and example-table tests. Not run on a real Metal or Vulkan frame or a real pad.
-`installer/test.sh` runs the installer's tests; `installer/build_installer.sh` builds the app with the Command Line Tools.
-Dear ImGui is 1.92.9 (core + the Metal and Vulkan backends).
-
-`tools/build_deps.sh` (SDL3, FFmpeg, MoltenVK... built from source for the minimum macOS) is not in the template: copy it from the
-nearest real port, like `mac/`.
-
-## How each tool is wired
-
-| File | Does | State |
-|---|---|---|
-| `installer/` | the SwiftUI installer app: Choose, What we found, Where it goes, Installing (Stop and roll back), Done, Already installed (Remove, Rebuild, Show info); headless mode; one game (`installer.json` schema 1) or several (schema 2: the probe's `game_id` picks the game, per-game folders, Remove per game) | complete; the port writes `installer.json`, the probe and the install steps |
-| `mac/xdvdfs.py`, `mac/xbe_check.py`, `installer/probe_xbox.example.py` | Xbox only: read an XDVDFS image in place, identify `default.xbe` against `games/<id>/game.json`, a complete probe on them | complete; tests in `tests/` (`python3 -IB -m unittest`) |
-| `tools/kit.py` | builds the installer's kit from the release build (`--game <id>`: one game's part, in `kit/games/<id>/`): recompiler, runtime objects and libraries, link and compile flags as tokens, the app without its program, the hash list of the recompiler's output | worked example of the Xbox 360 + CMake/Ninja shape: **adapt every TODO(port)**; the Xbox and PS2 ports' kits differ |
-| `tools/make_dmg.sh` | release build, kit (for every `games/<id>/game.json` with `"ready": true`, or the one game), installer, licences, DMG, sha256, runs the no-game-code test, then the LGPL source archive | skeleton: the build steps are TODO(port); the packaging steps are real |
-| `tools/make_source_archive.sh` | publishes the source of the LGPL parts of the kit next to the DMG | example for FFmpeg; does nothing when no component is listed |
-| `tools/publish_check.sh` | before a push: no game or recompiled files, nothing over 2 MB, no home path, no secrets | complete; add the game's extensions |
-| `tools/smoke.sh` | boot gate: N seconds in a throwaway HOME, scripted START and F1, three frames captured, the last must not be black | the runtime's scripted-input variables are SpeedBreaker's; adapt to yours |
-| `tools/play_dev.sh` | dev loop: build, play in a throwaway HOME, log to the terminal | skeleton |
-| `tools/run_watch.sh` | the same loop, the terminal showing only crashes, unresolved calls and level loads; a crash summary at exit; `--app` runs the installed build | skeleton: set the binary, the build and the log pattern |
-| `tests/dmg_no_game_code.sh` | mounts the DMG: no disc file by name, no recompiled code (names, `sub_XXXXXXXX` counts), no file that equals a disc file or a recompiler output, no window of the program, no home path | complete in structure; pass one disc folder per game (or set `DISC_DIR`), set `MAIN_EXE_NAME` and the game's extensions; restrict the code windows to code sections |
-
-Order of a release: `tools/publish_check.sh`, `tools/make_dmg.sh` (builds, runs the DMG test), a clean install of the DMG on a
-Mac with no build tools, screenshots, README and CHANGELOG, then tag and publish. Full checklist: docs/release-and-installer.md
-of this kit.
+`overlay/tests/compile_check.sh` compiles our sources with `-Wall -Wextra -Werror` and runs the core, input-map and example-table
+tests; `installer/test.sh` runs the installer's.
 
 ## Environment variables and engine-level names
 
 Everything game-level uses `@PREFIX@_` (installer: `_NO_UI`, `_IMPORT_ISO`, `_INSTALL_DIR`, `_DATA_DIR`, `_ACTION`, `_STOP_AFTER`, `_GAME`; overlay:
-`_OVERLAY_SCRIPT`, `_OVERLAY_PAD`, `_OVERLAY_SHOT`; the example options: `_FULLSCREEN`, `_FPS_CAP`, `_VOLUME`, `_KEYBOARD`, ...). The template carries no
-`NFSU2_`, `HP2_` or `HP7` names. Overlay rows follow the same rule: on a shared engine runtime they use the engine's env names (for example the Xbox stack's
-`NFSU2_*`), not `@PREFIX@_`. Names that belong to a shared runtime, not the port, stay as that runtime has them and are not in
+`_OVERLAY_SCRIPT`, `_OVERLAY_PAD`, `_OVERLAY_SHOT`; the example options: `_FULLSCREEN`, `_FPS_CAP`, `_VOLUME`, `_KEYBOARD`, ...). Overlay rows of the shared renderer, host
+and audio use the engine's names (the Xbox stack's `RECOMP_*`), not `@PREFIX@_`. Names that belong to a shared runtime, not the port, stay as that runtime has them and are not in
 the template: for example the Xbox 360 SpeedBreaker runtime's `NFSMW_*` diagnostics (`smoke.sh` uses `@PREFIX@_*` stand-ins for
 them: rename to what your runtime reads).
 
+## Tests of the template
+
+`/usr/bin/python3 -IB tests/test_new_port.py` (kit root) makes a port of every platform in a throwaway copy of the kit and checks it:
+no placeholder left, shared files equal to the kit's, `kit_sync.py check` and `tools/publish_check.sh` pass, the Xbox starter compiles.
+
 ## Licences
 
-The template is GPL-3.0-or-later as a whole (`COPYING`), because the ports it is used in still hold vendored GPL code. The
-installer app and the overlay are the kit's own code under MIT (`SPDX-License-Identifier: MIT`,
-`LICENSES/MIT-porting-kit.txt`); no credit is owed for them. The scripts in `tools/` came from the ports and carry no licence
-header yet, so they fall under the repository's GPL until they are rewritten or relicensed. `tests/dmg_no_game_code.sh` adapts NFSU2Deadware's checks and
-keeps that credit. It carries Dear ImGui (MIT) and Roboto Medium (Apache-2.0) with their licence texts. The target is MIT
-([../docs/principles.md](../docs/principles.md)); the credits leave with the code they cover.
+A new port is GPL-3.0-or-later as a whole (`LICENSE`) while it holds vendored GPL code. The shared code is the kit's own MIT code
+(`LICENSES/MIT.txt`) except the vendored parts, which keep their licences (`engine/xboxrecomp`, Dear ImGui MIT, Roboto Medium
+Apache-2.0). The scripts in `other/tools/` came from the ports and carry no licence header, so they fall under the repository's GPL.
+`other/tests/dmg_no_game_code.sh` adapts NFSU2Deadware's checks and keeps that credit; `new_port.sh` leaves the credit out of an
+Xbox port, whose test is the kit's own. The target is MIT ([../docs/principles.md](../docs/principles.md)); the credits leave with the
+code they cover.
