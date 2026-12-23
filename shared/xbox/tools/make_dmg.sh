@@ -35,6 +35,7 @@ for id in "${READY[@]}"; do lift_lock "$ROOT/build/gen/$id"; done
 [ -z "$(git status --porcelain -- engine games mac installer overlay tools LICENSES docs/dmg VERSION CHANGELOG.md \
         LICENSE NOTICE THIRD_PARTY_NOTICES.md README.md)" ] ||
   { echo "uncommitted changes in the kit's sources (engine, games, mac, installer, overlay, tools, the licences and texts): commit them first"; exit 1; }
+/usr/bin/python3 -IB tools/kit_check.py || exit 1        # the shared code is the porting kit's (kit.lock)
 REV="$(git rev-parse --short HEAD)"
 NAME="$(json installer/installer.json title)"; IVER="$(json installer/installer.json version)"
 [ -f VERSION ] || { echo "VERSION is missing: it must hold the version from installer/installer.json ($IVER)"; exit 1; }

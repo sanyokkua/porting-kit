@@ -24,6 +24,7 @@ class Tree(unittest.TestCase):
             shutil.copy(os.path.join(REPO, rel), os.path.join(self.root, rel))
         # the lift check after the tree check stops the script: nothing is built here
         self.write("engine/tools/lift_stamp.py", "import sys\nsys.exit(1)\n")
+        self.write("tools/kit_check.py", "")
         self.write("installer/installer.json", '{"title": "Game X", "version": "1.0"}')
         self.write("games/gx/game.json", '{"id": "gx", "ready": true}')
         self.write("VERSION", "1.0\n")
@@ -69,6 +70,14 @@ class Tree(unittest.TestCase):
             with self.subTest(rel=rel):
                 self.assertIn("uncommitted changes", self.waited(lambda: self.write(rel, "changed\n")))
                 subprocess.run(["git", "-C", self.root, "checkout", "-q", "--", "."], check=True)
+
+    def test_shared_code_that_is_not_the_kits_is_refused(self):
+        def change():
+            self.write("tools/kit_check.py", "import sys\nprint('kit_check: differs: mac/a')\nsys.exit(1)\n")
+            self.commit()
+        out = self.waited(change)
+        self.assertIn("kit_check: differs: mac/a", out)
+        self.assertNotIn("is older than its inputs", out)   # it stopped there
 
     def test_a_version_committed_while_it_waits_is_the_one_read(self):
         def bump():

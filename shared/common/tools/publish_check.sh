@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 fail=0
 bad() { echo "FAIL: $1"; fail=1; }
 [ -f LICENSE ] || bad "no LICENSE"
+/usr/bin/python3 -IB tools/kit_check.py || bad "the shared code is not the porting kit's (tools/kit_check.py: see above)"
 n=0
 # NUL-separated, so names with non-ASCII characters are not quoted (a quoted name would miss every pattern);
 # extensions match whatever their case.

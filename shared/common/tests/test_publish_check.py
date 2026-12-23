@@ -26,6 +26,7 @@ class PublishCase(unittest.TestCase):
         for name in ("publish_check.sh", "game_patterns.py"):
             shutil.copy2(os.path.join(REPO, "tools", name), os.path.join(self.root, "tools"))
         self.write("LICENSE", "MIT")
+        self.write("tools/kit_check.py", "")                # the shared code is the kit's (its own tests: the kit's)
 
     def write(self, rel, text="x"):
         path = os.path.join(self.root, rel)
@@ -88,6 +89,15 @@ class PublishCheck(PublishCase):
         self.assertIn("games/gy/game.json", out)
         self.write("games/gy/game.json", json.dumps({"copy": ["x"]}))   # no data_files
         self.assertEqual(self.check_all()[0], 1)
+
+    def test_changed_shared_code_is_refused(self):
+        self.write("games/gx/game.json", json.dumps({"copy": ["art"], "data_files": ["*.pak"]}))
+        self.write("tools/kit_check.py", "import sys\nprint('kit_check: differs: mac/a')\nsys.exit(1)\n")
+        code, out = self.check_all()
+        self.assertEqual(code, 1)
+        self.assertIn("kit_check: differs: mac/a", out)
+        os.remove(os.path.join(self.root, "tools/kit_check.py"))
+        self.assertEqual(self.check()[0], 1)                # no check, no push
 
     def check_all(self):
         r = subprocess.run(["/bin/bash", os.path.join(self.root, "tools", "publish_check.sh")], capture_output=True,
