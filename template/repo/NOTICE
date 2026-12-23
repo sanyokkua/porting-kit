@@ -32,7 +32,7 @@ Third-party libraries: THIRD_PARTY_NOTICES.md.
 
 TODO(port): if the kit carries LGPL libraries (FFmpeg, libmspack...), say they are linked on the player's Mac <!-- not xbox -->
 and where their complete source is published. <!-- not xbox -->
-
+<!-- not xbox -->
 No game code or data is part of this project or its releases: the game is built on the player's Mac from their own disc image
 of the @PLATFORM_NAME@ game. TODO(port): the trademarks of the game's franchise and publisher. @PLATFORM_TRADEMARK@. This is an
 unofficial fan project, not affiliated with or endorsed by the game's developers or publishers or by @PLATFORM_COMPANY@.

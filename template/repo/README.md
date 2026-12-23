@@ -145,12 +145,12 @@ cloned at build time. The repository and the DMG hold no game files and no trans
 ```sh
 # TODO(port): the real commands: dependencies, build, play, boot check <!-- not xbox -->
 brew install cmake ninja <!-- xbox -->
-python3 -m venv .venv && .venv/bin/pip install 'capstone<6'                        # the lifter's disassembler <!-- xbox -->
-tools/build_deps.sh                                                                # SDL, into build/deps <!-- xbox -->
+python3 -m venv .venv && .venv/bin/pip install 'capstone<6'   # the lifter's disassembler <!-- xbox -->
+tools/build_deps.sh   # SDL, into build/deps <!-- xbox -->
 /usr/bin/python3 -IB mac/copy_disc.py --game @GAME_ID@ <your .iso> game/@GAME_ID@   # the disc's files <!-- xbox -->
-GAME_XBE=game/@GAME_ID@/default.xbe tools/build_release.sh @GAME_ID@                # translate and build <!-- xbox -->
-RECOMP_NO_DIALOG=1 tools/smoke.sh @GAME_ID@                                        # boot check <!-- xbox -->
-tools/play.sh @GAME_ID@                                                            # play this build <!-- xbox -->
+GAME_XBE=game/@GAME_ID@/default.xbe tools/build_release.sh @GAME_ID@   # translate and build <!-- xbox -->
+RECOMP_NO_DIALOG=1 tools/smoke.sh @GAME_ID@   # boot check <!-- xbox -->
+tools/play.sh @GAME_ID@   # play this build <!-- xbox -->
 tools/make_dmg.sh <disc>...   # the installer DMG, one disc per ready game for its check (tests/dmg_no_game_code.sh)
 tools/publish_check.sh   # before a push: no game files, nothing large, no secrets
 ```
