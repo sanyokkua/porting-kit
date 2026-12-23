@@ -1,6 +1,6 @@
 # Settings audit
 
-One row per row of the overlay menu (`overlay/example_options.c`, renamed for this port). A row ships only if it is proven in
+One row per row of the overlay menu (`games/<id>/options.cpp`). A row ships only if it is proven in
 this game: "it sets a variable" is not proof; the change must be seen (a frame, a log line, a measurement). Status: `proven`,
 `partial` (say what is missing), `broken` (fix it or remove the row), `not tried`.
 

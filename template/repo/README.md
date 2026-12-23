@@ -127,22 +127,22 @@ flowchart LR
 
 | Folder | What |
 |---|---|
-| `engine/` or `runtime/` | TODO(port): the vendored runtime (upstream + your patches) |
-| `overlay/` | the settings menu (our own core, drawn with Dear ImGui; Metal or Vulkan backend; SDL2 or SDL3), its options table, font and CMake snippet |
+| `games/<id>/` | everything about one game: its description (`game.json`), addresses, hooks, settings table, tests |
+| `engine/` or `runtime/` | TODO(port): the runtime and where it comes from |
+| `overlay/` | the settings menu (our own core, drawn with Dear ImGui; Metal or Vulkan backend; SDL2 or SDL3), font and CMake snippet |
 | `installer/`, `mac/` | the installer app (SwiftUI), its config, the probe and the install steps it runs on the player's Mac (disc check, copy, build, icon, app) |
-| `tools/` | the installer kit and DMG, the LGPL source archive, the boot check, the dev loop, the publish check |
+| `tools/` | the installer kit and DMG, the boot check, the dev loop, the publish check |
 | `tests/` | unit tests and `dmg_no_game_code.sh`: the DMG holds no game code or data |
 | `docs/` | how the port was made, where the vendored upstream came from (`upstream-patches/`), the settings audit |
 
-Everything the port is built from is in this repository; nothing is cloned at build time. The repository and the DMG hold no
-game files and no translated code.
+The files named in `kit.lock` are shared with the other ports and come from the porting kit: a fix goes there first, never
+into the copy here (`tools/kit_check.py` checks it). Everything the port is built from is in this repository; nothing is
+cloned at build time. The repository and the DMG hold no game files and no translated code.
 
 ### Build from source (macOS, Apple Silicon)
 
 ```sh
-# TODO(port): the real commands
-tools/play_dev.sh        # build and play in a throwaway HOME
-tools/smoke.sh           # boot check
+# TODO(port): the real commands: dependencies, build, play, boot check
 tools/make_dmg.sh        # the installer DMG, checked by tests/dmg_no_game_code.sh
 tools/publish_check.sh   # before a push: no game files, nothing large, no secrets
 ```
@@ -167,8 +167,8 @@ The license texts are in [LICENSES/](LICENSES/) and in the installer (`Contents/
 
 ## License
 
-GPL-3.0-or-later as a whole ([COPYING](COPYING), [NOTICE](NOTICE)) while it holds GPL code. Files headed
-`SPDX-License-Identifier: MIT` (the installer, the settings menu) are MIT ([LICENSES/MIT-porting-kit.txt](LICENSES/MIT-porting-kit.txt)).
+GPL-3.0-or-later as a whole ([LICENSE](LICENSE), [NOTICE](NOTICE)) while it holds GPL code. Files headed
+`SPDX-License-Identifier: MIT` (the installer, the settings menu) are MIT ([LICENSES/MIT.txt](LICENSES/MIT.txt)).
 The vendored files keep their authorship; where they came from is in
 [docs/upstream-patches/](docs/upstream-patches/), and this project's changes are in its history. **If you reuse this code,
 keep the credit to those projects and their links.**

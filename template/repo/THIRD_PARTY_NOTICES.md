@@ -1,10 +1,11 @@
 # Third-party notices
 
-@GAME_TITLE@ for Mac (GPL-3.0-or-later, `COPYING`) is built on the work below. The installer ships each one's license text in
+@GAME_TITLE@ for Mac (GPL-3.0-or-later, `LICENSE`) is built on the work below. The installer ships each one's license text in
 `Contents/Resources/kit/licenses/`. One license text per dependency is in `LICENSES/` (see `LICENSES/README.md`).
 
 TODO(port): one row per upstream and library the port really uses; remove the rows it does not. Link every project, pin
-versions and commits, and say where its code lives in this repository or in the kit.
+versions and commits, and say where its code lives in this repository or in the kit. The rows of the shared code are in the
+porting kit's `THIRD_PARTY_NOTICES.md`: a port takes over those of its layers.
 
 | Project | What it gives | Where | License |
 |---|---|---|---|

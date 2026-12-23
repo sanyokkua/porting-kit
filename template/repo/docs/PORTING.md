@@ -32,7 +32,7 @@ player's Mac is practical).
 ## 3. Build and boot
 
 TODO(port): the build, the first boot, what broke (window, GPU, audio, input), the first frame, the first level. Record the
-dev loop (tools/play_dev.sh) and the boot gate (tools/smoke.sh).
+dev loop and the boot gate (tools/smoke.sh).
 
 ## 4. Fixes found while playing
 
@@ -47,7 +47,7 @@ each row.
 ## 6. The installer and the kit
 
 TODO(port): what the kit holds (tools/kit.py), the installer's flow and exit codes, the first clean install on a Mac with no
-build tools, the DMG test (tests/dmg_no_game_code.sh), the LGPL source archive.
+build tools, the DMG test (tests/dmg_no_game_code.sh).
 
 ## 7. Release
 
