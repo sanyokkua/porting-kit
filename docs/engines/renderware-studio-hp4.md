@@ -2,7 +2,7 @@
 
 Called "HP4" or "GoF". Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
 [settings overlay](../settings-overlay.md), [release and installer](../release-and-installer.md). Addresses:
-[game page](../games/hp4-goblet-of-fire-xbox.md). 0.2.0 of the port is in test, not released (2026-12-23).
+[game page](../games/hp4-goblet-of-fire-xbox.md). Port release: 0.2.0 (2026-12-23).
 
 ## Identity (checked in the binary)
 

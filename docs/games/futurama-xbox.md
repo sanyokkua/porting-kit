@@ -7,12 +7,13 @@
 | Developer / publisher | Unique Development Studios / Vivendi Universal Games, 2003 |
 | Region / edition | USA (NTSC), title id `0x56550008` |
 | Built on | the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree (`6291b56`) plus later shared packages; the inherited unlicensed engine code written again |
-| Public repo | not published (no repository yet, 2026-12-23) |
-| Latest release | none. 0.1.0: final build in preparation |
+| Public repo | github.com/sanyokkua/futurama-xbox-port |
+| Latest release | v0.1.0, 2026-12-23 (first release) |
 
 **Status 2026-12-23:** installs from a DMG and plays. The owner's play test that day (about 10 minutes): level 1
 finished, level 2 started, saved between levels; rated good, 59.9 fps on average, clean quit. Two minor faults on wide
-screens were being fixed (see Problems). Levels after the first have not been played through.
+screens were fixed after it (see Problems); the owner then played the final build in the Sewers and found no issues.
+Levels after the Sewers have not been played.
 
 Public leads: hiburn8's decompilation of this game (CC0). Each fact used was checked in our own copy; no code was taken.
 
@@ -112,9 +113,11 @@ Public leads: hiburn8's decompilation of this game (CC0). Each fact used was che
 | Movie in slow motion with broken sound after a slowdown, never recovering | the host drops late vblanks, the console never does; pictures fell behind the sound's real-time clock for good | the decoder's count is real time at 59.94 Hz, the field turns with it (game hook). 15 s at 50-55 fps: 32 sound gaps (43 s) before, one of 0.07 s after |
 | Replays stalled 0.5 s per voice stop (65 times) | the APU advanced only at presents, the game polled for the stop | proof runs give a polled voice APU time |
 | Installed app fell to 35-47 fps when its window could not be seen | macOS App Nap | activity held while the game runs; scripted runs pass `-NSAppSleepDisabled YES` |
-| Exit Game waited 11.8 s on the end-of-level screen | that screen was taken for the dialog manager | only the two saving screens or a file open for writing hold the exit; 18 ms. No installer build holds this fix yet (2026-12-23) |
-| Wide screens: sides beside 4:3 movies blink between the old 3D scene and black | the game clears nothing under a full-screen page, so the sides kept older frames | clear the sides black before a frame's first page. **In progress 2026-12-23, not verified live** |
-| Wide screens: the tool icon at the right stands outside its ring | the icon is held one level deeper than the HUD element's own pictures and was not moved with them | move an element's deeper parts with it. **In progress 2026-12-23, not verified live** |
+| Exit Game waited 11.8 s on the end-of-level screen | that screen was taken for the dialog manager | only the two saving screens or a file open for writing hold the exit; 18 ms |
+| Wide screens: sides beside 4:3 movies blink between the old 3D scene and black | the game clears nothing under a full-screen page, so the sides kept older frames | the first page of a frame clears both side strips black; the right strip starts 2/640 early, because the game cuts the page's left edge and width to whole pixels. 522 blinking frames before, 0 after (first 100 s, 16:9 and Screen) |
+| Wide screens: the tool icon at the right stands outside its ring | the icon is held one level deeper than the HUD element's own pictures and was not moved with them | the HUD anchoring follows an element's sub-objects too (weapon element: `+0x58`, `+0x5C`, then `+8`). Seen inside the ring at 16:9 and Screen, and by the owner in play |
+| Wide screens: the title's fade covered only the middle | the wrong field of a screen polygon was read (texture `+0x14`, colours `+0x18`) | read `+0x14` |
+| The installer's Remove deleted the app under a running game | Remove did not check for a running game | shared installer fix (2026-12-23), see [release and installer](../release-and-installer.md) |
 
 Not a bug: no black outlines on characters in play, only thin broken lines on the HUD head. A real-console video, 2003
 press shots and xemu at native resolution show the same.
@@ -167,14 +170,19 @@ The failures were single frames (217 ms of shader compiling at 2x; 100 ms, cause
 - First DMG install, 2026-12-22, one M1 Pro, compile limited to 3 jobs with other work running: 53 files, exit 0 after
   251 s, 1.5 GB at most, 1.2 GB afterwards. Not a speed measurement.
 - A test checks the DMG for game code and data.
-- The final 0.1.0 DMG with the fixes above is not built yet (2026-12-23).
+- Release DMG, 2026-12-23, M1 Pro: install 200 to 208 s, nearly all of it the translation. From that DMG: another Xbox
+  game, a text file, an empty folder and a cut image refused with nothing written; Stop rolls back; Rebuild and a stopped
+  Rebuild keep app, saves and settings; Rebuild and Remove refuse while the game runs (81 files unchanged); Remove keeps
+  the saves, and with the box ticked leaves nothing of the game.
+- The installer asked for 2.6 GB of free space but needed 1.5 GB: the space asked for must follow the measured peak.
 
 ## Verified
 
 - Seeded replays of the 12,555-step recording identical: unloaded, under CPU load, with a stall, at 1x-8x, at 16:9 and
   Screen (single runs for most rows), and at 4:3 and 16:9 with AddressSanitizer and UBSan (lifted code not
   instrumented): no memory error.
-- Unit tests 47/47 and the publish check on the branch of 2026-12-23 (before the two wide-screen fixes).
+- Release build: unit tests 47/47, Python tests 301, lifter tests 863, installer tests 151, publish check, no game code in
+  the DMG. Its code section equals the build whose 12,555-step replay is identical at 4:3 and Screen.
 - Installed app: sessions of 65 and 30.5 minutes (scripted, level 1-1), 59.9 fps, 531-542 MB; `leaks` found none at
   46 s and 111 s.
 - Save and load after skipped movies, Exit Game during a progress save (held about 1 s, files complete): scripted runs.
@@ -182,8 +190,7 @@ The failures were single frames (217 ms of shader compiling at 2x; 100 ms, cause
 
 ## Open
 
-- The two wide-screen fixes, then the final build, DMG and install test. Publishing needs the owner's OK.
-- Levels after the first: not played through. 16:9 and Screen outside the first level: unchecked.
+- Levels after the Sewers: not played (the Subway was only started, from a test save). 16:9 and Screen outside the first level: unchecked.
 - A long owner recording (44,457 ticks) has replayed whole, but leaves it in some runs:
   - tick 16473 (and once 11271 in the short recording): the uninitialised counter above. Cause shown for 16473 only;
   - tick 15995 (perhaps 16425): not explained. It goes with a run-to-run difference in guest heap layout at boot in the

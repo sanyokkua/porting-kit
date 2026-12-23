@@ -827,3 +827,19 @@ HP1 repo first, then sent to the games as patch series with the same file bytes.
   pattern as more patterns and stops nearly everything the user runs. Runs active at that moment are void, not failed.
 - **`pgrep` compares only the first 16 characters of a process name** on macOS: use `ps -axo comm=`.
 - **Play tests come before long proof series.** The owner found in minutes what scripted routes had not reached.
+- **A full-screen 2D page over a wide buffer needs a clear of its own.** The console's page covers the whole 4:3 screen, so
+  the game clears nothing. Sign: sides that alternate between two old pictures (Futurama's movies).
+- **A 2D object that flies from the world to the HUD must be blended between both placements**, or it jumps when the wide
+  picture moves the HUD outwards (Goblet of Fire's beans).
+- **Moving finished 2D vertices just before their submit changes no game state** (Goblet of Fire: 4:3, 16:9 and Screen
+  replays equal over 1,383 steps). Prove which thread writes them and that the range is the title's own buffer.
+- **Use a number, not a flag, for a request between the menu's thread and the game's thread.** Each opening gets its own
+  number, 0 means closed. A flag cleared by the reader lost a close that came during the press.
+- **Equal code sections carry a replay proof over.** Build the release DMG from a commit, then compare its code section with
+  the replay-proven build's; when they are equal the long replay need not be run again.
+- **A copied player folder still points at the original.** `paths.ini` holds absolute paths: change them in the copy before
+  a test start, or the test reads and writes the original's saves and logs.
+- **Open: the installer's window does not read `<PREFIX>_INSTALL_DIR`** (only the headless mode does). A window test with a
+  throwaway home can therefore act on `/Applications`: test Remove headless, or choose the folder by hand.
+- **A test that loads a save must show the loaded scene.** A scripted "load" that pressed Start during the logos ended with
+  exit code 0 and had loaded nothing (Prisoner of Azkaban, 2026-12-23).
