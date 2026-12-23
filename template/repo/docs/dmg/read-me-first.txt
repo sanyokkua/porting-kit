@@ -7,7 +7,8 @@ disc image (.iso) of @GAME_TITLE@ for the @PLATFORM_NAME@ (TODO(port): region).
 1. Open "@GAME_TITLE@ Installer" right here in this disk image. There is no need to copy it to Applications.
    The first time, macOS blocks it (it isn't signed by Apple): open System Settings > Privacy & Security,
    scroll down and click "Open Anyway" next to the installer, then confirm.
-2. If macOS asks for Apple's Command Line Tools, click Install. The installer waits and goes on by itself.
+2. Apple's Command Line Tools are needed. If they are missing, the installer stops and says so: open Terminal, type
+   xcode-select --install   and wait until it has finished. Then press "Try again" in the installer.
 3. Choose your disc image. The installer copies and checks the game's files to
    ~/Library/Application Support/@GAME_TITLE@, translates the game's program and compiles it on your Mac
    (once; how long it takes: TODO(port)).

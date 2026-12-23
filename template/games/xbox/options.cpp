@@ -82,7 +82,7 @@ static const OverlayControl g_controls[] = {
 };
 
 static const char *const g_about[] = {
-  "Built on xboxrecomp (sp00nz, MIT) and parts of xemu (LGPL-2.1). Full credits: the README.",
+  "Built on xboxrecomp (sp00nz, MIT) and parts of xemu (LGPL-2.1-or-later). Full credits: the README.",
   "Not affiliated with the game's developers or publishers or with Microsoft.",
   nullptr,
 };

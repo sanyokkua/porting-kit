@@ -13,7 +13,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="$ROOT/build/release/@prefix@"          # TODO(port)
 P="$ROOT/build/play"
 if [[ "${@PREFIX@_NO_BUILD:-0}" != 1 ]]; then
-  cmake --build "$ROOT/build/release" 2>&1 | grep -E "error|FAILED" && exit 1 || true     # TODO(port): your build
+  mkdir -p "$P"
+  cmake --build "$ROOT/build/release" > "$P/build.log" 2>&1 ||                            # TODO(port): your build
+    { tail -40 "$P/build.log"; echo "play_dev: the build failed ($P/build.log)"; exit 1; }
 fi
 mkdir -p "$P/home"
 [[ -d "$P/game" ]] || cp -c -R "$ROOT/game/extracted" "$P/game"      # TODO(port): the folder your disc is extracted to

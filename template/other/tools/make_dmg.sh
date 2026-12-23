@@ -56,7 +56,7 @@ for f in games/*/game.json; do
   id="$(basename "$(dirname "$f")")"; mkdir -p "$KIT/games/$id"; cp "$f" "$KIT/games/$id/game.json"
 done
 # TODO(port): the mac/ scripts the install steps run (see mac/README.md): disc copy, build, icon, app assembly (+ helpers).
-cp mac/build_game.sh mac/assemble_app.sh mac/make_icon.sh "$KIT/mac/"
+cp mac/import_disc.py mac/build_game.sh mac/assemble_app.sh mac/make_icon.sh "$KIT/mac/"
 # the probe and the install steps the installer app runs (installer.json names them under kit/bin/)
 # TODO(port): fill in installer/probe.py, and write installer/install_steps.sh from installer/install_steps.example.sh
 cp installer/probe.py "$KIT/bin/probe" && cp installer/install_steps.sh "$KIT/bin/install_steps.sh"

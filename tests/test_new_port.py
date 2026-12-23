@@ -181,16 +181,101 @@ class NewPort(unittest.TestCase):
                                   '-DOVERLAY_PREFIX="%s"' % prefix, *inc, *[os.path.join(game, n) for n in names_])
                     self.assertEqual(rc, 0, out)
 
+    def test_the_xbox_starter_defines_what_lifted_code_calls(self):
+        """The engine functions a lifted call reports through, linked from the sources game.cmake lists."""
+        calls = ('recomp_icall_fail_log(0)', 'recomp_icall_not_code_log(0)', 'recomp_div_fault(0)', 'recomp_unimpl("", 0)')
+        port = self.made['xbox']['port']
+        game, eng = os.path.join(port, 'games/sgm'), os.path.join(port, 'engine')
+        listed = read(game, 'game.cmake').decode().split('set(GAME_SOURCES')[1].split(')')[0].split()
+        dirs = {'${GAME_HOOKS_SRC}': game + '/hooks.c', '${GAME_DIR}': game, '${CMAKE_CURRENT_SOURCE_DIR}': eng}
+        sources = [re.sub(r'\$\{\w+\}', lambda m: dirs[m.group(0)], p) for p in listed if not p.endswith('/boot.c')]   # needs SDL
+        stub, lib = os.path.join(self.tmp, 'lifted.c'), os.path.join(self.tmp, 'starter.dylib')
+        with open(stub, 'w') as f:
+            f.write('#include "recomp_types.h"\nvoid lifted(void) { %s; }\n' % '; '.join(calls))
+        rc, out = run('/usr/bin/clang', '-w', '-dynamiclib', '-undefined', 'dynamic_lookup', '-o', lib, stub, *sources,
+                      '-DOVERLAY_PREFIX="SGM"', *['-I' + d for d in (eng + '/src', game, eng + '/tests/lifted_stub',
+                      eng + '/xboxrecomp/templates/runtime', eng + '/xboxrecomp/include', eng + '/xboxrecomp/src')])
+        self.assertEqual(rc, 0, out)
+        missing = run('/usr/bin/nm', '-u', lib)[1].split()
+        self.assertEqual([c for c in calls if '_' + c.split('(')[0] in missing], [])
+
+    def test_papers_fit_the_platform(self):
+        for case, made in self.each():
+            with self.subTest(case):
+                text = {p: read(made['port'], p).decode() for p in ('README.md', 'NOTICE', 'THIRD_PARTY_NOTICES.md')}
+                for p in self.own(made):
+                    self.assertNotRegex(read(made['port'], p).decode(), r'<!-- (not )?xbox -->', p)
+                for name in ('xboxrecomp', 'xemu', 'Capstone', 'sdl2-compat'):
+                    for p in text:
+                        if 'xbox' in CASES[case][1]:
+                            self.assertIn(name, text[p], p)
+                        else:
+                            self.assertNotIn('engine/xboxrecomp', text[p], p)
+                self.assertIn('tools/make_dmg.sh <', text['README.md'])
+        dmg = {'xbox': 'Someones-Game-&-More', 'xbox-two': 'Twin-Racers', 'ps2': 'one-ps2-port'}   # as tools/make_dmg.sh names it
+        for case, name in dmg.items():
+            self.assertIn('`%s-<version>.dmg`' % name, read(self.made[case]['port'], 'README.md').decode())
+
+    def test_next_steps_name_the_kits_own_tool(self):
+        for case, made in self.each():
+            with self.subTest(case):
+                pulls = [line for line in made['new'][1].splitlines() if 'kit_sync.py' in line]
+                self.assertTrue(pulls)
+                self.assertEqual([line for line in pulls if '"%s/tools/kit_sync.py"' % self.kit not in line], [])
+
+    def test_a_failed_build_is_not_played(self):
+        """The starter dev loops stop when the build fails, whatever it printed."""
+        port, fake = self.made['ps2']['port'], os.path.join(self.tmp, 'fake')
+        os.makedirs(os.path.join(port, 'build/release'))
+        os.makedirs(os.path.join(port, 'game/extracted'))
+        os.makedirs(fake)
+        self.addCleanup(shutil.rmtree, os.path.join(port, 'build'))
+        self.addCleanup(shutil.rmtree, os.path.join(port, 'game'))
+        for path, text in ((fake + '/cmake', 'echo "ninja: no work was possible"; exit $FAKE_RC'),
+                           (port + '/build/release/sg', 'echo PLAYED > "$HOME/played"')):
+            with open(path, 'w') as f:
+                f.write('#!/bin/bash\n' + text + '\n')
+            os.chmod(path, 0o755)
+        played = os.path.join(port, 'build/play/home/played')
+        for tool in ('play_dev.sh', 'run_watch.sh'):
+            for code in (1, 0):
+                with self.subTest(tool, cmake=code):
+                    rc, out = run(os.path.join(port, 'tools', tool),
+                                  env=dict(os.environ, PATH=fake + ':' + os.environ['PATH'], FAKE_RC=str(code)))
+                    self.assertEqual((rc != 0, os.path.exists(played)), (code != 0, code == 0), out)
+            os.remove(played)
+
     def test_refused(self):
-        for args, why in ((['--games', 'common=X', 'bad-port', 'T', 'T', 'xbox'], 'common'),      # games/common/ is shared
-                          (['bad-port', 'T', 'COMMON', 'xbox'], 'common'),
-                          (['--games', 'a,a', 'bad-port', 'T', 'T', 'xbox'], 'twice'),
-                          (['bad-port', 'T', 'T', 'other'], '--platform-name'),
-                          (['bad-port', 'A/B', 'T', 'xbox'], 'Game Title')):
-            rc, out = self.new_port(*args)
-            self.assertNotEqual(rc, 0)
-            self.assertIn(why, out)
-            self.assertFalse(os.path.exists(os.path.join(self.kit, 'work/bad-port')))
+        def one(*args):
+            return [*args, 'bad-port', 'T', 'T', 'xbox']
+        cases = [(one('--games', 'common=X'), 'common'),                      # games/common/ is shared
+                 (['bad-port', 'T', 'COMMON', 'xbox'], 'common'),
+                 (one('--games', 'a,a'), 'twice'),
+                 (['bad-port', 'T', 'T', 'other'], '--platform-name'),
+                 (['bad-port', 'A/B', 'T', 'xbox'], 'Game Title'),
+                 (['.', 'T', 'T', 'xbox'], 'RepoName may'), (['..', 'T', 'T', 'xbox'], 'RepoName may'),
+                 (['bad-port', '.', 'T', 'xbox'], 'Game Title'), (['bad-port', '..', 'T', 'xbox'], 'Game Title'),
+                 (one('--games', 'a=..'), 'title'),
+                 (one('--games', 'a,'), 'empty'), (one('--games', 'a,,b'), 'empty'), (one('--games', ',a'), 'empty'),
+                 (one('--games', 'a='), 'title'),
+                 (one('--games', 'a=Racer,b=racer'), 'title'),                # one folder on a Mac's disk
+                 (one('--games', 'racer-one=A,racer_one=B'), 'prefix'),
+                 (['bad-port', 'A\tB', 'T', 'xbox'], 'Game Title'), (one('--games', 'a=A\nB'), 'title'),
+                 (one('--author', 'A "B" C'), '--author'), (one('--author', 'A */ B'), '--author'),
+                 (one('--github-user', 'a$b'), '--github-user'), (one('--bundle-id', 'a"b'), '--bundle-id'),
+                 (['--platform-name', 'A "B"', '--platform-company', 'C', 'bad-port', 'T', 'T', 'other'], '--platform-name'),
+                 (['--platform-name', 'A', '--platform-company', 'C\\', 'bad-port', 'T', 'T', 'other'], '--platform-company'),
+                 (['bad-port', 'T', 'OFF', 'xbox'], 'off')]
+        cases += [(one('--games', i + '=T'), i) for i in ('off', 'no', 'false', 'on', 'yes', 'true', 'n', 'y', 'ignore', 'notfound')]
+        for args, why in cases:
+            with self.subTest(args):
+                rc, out = self.new_port(*args)
+                made = os.path.exists(os.path.join(self.kit, 'work/bad-port'))
+                shutil.rmtree(os.path.join(self.kit, 'work/bad-port'), ignore_errors=True)
+                self.assertNotEqual(rc, 0)
+                self.assertIn(why, out)
+                self.assertIn('new_port: ', out)
+                self.assertFalse(made)
 
 
 if __name__ == '__main__':

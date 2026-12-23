@@ -5,7 +5,7 @@
 #
 #     RepoName   the new repository's folder and GitHub name, e.g. hp9-xyz-xbox-port (letters, digits . _ -)
 #     Game Title the game's title as the player knows it: it becomes the app's name and the player folder's name under
-#                ~/Library/Application Support/, so it must be a valid folder name (no / : " \ $ or backtick)
+#                ~/Library/Application Support/, so it must be a valid folder name (no / or :, not . or ..)
 #     PREFIX     the environment-variable prefix, uppercase: HP9 gives HP9_IMPORT_ISO, HP9_NO_UI, HP9_OVERLAY_SCRIPT...
 #     platform   xbox: the starter in games/<id>/ (template/games/xbox) and the shared engine, tools and tests
 #                ps2 | xbox360: starter tools to adapt (template/other) and the overlay with its Vulkan backend
@@ -19,16 +19,20 @@
 #     --platform-name <n>   with "other": the console's name, e.g. "GameCube"
 #     --platform-company <c> with "other": who owns its trademark, e.g. "Nintendo"
 #     --games <id[=Title]>,...  several games of one platform (shared engine, overlay and installer).
-#                           <id>: a-z first, then a-z 0-9 _ -, not "common". The title (app name and player folder)
-#                           defaults to the id. Each game gets the env prefix <ID in uppercase> and the bundle id
-#                           <bundle id>.<id>; "Game Title" and PREFIX are the installer's.
+#                           <id>: a-z first, then a-z 0-9 _ -, not "common" and no word CMake reads as true or false
+#                           (off, no, n, ignore...). The title (app name and player folder) defaults to the id. Each game
+#                           gets the env prefix <ID in uppercase, - as _> and the bundle id <bundle id>.<id>; "Game Title"
+#                           and PREFIX are the installer's. Ids, titles and prefixes must differ.
 #                           Without it: one game, its id is PREFIX in lowercase
+#
+# No value may hold " \ $ a backtick, */ or an unprintable character: they go into JSON, C, Python and shell files as they are.
 #
 # Every port has games/<id>/game.json per game, also with one game, and installer/installer.json lists the same games.
 # tools/kit_sync.py copies the shared code (committed state) and stages it with kit.lock; those files are never edited in
-# the port. Placeholders are filled in the port's own files only: @GAME_TITLE@ @REPO@ @PREFIX@ @prefix@ @BUNDLE_ID@ @GAME_ID@
+# the port. Placeholders are filled in the port's own files only: @GAME_TITLE@ @REPO@ @DMG_NAME@ @PREFIX@ @prefix@ @BUNDLE_ID@ @GAME_ID@
 # @YEAR@ @DATE@ @PLATFORM@ @PLATFORM_NAME@ @PLATFORM_TRADEMARK@ @PLATFORM_COMPANY@ @GITHUB_USER@ @AUTHOR@. In games/<id>/ and in
-# the games list of installer.json, title, prefix and bundle id are that game's. @KIT@, @PPC@ and @FW@ in tools/kit.py are its
+# the games list of installer.json, title, prefix and bundle id are that game's. A line of template/ that ends in <!-- xbox --> or
+# <!-- not xbox --> goes into that kind of port only. @KIT@, @PPC@ and @FW@ in tools/kit.py are its
 # link-line tokens and stay. macOS bash 3.2 and python 3.9.
 set -euo pipefail
 
@@ -54,10 +58,9 @@ done
 REPO="$1"; TITLE="$2"; PREFIX="$3"; PLATFORM="$4"
 
 # ---- validate ----
-case "$REPO" in *[!A-Za-z0-9._-]*|"") die "RepoName may only hold letters, digits, . _ -" ;; esac
+case "$REPO" in *[!A-Za-z0-9._-]*|""|.|..) die "RepoName may only hold letters, digits, . _ - (and is not . or ..)" ;; esac
 case "$PREFIX" in [A-Z]*) ;; *) die "PREFIX must start with an uppercase letter" ;; esac
 case "$PREFIX" in *[!A-Z0-9_]*) die "PREFIX may only hold A-Z, 0-9 and _" ;; esac
-case "$TITLE" in *[/:\"\\\$\`]*|"") die "Game Title must not be empty or hold / : \" \\ \$ or a backtick" ;; esac
 case "$PLATFORM" in
   ps2)     PLATFORM_NAME="PlayStation 2"; PLATFORM_COMPANY="Sony Interactive Entertainment"
            PLATFORM_TRADEMARK="PlayStation is a trademark of Sony Interactive Entertainment" ;;
@@ -71,24 +74,6 @@ case "$PLATFORM" in
   *) die "platform must be ps2, xbox, xbox360 or other" ;;
 esac
 
-# the games: "id[=Title],..."; without --games one, named after PREFIX
-LOWER_PREFIX="$(printf '%s' "$PREFIX" | tr 'A-Z' 'a-z')"
-GAME_IDS=""
-[ "$LOWER_PREFIX" != common ] || [ -n "$GAMES" ] || die "a game's id cannot be common: games/common/ is shared code (use another PREFIX or --games)"
-if [ -n "$GAMES" ]; then
-  OLDIFS="$IFS"; IFS=','
-  for g in $GAMES; do
-    id="${g%%=*}"; t="${g#*=}"; [ "$t" != "$g" ] || t="$id"
-    case "$id" in [a-z]*) ;; *) die "--games: an id must start with a-z ($g)" ;; esac
-    case "$id" in *[!a-z0-9_-]*|"") die "--games: an id may only hold a-z 0-9 _ - ($g)" ;; esac
-    case "$t" in *[/:\"\\\$\`]*|"") die "--games: a title must not be empty or hold / : \" \\ \$ or a backtick ($g)" ;; esac
-    [ "$id" != common ] || die "--games: an id cannot be common: games/common/ is shared code"
-    case " $GAME_IDS " in *" $id "*) die "--games: $id is listed twice" ;; esac
-    GAME_IDS="$GAME_IDS $id"
-  done
-  IFS="$OLDIFS"
-fi
-
 # ---- paths ----
 HERE="$(cd "$(dirname "$0")" && pwd)"
 KIT_ROOT="$(cd "$HERE/../.." && pwd)"
@@ -101,13 +86,33 @@ fi
 if [ -z "$AUTHOR" ]; then AUTHOR="$(git config user.name 2>/dev/null || true)"; fi
 [ -n "$AUTHOR" ] || AUTHOR="YOUR NAME"
 
-# ---- the port's own files, filled in ----
+# ---- the values and the games, checked before anything is written; then the port's own files, filled in ----
 /usr/bin/python3 -IB - "$KIT_ROOT" "$DEST" "$REPO" "$TITLE" "$PREFIX" "$PLATFORM" "$GAMES" "$BUNDLE_ID" "$GITHUB_USER" "$AUTHOR" \
   "$PLATFORM_NAME" "$PLATFORM_COMPANY" "$PLATFORM_TRADEMARK" <<'PY'
 import os, re, shutil, subprocess, sys, time
 kit, dest, repo, title, prefix, platform, spec, bundle, user, author, pname, company, trademark = sys.argv[1:]
 xbox = platform == 'xbox'
-values = {'GAME_TITLE': title, 'REPO': repo, 'PREFIX': prefix, 'prefix': prefix.lower(), 'BUNDLE_ID': bundle,
+
+
+def die(message):
+    sys.exit('new_port: ' + message)
+
+
+def check(what, text, folder=False):
+    """The templates take a value as it is; `folder`: it names a folder too."""
+    if not text or not text.isprintable() or re.search(r'["\\$`]|\*/', text):
+        die(what + ' must not be empty or hold " \\ $ a backtick, */ or an unprintable character')
+    if folder and (re.search('[/:]', text) or text in ('.', '..')):
+        die(what + ' becomes a folder name: no / or :, and not . or ..')
+
+
+check('Game Title', title, folder=True)
+for what, text in (('--bundle-id', bundle), ('--github-user', user), ('--author', author), ('--platform-name', pname),
+                   ('--platform-company', company)):
+    check(what, text)
+# tools/make_dmg.sh names the DMG: the shared one of an Xbox port after the title, the starter after the repo
+dmg = title.replace(' ', '-').replace("'", '') if xbox else repo
+values = {'GAME_TITLE': title, 'REPO': repo, 'DMG_NAME': dmg, 'PREFIX': prefix, 'prefix': prefix.lower(), 'BUNDLE_ID': bundle,
           'YEAR': time.strftime('%Y'), 'DATE': time.strftime('%Y-%m-%d'), 'PLATFORM': platform, 'PLATFORM_NAME': pname,
           'PLATFORM_COMPANY': company, 'PLATFORM_TRADEMARK': trademark, 'GITHUB_USER': user, 'AUTHOR': author}
 
@@ -119,15 +124,34 @@ def game_values(gid, name, env, bundle_id):
 if spec:
     games = []
     for item in spec.split(','):
-        gid, _, name = item.partition('=')
-        games.append(game_values(gid, name or gid, gid.upper().replace('-', '_'), bundle + '.' + gid))
+        gid, eq, name = item.partition('=')
+        if not gid:
+            die('--games: an entry is empty (%s)' % spec)
+        games.append(game_values(gid, name if eq else gid, gid.upper().replace('-', '_'), bundle + '.' + gid))
     games.sort(key=lambda g: g['GAME_ID'])
 else:
     games = [game_values(prefix.lower(), title, prefix, bundle)]
+# games/common/ is shared code; engine/CMakeLists.txt asks if(GAME), and CMake reads the other words as true or false
+reserved = {'common', 'off', 'no', 'false', 'on', 'yes', 'true', 'n', 'y', 'ignore', 'notfound'}
+for g in games:
+    gid = g['GAME_ID']
+    if not re.fullmatch('[a-z][a-z0-9_-]*', gid):
+        die('--games: an id starts with a-z and holds only a-z 0-9 _ - (%s)' % gid)
+    if gid in reserved:
+        die("a game's id cannot be %s (use another PREFIX or --games)" % gid)
+    check('--games: the title of ' + gid, g['GAME_TITLE'], folder=True)
+for key, what in (('GAME_ID', 'id'), ('GAME_TITLE', 'title'), ('PREFIX', 'prefix')):
+    seen = [g[key].casefold() for g in games]            # a Mac's folder names ignore case
+    for g in games:
+        if seen.count(g[key].casefold()) > 1:
+            die('--games: the %s %s is there twice' % (what, g[key]))
 values['GAME_ID'] = games[0]['GAME_ID']          # for the starter tools
 
 
 def fill(text, v):
+    """`text` without the lines of the other kind of port, its placeholders filled."""
+    text = re.sub('.*<!-- %s -->\n' % ('not xbox' if xbox else 'xbox'), '', text)
+    text = re.sub(' *<!-- (not )?xbox -->', '', text)
     return re.sub('@([A-Za-z_]+)@', lambda m: v.get(m.group(1), m.group(0)), text)
 
 
@@ -169,14 +193,6 @@ with open(path, 'w', encoding='utf-8') as f:
 if xbox:
     for name in ('MIT-xboxrecomp.txt', 'NOTICE-xboxrecomp.txt', 'LGPL-2.1-xemu.txt', 'BSD-capstone.txt'):
         shutil.copyfile(os.path.join(kit, 'LICENSES', name), os.path.join(dest, 'LICENSES', name))
-# lines for the other kind of port go: the credit of the starter DMG test (an Xbox port has the kit's own test), or the
-# licence rows of the Xbox engine
-drop = 'NFSU2Deadware' if xbox else '(Xbox) |'
-for p in ('README.md', 'NOTICE', 'THIRD_PARTY_NOTICES.md', 'LICENSES/README.md', 'docs/upstream-patches/README.md'):
-    with open(os.path.join(dest, p), encoding='utf-8') as f:
-        lines = [line for line in f if drop not in line]
-    with open(os.path.join(dest, p), 'w', encoding='utf-8') as f:
-        f.writelines(lines)
 PY
 
 # ---- git and the shared code ----
@@ -191,21 +207,29 @@ esac
 
 echo "new_port: $DEST"
 echo "  title: $TITLE | env prefix: ${PREFIX}_ | platform: $PLATFORM_NAME | bundle id: $BUNDLE_ID"
-echo "  games:${GAME_IDS:- $LOWER_PREFIX} | shared layers: $LAYERS | nothing is committed"
+echo "  games: $(cd "$DEST/games" && ls -d */ | grep -v '^common/' | tr -d '/' | xargs) | shared layers: $LAYERS | nothing is committed"
+SYNC="/usr/bin/python3 -IB \"$KIT_ROOT/tools/kit_sync.py\""
 cat <<NEXT
 
 Next steps:
   1. cd "$DEST", then: git add -A && git commit
      Never edit a shared file there (kit.lock lists them): fix it in the kit's shared/, commit, then
-     tools/kit_sync.py pull "$DEST" (the kit's docs/shared-code.md).
+     $SYNC pull "$DEST"
+     (the kit's docs/shared-code.md).
   2. Fill in every TODO(port) of the port's own files:  git grep -n 'TODO(port)' -- . ':!engine' ':!overlay'
      First docs/RESEARCH.md, then games/<id>/game.json (title, disc, copy list, data_files, space) and installer/installer.json
      (the same titles and space).
 NEXT
 if [ "$PLATFORM" = xbox ]; then cat <<NEXT
-  3. games/<id>/: the title id and sections in game.json, lift.env, seeds and hooks (engine/README.md). Then
-     tools/build_deps.sh, GAME_XBE=<default.xbe> tools/build_release.sh <id>, tools/play.sh <id>, tools/smoke.sh <id>.
-  4. NOTICE and THIRD_PARTY_NOTICES.md: the rows of the shared engine are in the kit's THIRD_PARTY_NOTICES.md.
+  3. games/<id>/: the title id and sections in game.json, lift.env, seeds and hooks (engine/README.md). Then, for each game:
+       brew install cmake ninja
+       python3 -m venv .venv && .venv/bin/pip install 'capstone<6'          # the lifter's disassembler
+       tools/build_deps.sh                                                  # SDL, into build/deps
+       /usr/bin/python3 -IB mac/copy_disc.py --game <id> <your .iso> game/<id>   # what game.json's "copy" names
+       GAME_XBE=game/<id>/default.xbe tools/build_release.sh <id>
+       tools/play.sh <id>
+       RECOMP_NO_DIALOG=1 tools/smoke.sh <id>
+  4. NOTICE and THIRD_PARTY_NOTICES.md hold the shared engine's credits: add what this game brings.
 NEXT
 else cat <<NEXT
   3. Vendor the runtime and recompiler (engine/ or runtime/, thirdparty/); record where from in docs/upstream-patches/.
@@ -214,7 +238,9 @@ else cat <<NEXT
 NEXT
 fi
 if [ "$PLATFORM" = other ]; then cat <<NEXT
-     For Vulkan instead of Metal: tools/kit_sync.py pull "$DEST" --layers common,vulkan (from the kit).
+     The overlay here is Metal with SDL2: set OVERLAY_BACKEND to metal and OVERLAY_SDL to 2 before including overlay/overlay.cmake.
+     For Vulkan with SDL3 instead:
+     $SYNC pull "$DEST" --layers common,vulkan
      Start docs/platforms/<console>.md in the kit.
 NEXT
 fi

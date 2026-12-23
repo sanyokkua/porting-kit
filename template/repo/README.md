@@ -23,12 +23,12 @@ How it was made, step by step: [docs/PORTING.md](docs/PORTING.md). Changes per v
 
 You need:
 - an **Apple Silicon Mac** (M1 or newer) with **macOS 15 or newer**;
-- **Apple's Command Line Tools** (the installer offers to install them);
+- **Apple's Command Line Tools** (the installer tells you how to get them);
 - free disk space: about TODO(port) GB (the game's files; the translated code and its build are removed after the install);
 - your own disc image (ISO) of the **TODO(port) release** of *@GAME_TITLE@*. Nothing of the game is included: the installer
   builds it on your Mac from your disc.
 
-1. Download `@REPO@-<version>.dmg` from [Releases](https://github.com/@GITHUB_USER@/@REPO@/releases) and open it.
+1. Download `@DMG_NAME@-<version>.dmg` from [Releases](https://github.com/@GITHUB_USER@/@REPO@/releases) and open it.
 2. **Open @GAME_TITLE@ Installer** right from the disk image: there is no need to copy it to Applications. The installer isn't notarized by Apple, so the first time macOS refuses. Close that message (don't move it
    to the Trash), go to **System Settings > Privacy & Security**, scroll to the message about it, click **Open Anyway** and
    confirm.
@@ -92,7 +92,8 @@ TODO(port): how the game saves, how to quit (Quit Game in the menu, Cmd+Q, closi
 | `.../logs/` | the game's logs and `install.log` |
 | `.../build/` | the installer's work folder |
 
-To remove the game, delete **@GAME_TITLE@** from Applications and that folder.
+To remove the game, open the installer and choose **Remove**. It keeps your saves and settings unless you tick the box that
+deletes them too.
 
 ### Known limits
 
@@ -142,8 +143,15 @@ cloned at build time. The repository and the DMG hold no game files and no trans
 ### Build from source (macOS, Apple Silicon)
 
 ```sh
-# TODO(port): the real commands: dependencies, build, play, boot check
-tools/make_dmg.sh        # the installer DMG, checked by tests/dmg_no_game_code.sh
+# TODO(port): the real commands: dependencies, build, play, boot check <!-- not xbox -->
+brew install cmake ninja <!-- xbox -->
+python3 -m venv .venv && .venv/bin/pip install 'capstone<6'                        # the lifter's disassembler <!-- xbox -->
+tools/build_deps.sh                                                                # SDL, into build/deps <!-- xbox -->
+/usr/bin/python3 -IB mac/copy_disc.py --game @GAME_ID@ <your .iso> game/@GAME_ID@   # the disc's files <!-- xbox -->
+GAME_XBE=game/@GAME_ID@/default.xbe tools/build_release.sh @GAME_ID@                # translate and build <!-- xbox -->
+RECOMP_NO_DIALOG=1 tools/smoke.sh @GAME_ID@                                        # boot check <!-- xbox -->
+tools/play.sh @GAME_ID@                                                            # play this build <!-- xbox -->
+tools/make_dmg.sh <disc>...   # the installer DMG, one disc per ready game for its check (tests/dmg_no_game_code.sh)
 tools/publish_check.sh   # before a push: no game files, nothing large, no secrets
 ```
 
@@ -158,9 +166,17 @@ To everyone whose work this is built on:
 
 | Project | Author | What it gives this port | License |
 |---|---|---|---|
-| [NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware) | LeoDeadware | the DMG no-game-code test (`tests/dmg_no_game_code.sh`) adapts its checks | MIT |
+| [NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware) | LeoDeadware | the DMG no-game-code test (`tests/dmg_no_game_code.sh`) adapts its checks | MIT | <!-- not xbox -->
+| [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) | sp00nz | the Xbox translator and runtime | MIT | <!-- xbox -->
+| [xemu](https://github.com/xemu-project/xemu) | xemu team | the sound chip in xboxrecomp | LGPL-2.1-or-later | <!-- xbox -->
+| [nfsu1-sw](https://github.com/antoxa2584x/nfsu1-sw) | antoxa2584x | how an Xbox game is translated; lifter and runtime fixes | no license file; used with credit under this project's GPL-3.0-or-later | <!-- xbox -->
+| [nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios) | myUdav4iik | generic engine changes, as far as they remain | as above | <!-- xbox -->
+| [nfsu1-android](https://github.com/cherepavel/nfsu1-android) | cherepavel | ideas behind runtime fixes (nothing copied) | GPL-3.0-or-later | <!-- xbox -->
+| [reUndr-ps5](https://github.com/bystritskiy/reUndr-ps5) | bystritskiy | the idea of the disc check by section digests (nothing copied) | MIT | <!-- xbox -->
+| [Capstone](https://github.com/capstone-engine/capstone) | Capstone team | reads the x86 code for the translator | BSD-3-Clause | <!-- xbox -->
+| [SDL](https://github.com/libsdl-org/SDL), [sdl2-compat](https://github.com/libsdl-org/sdl2-compat) | SDL team | window, input, controllers, sound | Zlib | <!-- xbox -->
 | [Dear ImGui](https://github.com/ocornut/imgui) | Omar Cornut | the settings menu's drawing | MIT |
-| TODO(port) | | the runtime and the recompiler | |
+| TODO(port) | | the runtime and the recompiler | | <!-- not xbox -->
 
 The license texts are in [LICENSES/](LICENSES/) and in the installer (`Contents/Resources/kit/licenses/`); details in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

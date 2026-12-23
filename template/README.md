@@ -17,18 +17,20 @@ Every place that depends on the game, the disc or the port's build is marked `TO
 
 ```sh
 template/scripts/new_port.sh [--bundle-id <id>] [--github-user <name>] [--author <name>] [--games <id[=Title]>,...] \
-    <RepoName> "<Game Title>" <PREFIX> <platform: ps2|xbox|xbox360|other>
+    [--platform-name <console> --platform-company <owner>] <RepoName> "<Game Title>" <PREFIX> <platform: ps2|xbox|xbox360|other>
 # e.g.
 template/scripts/new_port.sh --github-user myname hp9-xyz-xbox-port "Some Game" HP9 xbox
 # several games of one platform in one repo (one installer, one binary per game):
 template/scripts/new_port.sh --games "one=Racer One,two=Racer Two" twin-racers-xbox-port "Twin Racers" TWIN xbox
+# a console the kit has no platform file for (both names are required):
+template/scripts/new_port.sh --platform-name "GameCube" --platform-company "Nintendo" some-game-gc-port "Some Game" SG other
 ```
 
 | Platform | Shared layers | Starter |
 |---|---|---|
 | `xbox` | `common`, `xbox` | `games/xbox/` into `games/<id>/` |
 | `ps2`, `xbox360` | `common`, `vulkan` | `other/` into the port, `games/other/` into `games/<id>/` |
-| `other` | `common` | the same; for Vulkan pull again with `--layers common,vulkan` |
+| `other` | `common` | the same. The overlay is Metal with SDL2 (see [Which overlay backend](#which-overlay-backend)); for Vulkan pull again with `--layers common,vulkan` |
 
 **Every port has `games/<id>/game.json`**, also with one game: the publish check reads the disc's file names (`copy`,
 `data_files`) from it. Without `--games` the id is the PREFIX in lowercase. `installer/installer.json` (schema 2) lists the same
@@ -39,12 +41,15 @@ docs/project-structure.md section 11.
 The new repository is `<kit root>/work/<RepoName>/` (`work/` is git-ignored at the kit root; the script refuses if the folder
 exists). The shared code is staged, nothing is committed. It is taken from the kit's last commit: with uncommitted changes in
 `shared/` the script stops. Works with spaces in paths. The Game Title becomes the app's name and the player folder's name, so
-it must be a valid folder name; `/ : " \ $` and the backtick are refused. An id cannot be `common` (`games/common/` is shared).
+it must be a valid folder name (no `/` or `:`, not `.` or `..`). No value may hold `" \ $`, a backtick, `*/` or an unprintable
+character: they go into JSON, C, Python and shell files as they are. An id cannot be `common` (`games/common/` is shared) or a word
+CMake reads as true or false (`off`, `no`, `n`, `ignore`...). Two games need different ids, titles and prefixes.
 
 | Placeholder | Becomes |
 |---|---|
 | `@GAME_TITLE@` | the title as given ("Some Game") |
-| `@REPO@` | the RepoName (also the DMG's file name) |
+| `@REPO@` | the RepoName |
+| `@DMG_NAME@` | the DMG's file name without the version, as `tools/make_dmg.sh` makes it: Xbox: the title with dashes, no apostrophe; others: the RepoName |
 | `@PREFIX@` / `@prefix@` | the environment prefix, upper and lower case (`HP9_IMPORT_ISO`, program name `hp9`) |
 | `@BUNDLE_ID@` | `--bundle-id`, default `com.example.<repo name in lowercase>` |
 | `@GAME_ID@` | the game's id (in the starter tools: the first game's) |
@@ -54,7 +59,8 @@ it must be a valid folder name; `/ : " \ $` and the backtick are refused. An id 
 | `@GITHUB_USER@`, `@AUTHOR@` | `--github-user` (default `YOUR-GITHUB-USER`), `--author` (default git's `user.name`) |
 
 They are filled in the port's own files only; in `games/<id>/` and in the games list of `installer.json` the title, prefix and
-bundle id are that game's. `@KIT@`, `@PPC@` and `@FW@` in `other/tools/kit.py` are not placeholders: they are the link-line tokens the
+bundle id are that game's. A line that ends in `<!-- xbox -->` or `<!-- not xbox -->`
+goes only into that kind of port. `@KIT@`, `@PPC@` and `@FW@` in `other/tools/kit.py` are not placeholders: they are the link-line tokens the
 player's build (`mac/build_game.sh`) replaces.
 
 ## What to fill in after copying
@@ -116,10 +122,25 @@ two SDL adapters. The shared layers bring the pair the platform uses; `overlay/o
 | PS2, PS1/PC, Xbox 360 on a runtime without its own menu: SDL3 + Vulkan on MoltenVK | `vulkan/overlay_vulkan.cpp` + `sdl/overlay_sdl3.cpp` | call `overlay_present_vulkan(...)` before presenting; Vulkan functions come from the renderer's `vkGetInstanceProcAddr` |
 
 The host calls `overlay_settings_load()`, `overlay_init()`, `overlay_sdl_event()`, `overlay_main_tick()` and the present
-function, reads `overlay_input_blocked()`, builds the game's pad from `input_map_read(...)` (so the game and the live input test
-read the same values) and may define `overlay_host_pause`, `overlay_host_quit`, `overlay_host_fullscreen` and
-`overlay_host_open_folder` (`overlay.h`). Xbox 360 ports on the SpeedBreaker runtime keep that runtime's menu until they are
-migrated (docs/migration.md in the kit).
+function, and builds the game's pad from `overlay_input_read_game(port, out)` (the values of the live input test; neutral while the
+menu has the input). It must define `overlay_host_quit` and `overlay_host_fullscreen`: both SDL adapters call them. It may define
+`overlay_host_pause` and `overlay_host_open_folder` (`overlay.h`).
+
+In the runtime's CMake set `OVERLAY_BACKEND` and `OVERLAY_SDL` before `include(overlay/overlay.cmake)`: its defaults are `vulkan` and
+`3`, so with the `common` layer alone (platform `other`) set `metal` and `2`. Define `OVERLAY_PREFIX="@PREFIX@"` for the game's target in
+the release build, and for whatever of the overlay or the options table the player's build compiles; without it the menu
+reads `PORT_*` instead of the game's variables.
+
+```cmake
+set(OVERLAY_BACKEND metal)
+set(OVERLAY_SDL 2)
+set(OVERLAY_TARGET my_game)
+set(OVERLAY_OPTIONS_SRC games/<id>/options.cpp)
+include(overlay/overlay.cmake)
+target_compile_definitions(my_game PRIVATE OVERLAY_PREFIX="HP9")
+```
+
+Xbox 360 ports on the SpeedBreaker runtime keep that runtime's menu until they are migrated (docs/migration.md in the kit).
 
 The options table is the only game-specific part, `games/<id>/options.cpp`: Xbox has a starter, others copy
 `overlay/example_options.cpp`. Keep the rows the port really has, give each the three help parts, and prove each one in `docs/settings-audit.md`. `overlay_options.h` documents the row fields. Test hooks:
@@ -139,7 +160,7 @@ them: rename to what your runtime reads).
 ## Tests of the template
 
 `/usr/bin/python3 -IB tests/test_new_port.py` (kit root) makes a port of every platform in a throwaway copy of the kit and checks it:
-no placeholder left, shared files equal to the kit's, `kit_sync.py check` and `tools/publish_check.sh` pass, the Xbox starter compiles.
+no placeholder left, shared files equal to the kit's, values it cannot represent refused, `kit_sync.py check` and `tools/publish_check.sh` pass, the Xbox starter compiles.
 
 ## Licences
 
