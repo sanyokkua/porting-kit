@@ -27,17 +27,19 @@ rules (what the player gets) are in [docs/principles.md](../../../docs/principle
 
 ## Wiring a port (spec section 10)
 
-1. Copy `overlay/` into the port. Keep `third_party/imgui` and `fonts/` with their licences. Delete the backend and the
-   SDL adapter you do not use.
+1. `overlay/` comes with the kit's layers (`tools/kit_sync.py pull <port> --layers ...` in the kit): `common` has the Metal
+   backend and the SDL2 adapter, `vulkan` adds the Vulkan backend and the SDL3 adapter. Never edit or delete a file of it
+   in a port: `kit.lock` tracks them. The build compiles only the backend and adapter it names (step 3).
 2. Write `<game>_options.cpp` from `example_options.cpp`: the game info, the controls list (function and default key per
    console control) and the rows. Every visible row needs its three help parts and a proof (`docs/settings-audit.md`).
 3. CMake, in the runtime's `CMakeLists.txt`:
    ```cmake
-   set(OVERLAY_BACKEND vulkan)                       # or metal
-   set(OVERLAY_SDL 3)                                # or 2
+   set(OVERLAY_BACKEND vulkan)                       # or metal (the common layer alone: metal)
+   set(OVERLAY_SDL 3)                                # or 2 (the common layer alone: 2)
    set(OVERLAY_TARGET my_game)
    set(OVERLAY_OPTIONS_SRC src/my_game_options.cpp)
    include(overlay/overlay.cmake)                    # also sets OVERLAY_SOURCES for the installer's build list
+   target_compile_definitions(my_game PRIVATE OVERLAY_PREFIX="GAME")   # <PREFIX>; without it the variables are PORT_*
    ```
    Link SDL, and for Vulkan put the Vulkan headers on the include path.
 4. Host code:
@@ -47,7 +49,7 @@ rules (what the player gets) are in [docs/principles.md](../../../docs/principle
    - `overlay_main_tick()` every main-loop pass;
    - `overlay_present_metal(cmd, texture)` or `overlay_present_vulkan(...)` before present;
    - `overlay_drain_game_jobs()` at the game thread's frame boundary;
-   - build the pad report from `overlay_input_read()` (it is neutral while the menu has the input), or check
+   - build the pad report from `overlay_input_read_game(port, out)` (it is neutral while the menu has the input), or check
      `overlay_input_blocked()` yourself;
    - provide `overlay_host_quit()` and `overlay_host_fullscreen(int)`; provide `overlay_host_pause(int)` if the port can
      pause (else About says the game keeps running); `overlay_host_open_folder` has a default.

@@ -52,6 +52,27 @@ class Assemble(unittest.TestCase):
         self.assertEqual(info["LSApplicationCategoryType"], "public.app-category.games")   # game.json names none
         self.assertTrue(os.path.isfile(os.path.join(self.app, "Contents", "MacOS", "gx")))
 
+    def plist(self, title):
+        with open(self.game, "w") as f:
+            json.dump({"id": "gx", "title": title, "bundle_id": "org.example.gx"}, f)
+        r = self.run_script("-")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(os.path.join(self.app, "Contents", "Info.plist"), "rb") as f:
+            return plistlib.load(f)
+
+    def test_the_whole_plist(self):
+        self.assertEqual(self.plist("Game X"), {
+            "CFBundleName": "Game X", "CFBundleDisplayName": "Game X", "CFBundleIdentifier": "org.example.gx",
+            "CFBundleExecutable": "gx", "CFBundleIconFile": "gx", "CFBundlePackageType": "APPL",
+            "CFBundleShortVersionString": "1.2", "CFBundleVersion": "1.2", "LSMinimumSystemVersion": "15.0",
+            "LSApplicationCategoryType": "public.app-category.games", "NSHighResolutionCapable": True,
+            "GCSupportsControllerUserInteraction": True})
+
+    def test_a_title_with_xml_characters(self):
+        title = "Someone's Game & <More>"
+        info = self.plist(title)
+        self.assertEqual((info["CFBundleName"], info["CFBundleDisplayName"]), (title, title))
+
     def test_the_category_comes_from_game_json(self):
         with open(self.game, "w") as f:
             json.dump({"id": "gx", "title": "Game X", "bundle_id": "org.example.gx",

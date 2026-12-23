@@ -15,7 +15,7 @@ work). The app shows the screens, keeps the manifest, and rolls back exactly wha
 | `Sources/InstallerApp/` | The SwiftUI app: one window, one view per screen. `main.swift` runs the headless runner when `<PREFIX>_NO_UI=1`. |
 | `tests/` | Swift Testing tests. `tests/fixtures/` holds a fake probe and fake install scripts (one follows the app swap rule) that only create small files (no game data). |
 | `installer.json` | This port's config (schema 2): its game or games, their folders and, if there was an earlier layout, `legacy_install`. The one file here that differs between the Xbox ports. |
-| `probe.example.py` | Example probe (Python 3.9 standard library, read-only). |
+| `probe.py` | The probe (Python 3.9 standard library, read-only). Xbox ports: shared. Other ports own it: `new_port.sh` puts a starter here. |
 | `install_steps.example.sh` | Example install script with the line protocol and a real Command Line Tools check. |
 | `build_installer.sh` | Builds and signs `<title> Installer.app`. |
 | `test.sh` | Runs `swift test` with the flag the Command Line Tools need. |
@@ -45,8 +45,9 @@ work). The app shows the screens, keeps the manifest, and rolls back exactly wha
    `kit/bin/install_steps.sh`.
    `source` (this repo's URL, an addition read by the port's `tools/make_dmg.sh` for the kit's SOURCE.txt) is ignored
    by the app.
-2. Copy `probe.example.py` to `kit/bin/probe` and fill every `TODO(port)`: expected files, the main executable and its
-   SHA-1, other known editions, reading the disc image. It prints one JSON object (spec 2.3) and never writes.
+2. The probe (Xbox ports: nothing to do, it is shared). Other ports adapt their own `installer/probe.py`: fill every
+   `TODO(port)`: expected files, the main executable and its SHA-1, other known editions, reading the disc image.
+   `tools/make_dmg.sh` packages it as `kit/bin/probe`. It prints one JSON object (spec 2.3) and never writes.
 3. Copy `install_steps.example.sh` to `kit/bin/install_steps.sh` and fill every `TODO(port)`: one function per step,
    calling the port's recompiler, build and assemble scripts. Print `CREATED <path>` for everything it creates, before
    using it. Only paths inside the four targets and `PORT_WORK` are accepted; anything else fails the install.

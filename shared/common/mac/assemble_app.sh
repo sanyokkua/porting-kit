@@ -26,24 +26,26 @@ cp "$LIBS/libSDL2-2.0.0.dylib" "$APP/Contents/Frameworks/"
 cp "$LIBS/libSDL3.0.dylib" "$APP/Contents/Frameworks/libSDL3.dylib"   # sdl2-compat loads @loader_path/libSDL3.dylib
 [ "$ICON" = - ] || cp "$ICON" "$APP/Contents/Resources/$ID.icns"
 
-cat > "$APP/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleName</key><string>$TITLE</string>
-  <key>CFBundleDisplayName</key><string>$TITLE</string>
-  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
-  <key>CFBundleExecutable</key><string>$ID</string>
-  <key>CFBundleIconFile</key><string>$ID</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>$VERSION</string>
-  <key>CFBundleVersion</key><string>$VERSION</string>
-  <key>LSMinimumSystemVersion</key><string>15.0</string>
-  <key>LSApplicationCategoryType</key><string>$CATEGORY</string>
-  <key>NSHighResolutionCapable</key><true/>
-  <key>GCSupportsControllerUserInteraction</key><true/>
-</dict></plist>
-PLIST
+# plistlib escapes ampersands and angle brackets in the title
+/usr/bin/python3 -IB - "$APP/Contents/Info.plist" "$TITLE" "$BUNDLE_ID" "$ID" "$CATEGORY" "$VERSION" <<'PY'
+import plistlib, sys
+path, title, bundle_id, game_id, category, version = sys.argv[1:]
+with open(path, "wb") as f:
+    plistlib.dump({
+        "CFBundleName": title,
+        "CFBundleDisplayName": title,
+        "CFBundleIdentifier": bundle_id,
+        "CFBundleExecutable": game_id,
+        "CFBundleIconFile": game_id,
+        "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": version,
+        "CFBundleVersion": version,
+        "LSMinimumSystemVersion": "15.0",
+        "LSApplicationCategoryType": category,
+        "NSHighResolutionCapable": True,
+        "GCSupportsControllerUserInteraction": True,
+    }, f)
+PY
 
 codesign --force --sign - "$APP"/Contents/Frameworks/*.dylib >/dev/null 2>&1
 codesign --force --sign - "$APP" >/dev/null 2>&1
