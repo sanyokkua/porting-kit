@@ -7,7 +7,7 @@
 | Region / edition | USA, title id `0x454D0009` (`FlatOut`), region 0x3, `default.xbe` 2,973,696 bytes. No copy protection (every section hash matches the header) |
 | XDK | 5849 (D3D8 QFE15, DSOUND, XMV, WMADEC, XONLINES): the same library versions as the NFS Underground ports, so their XDK hooks are shared by address table |
 | Repo | github.com/sanyokkua/flatout-xbox-port (one repo for FlatOut and FlatOut 2) |
-| Status | **v0.1.2 released 2026-12-21** (v0.1.0 2026-12-19, v0.1.1 12-20) (with FlatOut 2). Boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), 60 fps (changes the race, off by default), the engine sound fixed (Xbox stereo mix). Six owner play tests with a pad (2026-12-17 to 2026-12-19), no open faults; cosmetic: the loading bar |
+| Status | **v0.1.3 released 2026-12-24** (v0.1.0 2026-12-19, v0.1.1 12-20, v0.1.2 12-21) (with FlatOut 2). Boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), 60 fps (changes the race, off by default), the engine sound fixed (Xbox stereo mix). Six owner play tests with a pad (2026-12-17 to 2026-12-19), no open faults; cosmetic: the loading bar |
 
 ## Lift
 

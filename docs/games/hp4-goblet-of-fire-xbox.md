@@ -7,7 +7,7 @@
 | Region / edition | USA, plain XISO |
 | Built on | 0.1.0: the [Prisoner of Azkaban](hp3-prisoner-of-azkaban-xbox.md) tree at `8da71b2` (started 2026-11-25). 0.2.0: the shared tree of the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) port, the game's own layer rewritten from facts. No GoF recomp existed. References: HP-POA-Xbox-Recomp (lifter, KTIMER/SEH), TGP482 007 and BLACK recomps (EA, XDK 5849, Havok), a Burnout 3 recomp (RenderWare root causes) |
 | Public repo | github.com/sanyokkua/hp4-gof-xbox-port |
-| Latest release | v0.2.0, 2026-12-23 (v0.1.0 2026-11-26) |
+| Latest release | v0.2.1, 2026-12-24 (the shared code of the kit). Before: v0.2.0, 2026-12-23 (v0.1.0 2026-11-26) |
 
 **Status 2026-12-23:** 0.2.0 released. The owner played the final build that day (the campsite, then lessons at Hogwarts;
 12.8 minutes, 59.4 fps on average, clean quit) and found no issues. Two players with real controllers and the broom flight were not confirmed.

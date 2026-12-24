@@ -7,7 +7,7 @@
 | Region / edition | USA, plain XISO |
 | Built on | 0.2.0: the [Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) port's tree (engine, overlay, installer). 0.1.x: the [Chamber of Secrets](hp2-chamber-of-secrets-xbox.md) tree. References [MiddleDucky/HP-POA-Xbox-Recomp](https://github.com/MiddleDucky/HP-POA-Xbox-Recomp) `2c2fb7b` (MIT; same XBE) and [Barthes-Recompiled/HP3-Recompiled](https://github.com/Barthes-Recompiled/HP3-Recompiled) `ecd59ad` (MIT; address map in `port/DEVELOPING.md`) |
 | Public repo | github.com/sanyokkua/hp3-poa-xbox-port |
-| Latest release | v0.2.0, 2026-12-23. 0.1.0 2026-11-25, 0.1.1 11-26, 0.1.2 11-28 |
+| Latest release | v0.2.1, 2026-12-24 (the shared code of the kit). Before: v0.2.0, 2026-12-23. 0.1.0 2026-11-25, 0.1.1 11-26, 0.1.2 11-28 |
 
 **Status 2026-12-23 (0.2.0):** the port is on the kit: shared engine, menu and installer, step lock, experimental wide
 picture and 60 fps, new Skip Cutscenes. New Game, the Hogwarts Express and into Hogwarts were played with saving and
