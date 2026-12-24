@@ -5,9 +5,9 @@
 | Platform | PS2, see [PS2 notes](../platforms/ps2.md) |
 | Engine | EA Black Box, `bWare`: [nfs-blackbox](../engines/nfs-blackbox.md) |
 | Region / edition | USA, boot ELF `SLUS_203.62` |
-| Built on | [ZloiKILLER/nfshp2-port-win](https://github.com/ZloiKILLER/nfshp2-port-win) 0.14 (`da838179`), vendored in `engine/`; POSIX layer from [vitorinii/nfshp2-web](https://github.com/vitorinii/nfshp2-web) (MIT). No licence file at 0.14: its source is bundled under the port's GPL-3.0-or-later and credited everywhere. **Since 0.16 (2026-11-27) upstream is PolyForm Strict 1.0.0** (no changes, sharing or derived works without the author's written permission): take nothing from 0.15 or later, and ask the author before the next release |
+| Built on | our own code since 0.3.0 (MIT): translators, PS2 runtime and Metal renderer in `engine/ps2/`, the game's part in `games/hp2/`. 0.1.0 and 0.2.0 were built on [ZloiKILLER/nfshp2-port-win](https://github.com/ZloiKILLER/nfshp2-port-win) 0.14 with host files of [vitorinii/nfshp2-web](https://github.com/vitorinii/nfshp2-web). Take nothing from the first: PolyForm Strict since its 0.16 (2026-11-27) |
 | Public repo | github.com/sanyokkua/nfs-hp2-ps2-port |
-| Latest release | v0.2.0, 2026-11-19 (v0.1.0 2026-11-18). 0.3.0 (kit overlay, installer and shared code; smoother races) is ready on a branch, unreleased |
+| Latest release | v0.2.0, 2026-11-19 (v0.1.0 2026-11-18). 0.3.0 (kit overlay and installer, own code, Metal, smoother races) is on a branch, unreleased |
 | Port type | static recompile of the PS2 program (9,433 functions); first port with the "installer builds the game on the player's Mac" model |
 
 ## Disc facts
@@ -17,13 +17,13 @@
   IOP module `STREAM.IRX` gives 28 functions.
 - Player folder `~/Library/Application Support/NFS Hot Pursuit 2/` = `game/`, `player/` (`hp2.ini`), `saves/` (one memory
   card), `logs/`.
-- Upstream's ini defaults to 30 fps; 60 is a setting.
+- The ini's default is 30 fps, as the PS2; 60 is a setting.
 
 ## Hooks
 
-Upstream's menu changes are `hook <name>` lines in `hle_names.txt` or in-memory screen edits at bundle load (`port_edits`).
-One flag (`pc_ps2_menus()`, off with `HP2_PC_MENUS=1`) makes each menu hook call the game's own function. No per-address
-table is kept on this page: see the repo's `docs/PORTING.md`.
+A hook is a line in the port's `games/hp2/program.txt` (the function's name and address) and a function of that name; the translator
+then routes the game's calls through it. What the port was written from, part by part, is in its `docs/clean-room/` (P1 to P6): the
+display lists' formats, the settings file, the menus, the 53-line table of gamepad layouts at 0x2DD49C.
 
 ## Problems found and fixes
 
@@ -40,6 +40,10 @@ table is kept on this page: see the repo's `docs/PORTING.md`.
 | A race falls from 60 to 26 fps with a screen full of smoke or fire (forest fire on Scenic Drive) | the pixel shader did the GS's texture filter in integers, up to 8 texel reads a pixel | the GPU's own filter, cut to the GS's 1/255 steps; exact only near the alpha test's edge and for the sphere map. The scene pass costs 2 to 4 times less (alternate frames); 94.3 % of the samples equal, 5.5 % off by 1 of 255, none by more than 5 |
 | At 60 fps the race runs 3 to 8 % fast, and the car seems to surge and fall back | `PrepareRealTimestep` (0x1a33f0) steps by the main loop's last turn and rounds it up to 1/60 s: every second turn is short by a hair | `even_step.h`: the mean of the last eight turns, balanced against the steps the game took. The EE count is read as 300 MHz and corrected by 1.0167 (gp-29432) plus a remainder (gp-19584); work in the corrected time |
 | At 60 and 30 pictures stand for one refresh of a 120 Hz screen, or for three | each was given to the screen as it was ready | they go by a clock, 1/60 or 1/30 s apart, as the higher rates did |
+| MSAA 4x cost four times the picture without it (Metal) | shadow lookups were shaded once per sample, and `discard_fragment()` does not end a shader: everything after it still ran | shade shadows per pixel, return after the discard: 67.7 to 17.8 ms for the same frames (locked screen, low clocks: the ratio counts) |
+| The track's line on the map vanishes with anisotropic filtering | the 2D map is drawn from a texture whose thin line the GPU's filter blurs away | 2D keeps the GS's own sampling; only the 3D world takes the anisotropic filter |
+| The brake on the left trigger is full at half the way, then nothing, then rises again | a known patch's table reads the pressure one bit off (0x91 for 0x90, a bit offset in the pad's 32 bytes) | an own table with 0x90 |
+| Television lines over the picture that later vanish | the game's own easter egg "Video Mode" (entry 4 of the table of codes), switched on by a row that turned all of them on | a row for each easter egg |
 | Dev runs wrote `hp2.ini` and saves into the repo (once released in 0.1.0) | wrong working directory | dev script with its own player folder |
 
 Determinism gate: all 5 attract demos replay with 0 differing world checksums (5125, 3125, 3170, 3927, 2980 steps) at 60
@@ -51,9 +55,8 @@ All rows live in `hp2.ini` (no keyed rows). See [settings overlay](../settings-o
 **Graphics:** Window, Aspect Ratio, Resolution (dynamic), Render Scale, VSync, Frame Rate, Show FPS, Draw
 Distance, Level of Detail, Reflections, Shadows, Particles, Anti-aliasing, Anisotropic Filtering, Ambient Occlusion,
 Dithering, Brightness, Contrast, Gamma, Picture Defaults. **Sound:** Master Volume. **Controls:** Stick Dead Zone, Steering, Button
-Icons, Player 2, Gamepad Defaults, 15 keyboard rows, Keyboard Defaults. **Tweaks:** Debug Menu, four Cheats rows. **Other:**
-Language, folders. The overlay is split into a shared core (SDL3) and a Vulkan render pass drawn after the picture: it LOADs the swapchain
-image, so the swapchain also needs COLOR_ATTACHMENT and TRANSFER_SRC usage. `pc_config_save` holds a lock, because the
+Icons, Player 2, Gamepad Defaults, 15 keyboard rows, Keyboard Defaults. **Tweaks:** Debug Menu, three Cheats rows, one row for each of nine easter eggs. **Other:**
+Language, folders. The overlay draws with the kit's Metal backend into the picture's own command buffer. Saving holds a lock, because the
 render thread and the game thread both save `hp2.ini`.
 
 ## Verified
@@ -76,8 +79,8 @@ render thread and the game thread both save `hp2.ini`.
 
 ## Open
 
-- 0.3.0 waits for the owner's play test and the licence question.
+- 0.3.0 waits for the owner's play test of the build with our own code.
 - Smoothness was measured on one M1 Pro with other work on it.
-- Lighting versus PCSX2 never compared (reported brighter there); upstream has brightness, contrast and gamma rows.
+- Lighting versus PCSX2 never compared (reported brighter there); the menu has brightness, contrast and gamma.
 - A real A/B for "it feels slower" reports is the same demo replay in a window with the same ini, old and new build.
 - Release from this repo: local `main` pushes to GitHub's default `master`.

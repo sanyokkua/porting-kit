@@ -29,6 +29,12 @@ macOS. Game-specific macOS PS2 examples found: celosia (Shadow of the Colossus, 
 (Prisoner of Azkaban, wgpu). Check
 [../references.md](../references.md) and the decompilation indexes there before starting.
 
+**Since 2026-12-24 neither base is used for new work.** Hot Pursuit 2 0.3.0 has own code for all of it: `engine/ps2/` in
+[nfs-hp2-ps2-port](https://github.com/sanyokkua/nfs-hp2-ps2-port) holds the translators for the EE and the IOP, the EE's floats, system
+calls, the SPU2, disc, memory card, pads, GS memory layouts and a renderer on Metal, with no address of the game in it. A new PS2 port
+starts from that folder; what is the game's own is `games/<id>/` (hooks, the reader of its display lists). It draws no GS primitives by
+itself: a game whose display lists cannot be read at the engine's level needs a GS model as well, which does not exist yet.
+
 ## 2. Bring-up order for a new PS2 game
 
 1. Search for a game-specific recomp or decomp of the title (path A). If one exists, use it; if it is Windows-only,
@@ -43,7 +49,7 @@ macOS. Game-specific macOS PS2 examples found: celosia (Shadow of the Colossus, 
 7. Overlay, installer kit, release ([../settings-overlay.md](../settings-overlay.md),
    [../release-and-installer.md](../release-and-installer.md)).
 
-## 3. Path A: porting a Windows recomp to macOS
+## 3. Path A: porting a Windows recomp to macOS (how 0.1.0 and 0.2.0 of Hot Pursuit 2 were made)
 
 1. **Determinism gate first.** Build headless on arm64 and replay the game's attract-demo recordings; require 0
    differing world checksums (`tools/demo_check.sh` + `ctest`). It guards every later step.

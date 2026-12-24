@@ -534,6 +534,11 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
   by more than the change. Then compare the pixels of pairs of frames.
 - **Read smoothness off the screen:** `vkGetPastPresentationTimingGOOGLE` (MoltenVK) says when each picture appeared; with the world's time
   in each, the spread of (shown - world) over 13 pictures is the unevenness in ms. Times off the refresh grid mean a covered window.
+- **`discard_fragment()` does not end a Metal shader:** what follows still runs. Return after it. Together with shadow lookups shaded once per
+  sample it made MSAA 4x cost four times the picture (HP2 PS2: 67.7 to 17.8 ms for the same frames).
+- **A locked screen runs the GPU at low clocks and tells no present times:** ratios of two builds hold, frame rates do not.
+- **Measure whether a rewrite is faster before promising it.** The replacement of a hand-tuned function can lose; keep both builds and run
+  them by turns on the same replay.
 - **A console's texture filter imitated in a pixel shader is the first suspect when smoke slows a game.** Layers of smoke multiply it.
 - **`RECOMP_HITCH_PROF` makes its own hitches at 30 fps** (25 ms threshold, 33 ms frames): take frame times without it.
 - **Never pair swaps with presents by position around a stall:** count swaps minus presents or tag each frame. A forced

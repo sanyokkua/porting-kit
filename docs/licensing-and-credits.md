@@ -61,7 +61,7 @@ same commit. Never remove one while their code, or code adapted from it, is stil
 project's name, its file headers, its function names and its comments first).
 
 - **Check the licence before copying code.** What the finished ports did with two upstreams that had no LICENSE file:
-  NFS Hot Pursuit 2's base (ZloiKILLER/nfshp2-port-win) and the HP1 PS2 reference port (Deokma/harry-potter-ps2-linux-port,
+  NFS Hot Pursuit 2's base until 0.2.0 (ZloiKILLER/nfshp2-port-win) and the HP1 PS2 reference port (Deokma/harry-potter-ps2-linux-port,
   whose README states GPL-3.0) were both bundled with full credit and links and treated as GPL-compatible. A missing
   licence file is still a risk: ask the author to add one when you can, and say in NOTICE how the code is used.
 - **Per-file headers when you copy code.** Keep the original header. Where you adapt a file, add a line:
