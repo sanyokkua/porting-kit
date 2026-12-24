@@ -339,6 +339,11 @@ target_include_directories(test_wideview_logic PRIVATE src/common)
 target_link_libraries(test_wideview_logic PRIVATE m)
 add_test(NAME wideview_logic COMMAND test_wideview_logic)
 
+# The movie library's vblank count and field in normal play (games/common/movie_clock.h).
+add_executable(test_movie_clock tests/test_movie_clock.c)
+target_include_directories(test_movie_clock PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../games/common)
+add_test(NAME movie_clock COMMAND test_movie_clock)
+
 # Which hits of a diagnostic site are reported, and the per-site table (engine/src/common/diag_logic.h).
 add_executable(test_diag_logic tests/test_diag_logic.c)
 target_include_directories(test_diag_logic PRIVATE src/common)

@@ -365,6 +365,8 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
   not flip while a movie plays:** frame dumps taken at flips keep showing the last 3D frame and the frame counter stands
   still, so a working movie looked missing. Dumps now compose the overlay (`<stem><frame>_ov<n>.bmp`), and the log says
   `video overlay: showing WxH` when a movie starts.
+- **XMV movie clock:** pictures are due by D3D's vblank count, sound by `rdtsc`, and our vblank drops late ticks, so
+  after a slowdown a movie stays in slow motion. Wrap `GetDisplayFieldStatus` with `games/common/movie_clock.h`.
 - **InsertCallback (XDK 5028):** callback and argument go through two clear-value registers that PGRAPH latches; hold
   them until the trap is taken (without it: a crash in about 1 of 6 boots under load, the pair overwritten by a later Z
   clear before the deferred DPC read it).
