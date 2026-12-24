@@ -50,6 +50,8 @@ forking from a port of a "similar" game.
 
 ## Starting a new port
 
+All commands in order: [docs/start-a-new-port.md](docs/start-a-new-port.md).
+
 ```bash
 git clone <this kit> porting-kit && cd porting-kit
 template/scripts/new_port.sh <RepoName> "<Game Title>" <PREFIX> <ps2|xbox|xbox360|other>

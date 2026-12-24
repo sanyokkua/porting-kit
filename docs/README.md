@@ -3,6 +3,8 @@
 Knowledge from 15 ports (PS1, PS2, original Xbox, Xbox 360) made by static recompilation. Generic guidance first, then
 platform, engine and game facts.
 
+Starting a port: the commands in order are in [start-a-new-port.md](start-a-new-port.md).
+
 ## Read in this order
 
 1. [principles.md](principles.md): the rules every port follows (installer, overlay, own code, MIT target).
@@ -32,6 +34,7 @@ through these docs, phase by phase, with the output each phase must leave.
 |---|---|
 | [principles.md](principles.md) | installer and overlay principles, gamepad mapping, own code first, licence target MIT |
 | [migration.md](migration.md) | moving a port made before 2026-12-14 to the kit's installer and overlay: order, checklist |
+| [start-a-new-port.md](start-a-new-port.md) | the commands from `new_port.sh` to the first menu; what PS2 and Xbox 360 can reuse |
 | [strategy.md](strategy.md) | approach, base selection, reuse, engine survey |
 | [process.md](process.md) | phases, play-test loop, rules for fixes |
 | [preparation.md](preparation.md) | phases 0-1: identify platform/engine, hunt references and symbols, go/no-go, the research dossier |

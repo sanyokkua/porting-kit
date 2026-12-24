@@ -21,6 +21,8 @@ has no file for: `new_port.sh --platform-name <name> --platform-company <owner> 
 (options first), start `platforms/<console>.md` in the kit, and
 read [recompiler-and-runtime.md](../../recompiler-and-runtime.md) in full (§9 if no recompiler exists for the CPU).
 
+All commands from there to the first menu: [start-a-new-port.md](../../start-a-new-port.md).
+
 **Shared code:** a port's copy of `shared/` is never edited in the port; follow
 [the shared-code rule](../../shared-code.md#the-rule).
 
