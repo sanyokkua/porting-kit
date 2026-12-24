@@ -437,418 +437,264 @@ One line each; the detail lives in the page linked.
 146. A "done once" marker for a change the game must save goes from pending to done only when the game's own save
     runs (hook it); match the names the load and the save use (NFS5 PC: "1KKK" and "KKK", 2026-12-10).
 
-## NFSU pilot 2026-12-14: template bugs found by the first real port
+## Rules from the 2026-12 ports
 
-- Installer: a headless legacy Rebuild ignored `<PREFIX>_INSTALL_DIR` / `_DATA_DIR` and wrote into the real
-  `/Applications`; the overrides now live in the session and win for every action. A run under another `HOME` with the
-  default app folder is refused.
-- `build_installer.sh` changed directory before using its arguments; paths are made absolute first.
-- The Swift binary kept debug symbols with the builder's folders; the script runs `strip -S` and signs again.
-- macOS `/usr/bin/python3` writes bytecode to `~/Library/Caches/com.apple.python` even with `-I`; every call and
-  shebang uses `-IB`.
-- A first install into a non-empty data folder: announce only paths that did not exist before, leave the rest alone.
-- Overlay: the Metal screenshot handler read a caller's string after it was gone (every shot failed); the path is copied.
-- `overlay.cmake` overwrote `OVERLAY_PORT_VERSION` and read the wrong `VERSION`; a preset wins, else the project root.
-- The core ignored the port's own game-dir variable; `OverlayGameInfo.paths` hook, then `paths.ini`, then defaults.
-- The bottom hint line was clipped ("Q/E sec"); it picks the longest wording that fits.
-- No log line per setting change; `[overlay] <label> = <value>` now.
-- `compile_check.sh` needed SDL3 and the Vulkan headers; each backend is optional and the paths come from env.
-- Same day, from the owner's pad notes: a PS1 digital pad variant, host names in labels, glyphs by pad family.
-- A timing test (`stopBeforeTheSpawnIsNotLost`, 5.08 s against 5 s) now waits on the event.
+Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 and Futurama Xbox ports, 2026-12-14 to
+2026-12-24. Port details are in each port's `docs/PORTING.md`. Symptom lookup: [top-issues.md](top-issues.md).
 
-## NFSU Xbox migration 2026-12-15: test method
+### Proving a change with replays
 
-- A test run length outside the range the game's smoke timer accepts is ignored: the timer never fires and the run looks
-  like a hang (NFSU1: `NFSU2_SMOKE_SECONDS` takes 1 to 600). Check a run's exit reason in the log (`smoke time limit
-  reached`) before calling it a hang.
-- Editing a bash script while it runs breaks the running copy (bash reads a script as it goes). Copy the script before a
-  long run, or edit only between runs.
-- Several agents testing one game need one machine-wide lock so only one game instance runs at a time; timing and
-  determinism evidence from a run that shared the machine says "no timing claims".
-- Every run of a built game uses a throwaway `HOME` and never the real saves.
-- Compare frame dumps by pixels: BMP headers differ in `biSizeImage` between writer versions (0 or filled), so use
-  `cmp -i 54` (skip the 54-byte header).
-- Remove other ports' code by the clean-room method in [migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite).
-
-## NFSU Xbox installer test 2026-12-15: a long step looked frozen
-
-- The window showed "working…" and an overall bar stuck at 11 % for minutes during translate. Causes: the script printed
-  one `PROGRESS 5` and the lifter's driver (`regen.sh`) sent all tool output to a file; the app showed no time and no
-  step bar, and "Show details" listed only `LOG` lines, of which the script printed none. Fix: a long step prints
-  `PROGRESS` every 2 s and `LOG` lines from the tool's output; the app shows the step bar, a ticking elapsed time and
-  the log (rule in [release-and-installer.md](release-and-installer.md#24-install-script-and-its-line-protocol)).
-- The lifter reports nothing between "Loading data files" and the first `[i/N]` line (about 35 s on an M1 Pro for NFSU1)
-  unless run with `-v`; run its tools with `-v` and watch the output file instead of guessing a percent.
-- Measured 2026-12-15 (NFSU1, headless install, 8 cores, machine shared with other builds): translate 120 s, compile
-  12 s, whole install 135 s. The player's Mac may be several times slower: show elapsed time, not an estimate.
-- A background `until mkdir lock` waiter that is killed after it won the lock leaves the lock behind and blocks every
-  other agent: never `pkill` a waiter by a pattern; remove a stale lock only after checking no process of yours holds it.
-
-## NFSU2 Xbox migration 2026-12-15/16: clock, determinism, clean room, installer
-
-- **Report a speed change as two numbers.** A 60 fps mode for NFSU2 ran 0.39 % slower in wall time and reached 100 km/h
-  about 2.6 % later for the one racer that touched nothing; after a collision that happened only at 60, the race was a
-  different race (a lap 13 % longer). The second is chaos, not a physics bias: write the steady magnitude and the
-  divergence apart in the Tweak's help. The owner found the stricter wording misleading.
-- **Check the title's own step floor before a 120 fps mode.** A floor of 1/60 s makes 120 steps a second run the game at 2x.
-- **A bit-identical race needs three things off the host:** the step length (the lock), the callers that read counters and
-  draw random numbers on real-time moments (sound, one particle emitter), and the load length (a fixed wait at the race
-  setup, a fixed clock value there). Whether to make that the default is the owner's call; it stayed proof-only for
-  NFSU2 (2026-12-16) because players' races differ anyway by the boot seed.
-- **Fact sheets that read like a recipe carry design across a clean-room rewrite** (call order, log strings, fake return
-  addresses, the old author's row-recognition method). Have a second person mark title facts against the old author's
-  design before the writer gets the sheet. Measure the rewrite with **rare 6-gram containment**: leave out the 6-grams
-  that also occur in the generic runtime, and compare against a baseline of unrelated files. Plain containment is 0.69
-  to 0.84 for any C, so it cannot separate copy from style ([migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite)).
-- **Lifter seeds and misdecodes:** a "code" stub right after a jump or byte table is a misdecode; seed the real function
-  start found by disassembly ([pitfalls.md](pitfalls.md#code-coverage-recompilers-miss-code)).
-- **A fact sheet can have a flag backwards** (NFSU2's video-standard flag: non-zero is NTSC). Check a polarity by the code
-  that branches on it, and by a run.
-- **Template bugs seen in a second port:** the update screen's changelog list pushed the buttons off the window; wrapped
-  changelog items were cut and `**bold**` showed asterisks; Remove with "delete saves" left an empty player folder. The
-  Choose screen's footer said the installer "offers" the Command Line Tools while the script only says how to get them.
-  All four are fixed in the template ([release-and-installer.md](release-and-installer.md)).
-- **Process:** a lock folder left by a SIGKILLed script blocked every agent (use `trap` and never SIGKILL a holder);
-  worktree symlinks need slashless `.gitignore` entries; a timing test of the installer's Stop (under 5 s) fails under
-  load in the full parallel suite and passes alone. Cause (found 2026-12-18): the test fired Stop through the shared
-  Dispatch pool, which the parallel tests' blocking runs kept busy for seconds. The template's tests now fire it from a
-  thread of their own; the full suite passed 3 of 3 runs at a load average of 10.
-
-## NFSU2 Xbox migration, round 2 (2026-12-16/17): a lifter bug, record and replay, measuring
-
-- **A game-logic difference from a reference build can be a lifter bug.** Spinners were open in a shop where the old
-  build kept them locked. Compare against the old build with the same save first. The cause was a branch on a flag
-  variable nothing sets; fix it in the lifter, warn loudly at lift time for anything unresolved, and test the lifted joins
-  against an x86 flag model. The sibling port that shares the lifter (NFS Underground, Xbox) must be relifted and
-  checked: open item.
-- **A lifter fix that changes game logic invalidates recorded replays.** After the flag-join fix a seeded race started 4
-  steps earlier and no longer matched older step logs. Record again; accept a replay only when its step log matches the
-  owner's.
-- **Record the owner once, replay in tests.** `NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY` reach the reported spot by race
-  step. A freeze-and-tweak render tool (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`) finds a draw-level cause without restarts.
-- **Compare builds only at the same car position, and measure.** An old build with no step lock cannot replay a lap, so
-  frames side by side differ in car position and traffic. Measure per setting (PSNR) instead of judging by eye. But the
-  owner's eyes count: the owner saw smooth shade in the old build, and he was right. The difference was a port-added
-  effect (AO), which two rounds of renderer comparison had ruled "drawing only" and passed over. When the owner disagrees,
-  ask him to toggle each added effect at the spot before digging deeper.
-- **A busy app can stall a benchmark for hours** (a music player's window held the CPU below the idle gate). Say so to the
-  owner.
-- **A quarantined DMG** needs `cp -c` and cleared extended attributes before tests run it.
-- **Wide view and 60 fps are deviations; say how big.** Hor+ changes traffic handling slightly; 60 fps adds about 3 to 6 %
-  to the time to 60 and 100 km/h. Default to the game's own, label the option.
-
-## Backporting a sibling port's fixes (NFSU2 -> NFSU1, 2026-12-17)
-
-- **Diff from the fork point, not from file names.** The sibling took this port's engine at one commit; `git diff
-  <fork>..HEAD` of the shared folders applied cleanly. Then check each game-layer fix against this game's own code: two of
-  NFSU2's fixes (HUD, About text) were for bugs NFSU1 never had.
-- **A lifter fix needs a lift-only build.** Build the new source once with the old generated code: then "old lift vs new
-  lift" isolates the lifter, and "old release vs new source + old lift" proves the other changes.
-- **Probe the changed functions at run time.** Temporary prints in the lifted C of each changed join (scratch build only)
-  showed that none ran on the test routes; without that, "races identical" does not say whether the fix was exercised.
-- **Test the game's own answer before porting a host behaviour.** NFSU2's countdown pause rested on a clock that runs from
-  the race load; NFSU1 has none before the green light, and its title also pauses in the intro. The port needs its own
-  signal first.
-
-## Several games in one repo (FlatOut, Xbox, into the template 2026-12-18)
-
-- **One installer, one probe, N games.** The FlatOut repo ports two games on one engine. The template's installer reads
-  `installer.json` schema 2 (`games[]`) and still reads schema 1 as one game, so single-game ports did not change. The
-  probe names the game (`game_id`); a known game whose port is not finished answers `not_ready`, not "unknown game".
-- **Prove Remove isolation with bytes.** A test installs two games, removes one with "delete saves", and compares every
-  file of the other game's app and player folder before and after.
-- **Keep the shared engine free of game names** with a test that greps it (title ids, game titles); game facts live in
-  `games/<id>/`.
-- **Shared settings rows in one include file,** one table and one binary per game, one table test run per game
-  ([settings-overlay.md](settings-overlay.md#several-games-in-one-repo)).
-
-Symptom lookup: [top-issues.md](top-issues.md).
-
-## A wider view can change the race through what the renderer culls (FlatOut Xbox, 2026-12-17)
-
-When a game's visual systems (particles, effects) take numbers from the same random stream as the simulation, and
-they run only for what the camera sees, any change to the view (Hor+, a wider FOV, a farther cull) changes the stream
-and so the AI and damage. Prove every picture setting with a seeded replay, not with shots alone. Fix by giving the
-gating cull the original view while the renderer draws the wider one, and state what is not drawn at the new edges.
-
-## FlatOut Xbox owner play tests (2026-12-17): three rounds, three silent failures
-
-- **Silent failures need a log grep, not a picture.** All three findings left no crash: sound as noise (the APU read
-  heap addresses without the physical tag), a missing 60 fps (not a bug: no row yet), and Options sliders that did not
-  move (an unlifted, script-registered C function). Before each owner round, grep the scripted run logs for
-  `[ICALL] Failed`, and drive every menu control the player can reach, not only the race route.
-- **Read the game's own scripts to find what a menu calls.** FlatOut's menus are Lua files in its archive; extracted to
-  scratch (never committed), they named the Settings table, and its registration led to the missing function in minutes.
-  Disassembly alone had pointed at the wrong widget.
-- **A wrong speed at one frame rate: look for the game's own speed modes.** 60 fps ran at 78 % because the race loop's
-  frame-time average tripped its quarter-speed mode, through a lifter flag-join bug. Measure game speed (race clock
-  against wall time) at every frame rate a setting offers.
-- **Fake progress bars look broken on a fast Mac.** A loading bar that grows by time towards an estimated total jumps
-  and closes early when loads take no time. It is cosmetic; record it as a known issue rather than slowing loads.
-
-## FlatOut 2 Xbox: settings and picture round (2026-12-17 to 2026-12-18)
-
-- **Compare the presented picture with what the console shows.** "Looks like HDR" had no HDR: the title set a scan-out
-  gamma ramp that the port skipped. Read the title's own calls that touch the display (`SetGammaRamp`, DAC palette)
-  before adding a look; apply the ramp at present and keep the Original gamma row as "the game's own curve".
-- **A post effect needs a presented-shot check.** The port's bloom ran each frame and changed nothing the player sees,
-  because the title draws its own bloom and the pass picked a surface never shown. Check presented shots, not
-  render-surface shots, before a row ships.
-- **Step logs that hold heap addresses differ with the Resolution Scale.** Car object addresses and hashes of memory
-  holding pointers move when a setting takes more memory. Compare positions, the race clock and the twister, not
-  addresses, when proving a setting leaves the race unchanged (same rule for the Picture row: one heap pointer word
-  differed, nothing else).
-- **Prove a "Detail Distance" lever by the presented-frame difference.** Hooking the LOD code and seeing it run proves
-  nothing: all distances x4 changed 0.00 to 0.02 % of the presented bytes in FlatOut 2 and 0.00 % in FlatOut (fog and
-  far plane hide it). A row that shows nothing is not offered.
-- **A held direction in a settings menu must not repeat across a zone change.** Reset the repeat on every focus
-  zone change.
-- **Lifter rules from a second game of one engine:** a lone `int3` is padding only before a 16-byte-aligned function
-  start, and `push ecx` followed by a register save is a prologue. Relift the first game when the lifter changes.
-
-## FlatOut 2 Xbox owner play test 3 (2026-12-18): a hang five functions away from its cause
-
-- **Symptom:** Single Stunt froze at the launch. The frozen loop was the physics broadphase; the cause was a lifted
-  bit-stream reader that lost a byte of each replayed value, through a flag join that re-read a register after a load
-  ([pitfalls](pitfalls.md#code-coverage-recompilers-miss-code)). Every link between them (a NaN body, a NaN keyframe
-  rotation, a negative quantized value) looked like the bug in turn.
-- **Method that found it:** a value probe in the lifted call macro and at each function entry (page watches do not
-  work on Apple Silicon, see [testing-and-debugging](testing-and-debugging.md#finding-who-touches-a-value)), then one
-  probe per run at the entry of the function that produced the bad value, until a value the writer provably never
-  stores. Then a second opinion (Codex) read the reader's lifted C against x86 and named the line in minutes.
-- **Check the writer before the reader:** a runtime probe that the game's own encoder never stores the bad value moved
-  the search from game logic to the lift.
-- Two more x87 lifts were wrong on the way (`fprem` status, `fxtract` dropped): real bugs, but not this one. A fix
-  that does not make the symptom go away is not the cause; keep walking back.
-- A race replay of an owner-recorded race is the fastest proof that a lifter fix changes no race (11,540 batches
+- **Record the owner once, replay in tests** (NFSU2: `NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY`, by race step). A
+  freeze-and-tweak render tool (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`) finds a draw-level cause without restarts. A race
+  replay of an owner-recorded race is the fastest proof that a lifter fix changes no race (FlatOut 2: 11,540 batches
   identical).
-
-## FlatOut 2 Xbox owner play test 6 (2026-12-19): the "crash" was a quit
-
-- The owner's recording ended with the app gone after Xbox Live > New Account > YES. No fault, no trap: the title asked
-  the kernel to reboot into the dashboard (launch page type 1, reason 7), and the port treats every reboot as "exit".
-  Reproduced in one scripted run, cause read from the log's launch-page dump and the guest stack (four lines).
-- Fix at the root, in the shared kernel: a dashboard hand-off for anything but a quit or an error returns to the title
-  with a failure. The title's own code already handles that return (XLaunchNewImage passes an error back); the game
-  stayed on its sign-in screen, twice in a row. A pure policy function made the unit test trivial (fails with "always
-  exit", passes with the policy).
-- A second opinion (Codex, read-only, on the XBE) found two details a game run would not show: the guest
-  `RtlNtStatusToDosError` table had no entry for `STATUS_UNSUCCESSFUL` (generic 317), and the refused launch page stayed
-  readable by XGetLaunchInfo. Ask for that review before calling a kernel change done.
-- The sibling game (FlatOut) had the same path and the same close (its first launch is the disc's `dashupdate.xbe`).
-  A shared-engine bug found in one game: run the same menu path in the other at once.
-
-## Three releases in one day: FlatOut 0.1.0, NFSU 0.2.2, NFSU2 0.2.1 (2026-12-19)
-
-- **Narrow a sound fault with the player's ears.** "The engine sounds wrong" had four suspects (3D bins mixed dry, a
-  full-range limiter, unramped volume, linear resampling). Asking the owner two questions (only at high revs or at every
-  speed; crackle on fast rev changes or not) pointed at the mix level and the limiter before any code changed. Measure
-  the mix bins (`RECOMP_APU_BIN_STATS`) and the output (RMS, peaks, share above the limiter's knee) before and after.
-- **A shared fix goes to every sibling, decided per game.** The FlatOut sound fix dropped the LFE bin; NFSU sends three
-  movie sounds to LFE only, so it kept LFE at -3 dB. The dashboard refusal kept FlatOut on its sign-in screen; NFSU2
-  tears itself down before the hand-off, so it keeps the old exit (`RECOMP_DASHBOARD_LAUNCH=exit`). Read each game's
-  routing and call path; do not copy the default blindly.
-- **Backports bring fixes back.** Porting FlatOut's engine changes into NFSU and NFSU2 found four shared bugs FlatOut had
-  never hit (the carry for `fcmov` after `add`, `publish_check` passing when `git ls-files` failed, a held direction
-  repeating after an LB/RB zone jump, a zeroed refused launch page read as a title launch). Take them back into the
-  source port and re-run its seeded races.
-- **Parallel backports in worktrees.** One worktree and one agent per sibling repo (`backport/<source>-fixes`), each
-  proving its own races identical step by step and its pictures identical, worked while sessions could not start in
-  untrusted folders. Keep the build dir until the release: rebuilding a DMG after a docs-only change needs the whole
-  lift again.
-- **Release the DMG that was play-tested.** After the owner's last play test only docs changed; the NFS releases carry
-  the exact play-tested DMGs (checksums checked), and the release notes say what changed in the docs. Finish docs before
-  the last DMG when possible, since the installer shows the CHANGELOG.
-- **Pre-release wording to clear at release.** `git grep -nE 'release candidate|not released|not published|not tagged|
-  not pushed|not yet heard|listening test|version not set'` over the port's docs and the kit's game pages and games
-  table found every stale line (README status and install step, CHANGELOG headings, AGENTS status, `.recomp*.json`
-  status and notes, kit tables). Then validate `.recomp*.json` against the recomp.fyi schema.
-- **Name the FlatOut branch by release, not by branch.** Sibling repos' docs had said "flatout-xbox-port, branch
-  `stage1/engine`"; once released, link the repo and the version instead.
-- **A fast-forward must keep every host clock the game reads in step with the game.** Chamber of Secrets (Xbox,
-  2026-12-20): skipping the render changed random numbers (the render draws them), and running the game faster than
-  its sound made emitters that wait for "sound ended" choose their next sound at other steps. Skip only presentation
-  (Swap, the draws), advance the sound clock one console frame per pass and wait for it, and prove with the step log
-  that the state after the cut is the same as without the skip. 4x with identical state beats 30x with a different game.
-- **Two independent audits after the migration find what the builder's own checks miss.** Chamber of Secrets 0.2.0
-  (2026-12-20): a Claude and a Codex reviewer, each with the tree and a 60-minute log, found about 145 lifted
-  conditions on a never-set flag (the builder had checked only function openings) and a default-on save hook from
-  0.1.x that changes the game's logic. They disagreed on how many sites are live; the lifter fix settles it. Give both
-  the same brief, merge by item, and check each claim in the code before acting.
-- **Trace a carried-over symptom fix to its cause before keeping it.** Chamber of Secrets 0.1.x kept the save slot
-  through an init "in play" after a player saw saving off. A trace of the code (2026-12-20) found the init runs only at
-  start-up and the symptom matched an empty stub fixed at the same time: the hook had never acted. Removed, with the
-  replay identical. A default-on hook with no measured effect is a logic change waiting to happen.
-
-## HP1 and Chamber of Secrets Xbox engine fixes (2026-12-20/21): stutter, lake, code audit
-
-Local `main` of both ports, not released. Facts and numbers: the HP1 and Chamber of Secrets port docs (PORTING 3q-3s);
-platform detail in [platforms/xbox.md](platforms/xbox.md); audit rows in
-[audits/xbox-engine-2026-12/](audits/xbox-engine-2026-12/README.md).
-
-- **Take a stutter apart per thread before touching anything.** A sampler that takes every thread's stack once a
-  millisecond while a flip is 25 ms late, written out for each frame of 50 ms or more, then symbolised per thread (leaf,
-  first own frame, guest function, kernel call), ranked the causes by cost. The biggest (30 of 54 frames of 100 ms or
-  more) was not the GPU: DPCs queued by an ISR waited for the next vblank (rumble reports, USB completion), then the
-  OHCI thread's 4 ms poll, then a spin in an NtSetEvent hand-off, then a system call on every kernel call. See
-  [testing-and-debugging.md](testing-and-debugging.md#finding-the-cause-of-a-hitch-per-thread) and
-  [top-issues.md](top-issues.md) row 111.
-- **Frames of 100 ms or more on 13,000 ticks: 54 -> 10 (three runs each, replays identical); at 8x 53-56 -> 10.** The ten
-  left are the boot, the first level load and a load at the end. What is left at 8x is the GPU. Chamber of Secrets had no
-  stutter of that size to remove in its recordings (p95 -0.7 ms): a fix measured in one port can be a no-op in its
-  sibling; measure there too and say so.
-- **Unmeasured causes stay marked until measured.** One thread-local variable per guest register (`_tlv_get_addr` 35-45%
-  of the game thread's samples in loads) was marked unverified until the register block was built and measured
-  (2026-12-21: boot freeze gone, game thread -16%, load frames unchanged). A suspected cause can be real and still not
-  the whole cause.
-- **A replay of a session that starts from a save needs the save's menu input.** The recording starts at the first world
-  step, so the front-end presses that loaded the save are not in it; replay with the same menu pad script
-  (`RECOMP_PAD_SCRIPT`) or the replay starts in another level and leaves the recording at once.
-- **A code audit finds what play never reaches.** Compiler warnings, clang-tidy, ASan+UBSan and TSan builds with
-  replays, Metal API validation, `leaks`, and six read-only second-reader reviews found the lifter forms, a Mach port leak
-  per call, races on a GPU semaphore and a DPC busy check, and a clock that could step back. Every finding was checked in
-  the code before acting; the first versions of two fixes (the divide, the busy count) were wrong and found by the
-  second review. Run a second review of the **fixes**, not only of the code.
-- **A fix found in one port is checked in its sibling, and the sibling finds its own.** Chamber of Secrets took the HP1
-  code commit by commit (engine and overlay byte-equal afterwards) and found the KeTickCount first-sample bug that HP1
-  also had; it also checked whether its game draws what the renderer change touches (only texture modes 0 and 1 in the
-  places tested) and said so: "not reached, not verified there" is a result.
-- **A water look is verified against the console, not against our old frame.** The lake fix was judged by full replay
-  (identical to the recording), shots at fixed steps (100 of 123 differed only in the FPS counter, 23 only where water
-  is) and a longplay of the console at the same places.
-- **A present-driven step lock must not count the in-level loading screen.** HP1's in-level loading screen presents
-  frames and reads the pad while the game is not playing (PORTING 3u). Under a lock that steps the game per present,
-  those presents and pad reads are not part of the recording: leave them untimed and uncounted in proof runs, or a replay
-  drifts and a frame-time table gets loading frames in it.
-- **`RECOMP_HITCH_PROF` makes its own hitches at 30 fps.** Its 25 ms threshold samples every frame of a 30 fps game
-  (33 ms frames), so the profiler logs constantly and its logging adds the stalls it reports. Take frame times from runs
-  without it; use it only to see which thread is slow in a run that is already known to hitch.
-- **The first-run Resolution Scale follows the display but is capped by a measured number.** The step that fills the
-  display (e.g. 5x on a 16" MacBook Pro) can be too heavy for the game's busiest scene; each port measures its own
-  smooth-60 cap on the busiest replay segment (HP1: 3x on an M1 Pro) and the first run takes the lower of the two
-  ([settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17)).
-
-## Final round across the Xbox ports (2026-12-21): proof replays under load, settings that store only changes
-
-Local `main` of HP1 0.2.0, Chamber of Secrets 0.2.1, NFSU 0.2.4, NFSU2 0.2.3 and FlatOut 0.1.2; not released yet.
-Facts and evidence: each port's PORTING (HP1 3w/3x, CoS 3u/3v/3w/3x/3y, the NFSU/NFSU2/FlatOut backport sections).
-
-- **A proof replay must not depend on how fast the host is.** Every input the game thread sees that the host times is
-  a split waiting for a busy Mac. Found in Chamber of Secrets, one per round: the APU ran on the wall clock (fixed by a
-  proof-run APU lock, off during movies), then a stream poll that finished one step later on a slow disk, then boot
-  loader callbacks that ran a few steps late. A proof-run load sync must cover **every completion the game thread
-  observes** (a poll's answer, a callback, an event), not only the main read. NFSU, NFSU2 and FlatOut replayed
-  identically with every core busy, so each port is tested, not assumed.
-- **A slow-disk switch reproduces a busy Mac every time.** A per-read delay (CoS `HPCOS_FC_DELAY_US=20000`) split the
-  replay at the same tick and with the same fields as the rare split under CPU load (1 in 5). Use it to find and to
-  prove a load-sync fix; then also prove under real load (`yes` per core).
-- **A scripted press timed by pad reads can land before its screen.** FlatOut 2's rare countdown split was a scripted A
-  press during the race load: the replay counts the game's pad reads, the load follows the host clock, and under load the
-  read came before the screen that takes the press. Removing that press reproduced the split with no load. Time scripted
-  presses from a game event (the race screen), not from a pad-read count during a load.
-- **Not every split is found; say so.** Chamber of Secrets' first owner recording splits at tick 3857 on every build,
-  quiet or loaded, even on the build it was recorded with. What was ruled out is written down; the likely cause is a
-  hidden fast-forward that ran on the wall clock while recording. A recording made with a host-timed feature on may never
-  replay; record proof sessions with such features off.
-- **A settings file stores only what the player changed.** Writing every row at quit froze the first-run Resolution
-  Scale (picked for the display) into a saved choice after the first quit, so it never followed another display. Now a
-  row is stored only when it differs from the default the next start will compute; a row set back to its default is
-  removed; defaults that follow another row (scale on the Picture shape) are recomputed after load and Reset all. Test:
-  two starts with nothing changed leave the file with only its title line.
-- **A migration marker is written only after success.** FlatOut's carry-over of 0.1.x settings keyed on the replaced
-  app's version, and the swap put the new app in place first, so a failed carry-over was never retried. Write a pending
-  mark (old version and a hash of the old file) before the swap, remove it after success, and retry only while the file
-  is still the marked one (a file the new game has written since holds the player's new choices).
-- **An installer must not swap or migrate a running game, and its last step is not stoppable.** A Stop during Finish
-  could report a rollback that did not happen; Stop is now refused once Finish starts (button greyed, signals ignored
-  in the script). Disc, App and Finish steps check for a process inside the app being replaced; in a multi-game repo
-  only that game's app counts.
-- **Square-pixel and shape-aware labels come from the renderer's own sizing.** A label that says "3x 3840×1440" while
-  the renderer draws 2560×1440 is wrong; one shared `render_width(base, pct, shape, square)` copies the renderer's
-  rounding and every label and help line uses it.
-- **A smooth cap is measured per game on a quiet Mac, or marked.** Measured caps at the busiest replay segment, M1 Pro:
-  HP1 3x, CoS 7x (60 fps), NFSU 7x (30 fps), NFSU2 6x (30 fps), FlatOut 1 and 2 8x (30 fps). A run with another game
-  or build on the Mac is not a measurement: the NFSU2 frame-time A/B got one run at load 15 in 6.5 hours and was
-  stopped; frame-time A/Bs wait until no agent runs.
-- **The release-date commit changes the DMG.** The installer app carries `CHANGELOG.md`, so the commit that dates the
-  release ("unreleased" → the date) must come before the last DMG build; rebuild and re-run `dmg_no_game_code` after it.
-- **A replay can match every gameplay field and still leave the recording.** FlatOut 2's owner recording left at tick
-  line 34 with every car's position equal: the cars' objects were 0x1000 bytes higher in guest memory, so something in
-  the front end allocated differently. Step-log hashes that include object addresses catch that early; a front end
-  replayed by host time (FlatOut's menus) can also miss a later race start. Both are tool gaps, recorded as open.
-
-## Prisoner of Azkaban, Goblet of Fire and Futurama on the shared Xbox tree (2026-12-22/23)
-
-Three ports at once on HP1's shared tree. The ports are in test, not released. Shared fixes were made and tested in the
-HP1 repo first, then sent to the games as patch series with the same file bytes.
-
-**Player-visible faults that scripted runs did not show**
-- **Every action that deletes needs the same guards.** The installer refused Rebuild while the game ran, but Remove had no
-  such check and deleted the files under it. Put the check in the function that deletes, not in its callers.
-- **macOS App Nap slows a game whose window nobody sees** (about 40 fps, half a minute after the start). Only an
-  installed app shows it, not a binary started from a shell. Test the installed app, once with its window covered.
-- **A dropped hardware read can hang a movie.** The lift dropped D3D's read of the TV encoder's field pin (port
-  `0x80C0`), so the field never turned and a movie waiting for the even field stayed black. Dumping pictures hid the
-  fault, because the dropped flips turned the field: a proof tool must not change the pacing it observes.
-- **A movie with two clocks drifts after a slowdown.** Futurama's movie sound ran by real time and its pictures by D3D's
-  vblank count; the host drops late vblanks, so after one slowdown pictures stayed slow and the sound broke. Test each
-  movie path with a forced slowdown before and during the movie.
-- **A skipped scene can lose what it was to do.** Test every skip from New Game into play, not only the skip itself.
-- **Exit Game can cut a save short.** Quit now waits for held-up writes and for a save that continues in a second file
-  (up to 15 s). Test with a slow-disk switch.
-- **A pad found before the title asks can stay closed.** A title may ignore `XGetDevices`'s result and rely on
-  `XGetDeviceChanges`. A cold Metal shader cache changes the order at boot: test a first launch with an empty cache.
-
-**Lifter and installer**
-- **An unhandled instruction must fail the lift, not become a comment.** The xmm forms of `pxor`, `pand`, `pandn` and
-  `por` were silent no-ops. A lifter change is counted per port (sites changed) and replayed there before a backport.
-- **Switch tables can be longer than a fixed limit.** A script switch with 391 cases lost its tail at 256: read a table
-  as far as its own range check allows.
-- **The installer must lift with the developer's options.** Per-game lift options reach both `regen.sh` and the
-  installer's build, and a stamp over all lift inputs makes an old lift visible.
-- **Keep a copy of the old settings before the app swap.** The new app may rewrite them at quit, before a failed
-  migration is retried.
-
-**Measuring and proving**
-- **Never pair swaps with presents by position around a stall.** A guessed pairing showed 25 to 100 ms of growing input
-  delay that was not there. Count swaps minus presents, or tag each frame. A forced stall can also reach timeouts (the
-  250 ms flip wait) that play never reaches: look for them in the log before believing the numbers.
-- **The clocks of two logs may differ.** `CLOCK_MONOTONIC` and `CLOCK_UPTIME_RAW` differ by the time the Mac slept.
+- **A recording proves something only in the same clock phase and the same heap order.** HP3 runs in another clock phase
+  split from the released build's runs of other phases in both builds alike. Code that moves the guest heap, or a lifter
+  fix that changes game logic, ends old recordings (NFSU2: a seeded race started 4 steps earlier after a flag-join fix).
+  Record again; accept a replay only when its step log matches the recording.
+- **Compare with several runs of the released build before you call a difference a fault.** Some differences appear
+  between two released runs (NFSU2 car reflections, a blinking traffic light's phase; HP4 a 100 Hz counter). One HP4
+  difference showed in 1 of 10 released runs and about 5 of 9 new ones, with unchanged generated code; cause not found.
 - **An identical replay proves only what it reached.** Count the distinct player positions and rooms, and compare the
   replay with the recording it came from before calling it progress.
-- **Compare pictures only when both were taken at the same distance from their step** (the "[shot] frame" log line).
-- **A test option out of range must be refused.** `RECOMP_SMOKE_SECONDS` takes 1 to 600; a larger value was ignored
-  without a word and the run never ended. The pad script used to cut off steps after the 64th; it is refused now.
+- **Equal in every gameplay field can still leave the recording.** FlatOut 2: all car positions equal, the car objects
+  0x1000 bytes higher in guest memory, because something in the front end allocated differently. Step-log hashes that
+  include object addresses catch it early.
+- **Step logs that hold heap addresses differ with the Resolution Scale** (and with other settings that take memory).
+  To prove a setting leaves the race unchanged, compare positions, race clock and object state, not addresses.
+- **Replay a session that starts from a save with the save's menu input** (`RECOMP_PAD_SCRIPT`): the recording starts at
+  the first world step, so the front-end presses are not in it.
+- **A front end replayed by host time can miss a later race start** (FlatOut menus). A scripted press timed by a
+  pad-read count can land before its screen when the load follows the host clock; time it from a game event.
+- **Compare 60 fps runs at 1x Resolution Scale.** At 5x the released NFSU build dropped 960 vblanks in the menus, so a
+  wall-timed press never reached the front end.
+- **A present-driven step lock must not count the in-level loading screen** (HP1 presents and reads the pad there). Leave
+  those presents untimed and uncounted in proof runs, or the replay drifts and frame-time tables get loading frames.
+- **Equal code sections carry a replay proof over.** Build the release DMG from a commit and compare its code section with
+  the replay-proven build's; when equal, the long replay need not run again. An installed game's code section need not
+  equal the build tree's (the kit's pre-linked objects keep duplicate inline functions): compare by function, without
+  link addresses.
+- **Not every split is found; say so.** Chamber of Secrets' first owner recording splits at tick 3857 on every build. The
+  likely cause, unproven, is a hidden fast-forward that ran on the wall clock while recording. Record proof sessions with
+  host-timed features off.
 
-**Several sessions on one Mac**
-- **A lock does not make the Mac quiet.** Untimed runs also wait while it is held, and a timed run first waits until
-  the running games have ended.
-- **Stop processes by id, never by name pattern.** On macOS `pkill -f PATTERN -u UID` reads the options after the
-  pattern as more patterns and stops nearly everything the user runs. Runs active at that moment are void, not failed.
-- **`pgrep` compares only the first 16 characters of a process name** on macOS: use `ps -axo comm=`.
-- **Play tests come before long proof series.** The owner found in minutes what scripted routes had not reached.
-- **A full-screen 2D page over a wide buffer needs a clear of its own.** The console's page covers the whole 4:3 screen, so
-  the game clears nothing. Sign: sides that alternate between two old pictures (Futurama's movies).
-- **A 2D object that flies from the world to the HUD must be blended between both placements**, or it jumps when the wide
-  picture moves the HUD outwards (Goblet of Fire's beans).
-- **Moving finished 2D vertices just before their submit changes no game state** (Goblet of Fire: 4:3, 16:9 and Screen
-  replays equal over 1,383 steps). Prove which thread writes them and that the range is the title's own buffer.
-- **Use a number, not a flag, for a request between the menu's thread and the game's thread.** Each opening gets its own
-  number, 0 means closed. A flag cleared by the reader lost a close that came during the press.
-- **Equal code sections carry a replay proof over.** Build the release DMG from a commit, then compare its code section with
-  the replay-proven build's; when they are equal the long replay need not be run again.
-- **A copied player folder still points at the original.** `paths.ini` holds absolute paths: change them in the copy before
-  a test start, or the test reads and writes the original's saves and logs.
-- **Open: the installer's window does not read `<PREFIX>_INSTALL_DIR`** (only the headless mode does). A window test with a
-  throwaway home can therefore act on `/Applications`: test Remove headless, or choose the folder by hand.
-- **A test that loads a save must show the loaded scene.** A scripted "load" that pressed Start during the logos ended with
-  exit code 0 and had loaded nothing (Prisoner of Azkaban, 2026-12-23).
-- **Putting temporary bytes back is a write too.** Check first that the memory still belongs to the same object: a level
-  load may have given it to something else (the best explanation of Prisoner of Azkaban's crash).
-- **A kernel call can hand the guest over to another thread.** Marking a stretch "no switch" stops only the switch at a
-  function's entry. Take temporary guest values out around every kernel call, or allow none in the stretch.
-- **Look the bad value of a crash up in the game's files.** `0xBF363185` turned out to be a vertex normal of the package
-  just loaded, which named the kind of memory involved. Then plant faults and compare **all** registers with the report.
-- **An installed game's code section need not equal the build tree's.** The kit's pre-linked objects keep duplicate inline
-  functions that the build tree's link folds. Compare by function, with link addresses left out.
-- **"Settings unchanged" is also true for two empty files.** An upgrade or Rebuild test needs a filled settings file.
+### Determinism under load
+
+- **A proof replay must not depend on host speed.** Every host-timed input the game thread sees is a split on a busy Mac:
+  an APU on the wall clock (proof-run APU lock, off during movies), a stream poll on a slow disk, boot loader callbacks.
+  A proof-run load sync must cover every completion the game thread observes (poll answer, callback, event). Test each
+  port.
+- **A slow-disk switch reproduces a busy Mac every time** (CoS `HPCOS_FC_DELAY_US=20000`: the same split as the 1-in-5 one
+  under CPU load). Then also prove under real load (`yes` per core).
+- **A bit-identical race needs three things off the host:** the step length (the lock), the readers of counters and random
+  numbers on real-time moments (sound, a particle emitter), and the load length (a fixed wait and clock value at race
+  setup). Whether that is the default is the owner's call (NFSU2 keeps it proof-only).
+- **Guest heap order must not depend on host scheduling.** Give each runtime thread its TIB on the creating thread, and
+  free a finished worker's stack under the guest lock before it signals its end. (Still open: a worker that sets its own
+  done event and then ends can race the waiter's next allocation; never seen.)
+
+### Clocks, pacing and speed
+
+- **A fast-forward keeps every host clock the game reads in step with the game** (CoS): skipping the render changes random
+  numbers, and a game running ahead of its sound picks "sound ended" at other steps. Skip only presentation (Swap, draws),
+  advance the sound clock one console frame per pass and wait for it, and prove the state after the cut equals the state
+  without the skip. 4x with identical state beats 30x with a different game.
+- **Count a movie's vblanks from real time** (`shared/xbox/games/common/movie_clock.h`). The XMV library times sound by
+  `rdtsc` and pictures by D3D's vblank count; the host drops late vblanks, so after one slowdown pictures stay slow and
+  sound breaks. Proof runs keep a count that is the same in every run. Test each movie path with a forced slowdown before
+  and during the movie.
+- **A dropped hardware read can hang a movie:** without the TV encoder's field pin (port `0x80C0`) the field never turns.
+  Dumping pictures hid it, because dropped flips turned the field: a proof tool must not change the pacing it observes.
+- **A wrong speed at one frame rate: look for the game's own speed modes** (FlatOut at 60 fps ran at 78 %: the frame-time
+  average tripped a quarter-speed mode through a lifter bug). Measure race clock against wall time at every offered rate.
+- **Check the title's own step floor before a 120 fps mode:** a 1/60 s floor makes 120 steps a second run at 2x.
+- **Report a speed change as two numbers:** the steady size and the divergence. NFSU2 60 fps: 0.39 % slower, 100 km/h
+  about 2.6 % later for an untouched car; after a collision seen only at 60 the race differed (a lap 13 % longer), which
+  is chaos, not bias. FlatOut notes the same kind of deviation: 60 fps adds about 3 to 6 % to 60 and 100 km/h times, and
+  Hor+ changes traffic handling slightly. Default to the game's own and label the option.
+
+### Measuring performance and stutter
+
+- **Take a stutter apart per thread first.** Sample every thread's stack each millisecond while a flip is 25 ms late, write
+  it out for frames of 50 ms or more, symbolise per thread. The largest HP1 cause was not the GPU: DPCs queued by an ISR
+  waited for the next vblank, then the OHCI 4 ms poll, a spin in an NtSetEvent hand-off and a system call per kernel call.
+  Result: frames of 100 ms or more on 13,000 ticks fell from 54 to 10 (8x: 53-56 to 10). See
+  [testing-and-debugging.md](testing-and-debugging.md#finding-the-cause-of-a-hitch-per-thread) and
+  [top-issues.md](top-issues.md) row 111.
+- **A fix measured in one port can be a no-op in its sibling** (CoS had no stutter of that size): measure and say so.
+- **A suspected cause stays marked unverified until measured.** One thread-local per guest register was 35-45 % of load
+  samples; a register block removed the boot freeze and cut game thread time 16 %, load frames unchanged.
+- **`RECOMP_HITCH_PROF` makes its own hitches at 30 fps** (25 ms threshold, 33 ms frames): take frame times without it.
+- **Never pair swaps with presents by position around a stall:** count swaps minus presents or tag each frame. A forced
+  stall can reach timeouts play never does (the 250 ms flip wait): check the log.
+- **`CLOCK_MONOTONIC` and `CLOCK_UPTIME_RAW` differ by the time the Mac slept.**
+- **macOS App Nap slows a game whose window nobody sees** (about 40 fps after half a minute). Only an installed app shows
+  it: test it, once with the window covered.
+- **Timed runs need a quiet Mac.** A game or build running alongside voids them; a busy app (a music player's window) can
+  stall a benchmark for hours, so tell the owner.
+- **A smooth Resolution Scale cap is measured per game** at its busiest replay segment, or marked unmeasured; the first
+  run takes the lower of that cap and the display's step. M1 Pro: HP1 3x, CoS 7x (60 fps), NFSU 7x, NFSU2 6x, FlatOut 1
+  and 2 8x (30 fps) ([settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17)).
+
+### Lifter and code coverage
+
+- **A game-logic difference from a reference build can be a lifter bug** (a branch on a flag variable nothing sets).
+  Compare with the old build on the same save, fix it in the lifter, warn loudly at lift time on anything unresolved,
+  and test lifted joins against an x86 flag model. Relift every port that shares the lifter.
+- **An unhandled instruction must fail the lift, not become a comment** (`pxor`, `pand`, `pandn`, `por` on xmm were silent
+  no-ops). Count changed sites per port and replay there before a backport.
+- **A lifter fix needs a lift-only build:** new source with the old generated code, so "old lift against new lift"
+  isolates the lifter. Temporary prints in each changed join (scratch only) show whether a test route runs it.
+- **Read a switch table as far as its range check allows** (a script switch of 391 cases lost its tail at 256).
+- **The jump-table audit (`switchaudit.py`) must not count an arm whose lift failed as kept,** even when the dispatch
+  table names it. An arm that is its own function in the dispatch table is not lost.
+- **A "code" stub right after a jump or byte table is a misdecode:** seed the real function start found by disassembly
+  ([pitfalls.md](pitfalls.md#code-coverage-recompilers-miss-code)).
+- **A lone `int3` is padding only before a 16-byte-aligned function start,** and `push ecx` followed by a register save is
+  a prologue. Relift the sibling game when the lifter changes.
+- **A dropped flag or byte shows far from its cause.** FlatOut 2's stunt freeze was in physics broadphase; the cause was a
+  lifted bit-stream reader that lost a byte through a flag join that re-read a register after a load
+  ([pitfalls](pitfalls.md#code-coverage-recompilers-miss-code)). Method: a value probe in the lifted call macro and at
+  function entries (page watches do not work on Apple Silicon,
+  [testing-and-debugging](testing-and-debugging.md#finding-who-touches-a-value)), one probe per run back to a value the
+  writer provably never stores; check the writer (does it ever store the bad value?) before the reader; then a second
+  reader compares the lifted C with x86. A fix that leaves the symptom is not the cause (two real x87 bugs, `fprem`
+  status and `fxtract`, were found on the way).
+- **The installer lifts with the developer's options:** per-game lift options reach `regen.sh` and the player's build, and
+  a stamp over all lift inputs makes an old lift visible.
+- **A code audit finds what play never reaches:** compiler warnings, clang-tidy, ASan+UBSan and TSan replays, Metal API
+  validation, `leaks`, read-only second readers. It found lifter forms, a Mach port leak per call, races on a GPU
+  semaphore and a DPC busy check, and a clock that could step back. Check each finding in the code, and review the fixes
+  too (two first fixes were wrong).
+- **Two independent audits after a migration** (same brief, merge by item, check each claim) found about 145 lifted
+  conditions on a never-set flag and a default-on save hook that changed game logic in Chamber of Secrets.
+
+### Finding faults
+
+- **Silent failures need a log grep, not a picture** (APU reading untagged heap addresses as noise; an unlifted
+  script-registered function). Before each owner round grep for `[ICALL] Failed`, and drive every menu control.
+- **Read the game's own scripts to find what a menu calls** (FlatOut's menus are Lua files in its archive; extract to
+  scratch, never commit).
+- **A "crash" can be a quit.** A title that reboots to the dashboard (launch page type 1, reason 7) must get a failure and
+  return to itself, not exit. The guest `RtlNtStatusToDosError` needs `STATUS_UNSUCCESSFUL` (317) and the refused launch
+  page must not stay readable by XGetLaunchInfo. Decide per game (NFSU2 keeps the exit, `RECOMP_DASHBOARD_LAUNCH=exit`).
+- **Narrow a sound fault with the player's ears** (only at high revs? on fast changes?), then measure mix bins
+  (`RECOMP_APU_BIN_STATS`) and output (RMS, peaks, share above the limiter's knee) before and after.
+- **Report every finished voice to the game, each in turn** (APU idle-voice trap). When only the first idle voice traps,
+  one the game keeps in the list starves the others (NFSU's music has three voices).
+- **Trace a carried-over symptom fix to its cause before keeping it.** A default-on hook with no measured effect is a
+  logic change waiting to happen.
+- **A pad found before the title asks can stay closed** (the title relies on `XGetDeviceChanges`). A cold Metal shader
+  cache changes boot order: test a first launch with an empty cache.
+- **Every skip can lose what the scene was to do:** test each from New Game into play.
+- **Exit Game can cut a save short:** quit waits for held-up writes and a continuing save (up to 15 s); test with a slow
+  disk.
+- **A kernel call can hand the guest to another thread.** "No switch" at function entry does not cover it: take temporary
+  guest values out around every kernel call, or allow none there. Before putting temporary bytes back, check the memory
+  still holds the same object.
+- **Look a crash's bad value up in the game's files** (`0xBF363185` was a vertex normal), then plant faults and compare all
+  registers with the report.
+- **A held direction in a menu must not repeat across a zone change.**
+- **A test load must show the loaded scene** (a press during logos exited 0 and loaded nothing). Check a run's exit reason
+  (`smoke time limit reached`) before calling it a hang. Refuse a test option out of range: `RECOMP_SMOKE_SECONDS` takes
+  1 to 600, and pad script steps past the limit were once cut off silently.
+- **Play tests come before long proof series:** the owner finds in minutes what scripted routes miss.
+
+### Picture and settings
+
+- **Compare builds only at the same car position and measure** (PSNR per setting). When the owner disagrees with a
+  "drawing only" verdict, have him toggle each added effect at the spot (the difference was port-added AO).
+- **Compare the presented picture with what the console shows.** "Looks like HDR" was a missing scan-out gamma ramp: read
+  the title's display calls (`SetGammaRamp`, DAC palette) before adding a look.
+- **A post effect or detail row needs a presented-shot check.** FlatOut 2's bloom picked a surface never shown; LOD
+  distances x4 changed 0.00 to 0.02 % of the presented bytes. A row that shows nothing is not offered.
+- **Prove a setting by picture in every port:** a swap hook that never runs makes a Picture change do nothing.
+- **A wider view can change the race.** When effects draw from the simulation's random stream and run only for what the
+  camera sees, Hor+, FOV or cull changes move AI and damage. Keep the original view for the gating cull, state what is not
+  drawn at the new edges, and prove every picture setting with a seeded replay.
+- **A water or look fix is verified against the console,** not our old frame. Compare frame dumps by pixels (`cmp -i 54`
+  skips the BMP header, whose `biSizeImage` differs between writers), and only when both are the same distance from their
+  step.
+- **A full-screen 2D page over a wide buffer needs its own clear** (else the sides alternate between old pictures).
+- **A 2D object that flies from the world to the HUD is blended between both placements.** Moving finished 2D vertices just
+  before submit changes no game state; prove which thread writes them and that the range is the title's own buffer.
+- **A menu-to-game request is a number, not a flag:** each opening gets its own, 0 means closed.
+- **A settings file stores only what the player changed** (a row equal to the next start's default is removed; dependent
+  defaults are recomputed after load and Reset all). Otherwise a first-run Resolution Scale freezes.
+- **Labels come from the renderer's own sizing** (one shared `render_width(base, pct, shape, square)`).
+- **A loading bar that grows by time looks broken on a fast Mac:** record it as a known issue, do not slow loads.
+- **Check a flag's polarity by the branching code and a run** (NFSU2 video standard: non-zero is NTSC).
+
+### Installer and release
+
+- **Every action that deletes has the same guards,** in the deleting function (Remove lacked the running-game check).
+- **Never swap or migrate a running game; the last step is not stoppable.** Disc, App and Finish check for a process in the
+  app being replaced (in a multi-game repo only that game's).
+- **Mark a migration pending before the swap** (old version and hash of the old file), clear it after success, retry only
+  while the file is still the marked one. Keep a copy of the old settings: the new app may rewrite them at quit.
+- **Folder overrides win for every action** (`<PREFIX>_INSTALL_DIR` / `_DATA_DIR`); a run under another `HOME` with the
+  default app folder is refused.
+- **A copied player folder still points at the original:** `paths.ini` holds absolute paths. The shared installer refuses
+  Rebuild and Remove that would touch the original; the game itself does not check, so change `paths.ini` in a copy used
+  for tests.
+- **"Unchanged" is also true for two empty files:** upgrade and Rebuild tests need a filled settings file.
+- **A first install into a non-empty data folder** announces only paths that did not exist before.
+- **A long step must not look frozen:** `PROGRESS` every 2 s, `LOG` lines from the tool, a step bar and elapsed time
+  ([release-and-installer.md](release-and-installer.md#24-install-script-and-its-line-protocol)). Run the lifter's tools
+  with `-v`: they are silent for about 35 s. NFSU1 on an M1 Pro, shared machine: translate 120 s, compile 12 s, whole
+  install 135 s; show elapsed time, not an estimate.
+- **Python on the player's Mac runs as `-IB`** (`/usr/bin/python3` writes bytecode to `~/Library/Caches` even with `-I`).
+  `strip -S` the Swift binary and sign again (debug symbols hold the builder's folders). Make paths absolute before a
+  script changes directory.
+- **Installer window details:** the update screen's changelog list must not push the buttons off; wrapped items must not
+  be cut or show `**`; "delete saves" removes the empty player folder; the text says how to get the Command Line Tools,
+  not that the installer offers them.
+- **A timing test of Stop** fires from a thread of its own (the shared Dispatch pool is busy in parallel suites); wait on
+  the event rather than a fixed time.
+- **Release the DMG that was play-tested.** The installer carries `CHANGELOG.md`, so date the release before the last DMG
+  build and rerun `dmg_no_game_code` after it. A quarantined DMG needs `cp -c` and cleared extended attributes before
+  tests run it.
+- **Clear pre-release wording at release:** `git grep -nE 'release candidate|not released|not published|not tagged|not
+  pushed|not yet heard|listening test|version not set'` over port docs and the kit's game pages and games table (README
+  status and install step, CHANGELOG, AGENTS, `.recomp*.json`); validate `.recomp*.json` against the recomp.fyi schema.
+  In sibling docs link the released repo and version, not a branch.
+- **Overlay template faults a first port found:** a screenshot path read after it was freed (copy it); `overlay.cmake`
+  must not overwrite a preset `OVERLAY_PORT_VERSION`; the core takes the port's game folder
+  (`OverlayGameInfo.paths`, then `paths.ini`, then defaults); hint lines pick wording that fits; log every setting change
+  as `[overlay] <label> = <value>`; `compile_check.sh` treats SDL and Vulkan headers as optional. Pads: a PS1 digital pad
+  variant, host names in labels, glyphs by pad family.
+
+### Sharing code between games
+
+- **A shared fix goes into the kit first** ([shared-code.md](shared-code.md#the-rule)) and is decided per game: a mix or
+  dashboard default right for one title can be wrong for another (FlatOut dropped the LFE bin; NFSU keeps it at -3 dB for
+  three movie sounds). A fault found in one game: run the same path in the other at once.
+- **Diff a sibling from the fork point** (`git diff <fork>..HEAD` of the shared folders), then check each game-layer fix
+  against this game's code. Backports also find bugs back in the source: take them back and rerun its seeded races.
+- **Test the game's own answer before porting a host behaviour** (NFSU2's countdown pause rests on a clock NFSU1 does not
+  have before the green light).
+- **Parallel backports use one worktree and agent per repo;** keep the build dir until the release.
+- **Several games in one repo:** one installer and probe for N games (`installer.json` schema 2 with `games[]`; schema 1
+  still reads as one game); a known but unfinished game answers `not_ready`; test Remove isolation by comparing every
+  file of the other game before and after; keep the shared engine free of game names with a grep test; shared rows live in
+  one include file, one table, binary and table test per game
+  ([settings-overlay.md](settings-overlay.md#several-games-in-one-repo)).
+
+### Clean-room rewrite
+
+Method: [migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite).
+
+- A fact sheet that reads like a recipe (call order, log strings, fake return addresses, row recognition) carries the old
+  design over. A second person marks title facts against the old design before the writer sees it.
+- Measure with rare 6-gram containment against a baseline of unrelated files: plain containment is 0.69 to 0.84 for any C.
+
+### Several agents on one Mac
+
+- **One lock, one game at a time.** Untimed runs also wait while it is held; a timed run first waits for running games to
+  end. Trap on exit and never SIGKILL a holder; remove a stale lock only after checking no process of yours holds it.
+  Timing from a shared run makes no claim.
+- **Stop processes by id, never by name pattern.** `pkill -f PATTERN -u UID` on macOS reads the later options as more
+  patterns and stops nearly everything; runs active then are void, not failed.
+- `pgrep` compares only the first 16 characters of a name: use `ps -axo comm=`.
+- Use a throwaway `HOME` for every run of a built game, never the real saves.
+- Editing a running bash script breaks it: copy it first. Worktree symlinks need `.gitignore` entries without a slash.
