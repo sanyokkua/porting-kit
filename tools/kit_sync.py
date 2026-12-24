@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(KIT, 'shared', 'common', 'tools'))
 from kit_check import LOCK, ROOTS, differences, git, is_owned, split0, tracked  # noqa: E402
 
 
-LAYERS = ('common', 'vulkan', 'xbox')
+LAYERS = ('common', 'vulkan', 'ps2', 'xbox')
 
 
 class Refused(Exception):

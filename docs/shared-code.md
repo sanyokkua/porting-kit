@@ -15,7 +15,8 @@ copy, so each repo builds alone: no submodule, and nothing of the kit is fetched
 | Layer | Holds | Used by |
 |---|---|---|
 | `shared/common/` | overlay (core, input, SDL2 and Metal backends, Dear ImGui, font), installer app, `assemble_app.sh`, publish check, dependency build, their tests | every port |
-| `shared/vulkan/` | the overlay's Vulkan backend | PS2 and Xbox 360 ports |
+| `shared/vulkan/` | the overlay's Vulkan backend | Xbox 360 ports, until they draw with Metal |
+| `shared/ps2/` | `engine/ps2/`: translators, EE, IOP, SPU2, disc, memory card, renderer on Metal ([its README](../shared/ps2/engine/ps2/README.md)) | PS2 ports |
 | `shared/xbox/` | `engine/` (lifter, runtime, Metal renderer, kernel, sound, input, XDK hooks, step lock, Mac host), `games/common/`, probe and install steps, disc tools, kit and DMG scripts, tests | Xbox ports |
 
 Inside a layer, a file has the path it has in a port (`shared/xbox/engine/...` is the port's `engine/...`).
@@ -24,7 +25,7 @@ Inside a layer, a file has the path it has in a port (`shared/xbox/engine/...` i
 
 - `games/<id>/`: everything about one game (hooks, addresses, options, seeds, its tests, its settings migration).
 - `installer/installer.json`, the README, VERSION, CHANGELOG, notices, licences and `docs/`.
-- A port without the xbox layer also owns its `engine/`, `mac/`, `tools/`, `tests/` and `games/common/`, next to the common
+- A port without the xbox layer also owns its `engine/` (but `engine/ps2/` with the ps2 layer), `mac/`, `tools/`, `tests/` and `games/common/`, next to the common
   layer's files in them.
 
 [`../shared/owned.txt`](../shared/owned.txt) is the one list of owned files inside the shared folders.
