@@ -483,7 +483,7 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 - **A proof replay must not depend on host speed.** Every host-timed input the game thread sees is a split on a busy Mac:
   an APU on the wall clock (proof-run APU lock, off during movies), a stream poll on a slow disk, boot loader callbacks.
   A proof-run load sync must cover every completion the game thread observes (poll answer, callback, event). Test each
-  port.
+  port (NFSU, NFSU2 and FlatOut replayed identically with every core busy).
 - **A slow-disk switch reproduces a busy Mac every time** (CoS `HPCOS_FC_DELAY_US=20000`: the same split as the 1-in-5 one
   under CPU load). Then also prove under real load (`yes` per core).
 - **A bit-identical race needs three things off the host:** the step length (the lock), the readers of counters and random
@@ -531,7 +531,8 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 - **macOS App Nap slows a game whose window nobody sees** (about 40 fps after half a minute). Only an installed app shows
   it: test it, once with the window covered.
 - **Timed runs need a quiet Mac.** A game or build running alongside voids them; a busy app (a music player's window) can
-  stall a benchmark for hours, so tell the owner.
+  stall a benchmark for hours, so tell the owner. An NFSU2 frame-time A/B got one run at load 15 in 6.5 hours and was
+  stopped: A/Bs wait until no agent runs.
 - **A smooth Resolution Scale cap is measured per game** at its busiest replay segment, or marked unmeasured; the first
   run takes the lower of that cap and the display's step. M1 Pro: HP1 3x, CoS 7x (60 fps), NFSU 7x, NFSU2 6x, FlatOut 1
   and 2 8x (30 fps) ([settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17)).
@@ -577,7 +578,8 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
   scratch, never commit).
 - **A "crash" can be a quit.** A title that reboots to the dashboard (launch page type 1, reason 7) must get a failure and
   return to itself, not exit. The guest `RtlNtStatusToDosError` needs `STATUS_UNSUCCESSFUL` (317) and the refused launch
-  page must not stay readable by XGetLaunchInfo. Decide per game (NFSU2 keeps the exit, `RECOMP_DASHBOARD_LAUNCH=exit`).
+  page must not stay readable by XGetLaunchInfo. Decide per game (NFSU2 keeps the exit, `RECOMP_DASHBOARD_LAUNCH=exit`). Have a second reader check a kernel
+  change against the XBE before calling it done.
 - **Narrow a sound fault with the player's ears** (only at high revs? on fast changes?), then measure mix bins
   (`RECOMP_APU_BIN_STATS`) and output (RMS, peaks, share above the limiter's knee) before and after.
 - **Report every finished voice to the game, each in turn** (APU idle-voice trap). When only the first idle voice traps,
@@ -614,13 +616,16 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
   drawn at the new edges, and prove every picture setting with a seeded replay.
 - **A water or look fix is verified against the console,** not our old frame. Compare frame dumps by pixels (`cmp -i 54`
   skips the BMP header, whose `biSizeImage` differs between writers), and only when both are the same distance from their
-  step.
+  step (HP1 lake: full replay identical, 100 of 123 shots differed only in the FPS counter, 23 only where water is,
+  and a console longplay at the same places).
 - **A full-screen 2D page over a wide buffer needs its own clear** (else the sides alternate between old pictures).
 - **A 2D object that flies from the world to the HUD is blended between both placements.** Moving finished 2D vertices just
-  before submit changes no game state; prove which thread writes them and that the range is the title's own buffer.
+  before submit changes no game state; prove which thread writes them and that the range is the title's own buffer
+  (GoF: 4:3, 16:9 and Screen replays equal over 1,383 steps).
 - **A menu-to-game request is a number, not a flag:** each opening gets its own, 0 means closed.
 - **A settings file stores only what the player changed** (a row equal to the next start's default is removed; dependent
-  defaults are recomputed after load and Reset all). Otherwise a first-run Resolution Scale freezes.
+  defaults are recomputed after load and Reset all). Otherwise a first-run Resolution Scale freezes. Test: two starts with
+  nothing changed leave only the title line.
 - **Labels come from the renderer's own sizing** (one shared `render_width(base, pct, shape, square)`).
 - **A loading bar that grows by time looks broken on a fast Mac:** record it as a known issue, do not slow loads.
 - **Check a flag's polarity by the branching code and a run** (NFSU2 video standard: non-zero is NTSC).
@@ -629,7 +634,8 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 
 - **Every action that deletes has the same guards,** in the deleting function (Remove lacked the running-game check).
 - **Never swap or migrate a running game; the last step is not stoppable.** Disc, App and Finish check for a process in the
-  app being replaced (in a multi-game repo only that game's).
+  app being replaced (in a multi-game repo only that game's). A Stop during Finish once reported a rollback that did not
+  happen: the button is greyed and the script ignores signals.
 - **Mark a migration pending before the swap** (old version and hash of the old file), clear it after success, retry only
   while the file is still the marked one. Keep a copy of the old settings: the new app may rewrite them at quit.
 - **Folder overrides win for every action** (`<PREFIX>_INSTALL_DIR` / `_DATA_DIR`); a run under another `HOME` with the
@@ -670,7 +676,10 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
   dashboard default right for one title can be wrong for another (FlatOut dropped the LFE bin; NFSU keeps it at -3 dB for
   three movie sounds). A fault found in one game: run the same path in the other at once.
 - **Diff a sibling from the fork point** (`git diff <fork>..HEAD` of the shared folders), then check each game-layer fix
-  against this game's code. Backports also find bugs back in the source: take them back and rerun its seeded races.
+  against this game's code. Backports also find bugs back in the source (the carry for `fcmov` after `add`,
+  `publish_check` passing when `git ls-files` failed, a held direction repeating after an LB/RB jump, a zeroed launch
+  page read as a title launch): take them back and rerun its seeded races. "Not reached, not verified there" is a
+  result.
 - **Test the game's own answer before porting a host behaviour** (NFSU2's countdown pause rests on a clock NFSU1 does not
   have before the green light).
 - **Parallel backports use one worktree and agent per repo;** keep the build dir until the release.
