@@ -9,6 +9,7 @@ Phases, the play-test loop, working rules and the after-session routine. Strateg
 - Static recompilation, not emulation.
 - No game code or data in any commit or release: no discs, executables (`.xbe`, `.xex`, ELF), game files or generated
   code.
+- Code that knows no game lives in the kit's `shared/`; follow [the shared-code rule](shared-code.md#the-rule).
 - Self-contained repo: upstream vendored in `engine/` or `runtime/`, with the way it was made in `docs/upstream-patches/`. No clone
   or fetch at build time. Copy code with per-file provenance.
 - Own code first, MIT target: write it ourselves where we can, keep credits only for code we really use

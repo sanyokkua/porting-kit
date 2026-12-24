@@ -21,6 +21,9 @@ has no file for: `new_port.sh --platform-name <name> --platform-company <owner> 
 (options first), start `platforms/<console>.md` in the kit, and
 read [recompiler-and-runtime.md](../../recompiler-and-runtime.md) in full (§9 if no recompiler exists for the CPU).
 
+**Shared code:** a port's copy of `shared/` is never edited in the port; follow
+[the shared-code rule](../../shared-code.md#the-rule).
+
 ## The route: each phase has a required output
 
 Do the phases in order. A phase is done only when its output exists. Write the outputs into the port repo

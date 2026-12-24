@@ -3,8 +3,12 @@
 Code that does not depend on a game lives in [`../shared/`](../shared/) and nowhere else. Every port carries a byte-identical
 copy, so each repo builds alone: no submodule, and nothing of the kit is fetched by a build.
 
-**The rule:** a shared fix goes into the kit first, with its test. Then it goes to the ports, in batches. Never edit a shared
-file inside a port: the port's checks fail, and the next `pull` would overwrite a committed edit.
+## The rule
+
+- A shared fix goes into the kit first, with its test. Then it goes to the ports, in batches.
+- Never edit a shared file inside a port: the port's checks fail, and the next `pull` would overwrite a committed edit.
+- A port that differs from its `kit.lock` cannot push or build a DMG: `publish_check.sh` and `make_dmg.sh` stop.
+- A batch ends when `tools/kit_sync.py check` is clean over all ports.
 
 ## Layers
 

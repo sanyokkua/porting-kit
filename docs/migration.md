@@ -14,12 +14,13 @@ The owner sets the order. The plan as of 2026-12-14:
    names and `settings.toml` into the shared layout, with a one-time migration of saves and settings.
 4. New ports (for example NFS Most Wanted and Carbon) start on the template and need no migration.
 
-One port per branch; one agent per port ([agent-workflow.md](agent-workflow.md)).
+One port per branch; one agent per port ([agent-workflow.md](agent-workflow.md)). A port takes its shared code with
+`tools/kit_sync.py pull` and never edits it: [the shared-code rule](shared-code.md#the-rule).
 
 ## Checklist per port
 
 **Installer**
-- [ ] Copy the template's `installer/`. Fill `installer.json`: title, prefix, platform, steps and weights, targets, and
+- [ ] Take the shared `installer/` with `kit_sync.py pull`. Fill `installer.json`: title, prefix, platform, steps and weights, targets, and
       whether each target can move.
 - [ ] Probe: split the old `mac/import_disc.py` into the read-only probe (verdicts from its exit codes 3, 4, 5) and
       the copy step.
@@ -31,7 +32,7 @@ One port per branch; one agent per port ([agent-workflow.md](agent-workflow.md))
 - [ ] Remove `install.sh`, `clt.sh`, `progress.js`.
 
 **Overlay**
-- [ ] Copy the template's `overlay/`. Keep the backend and SDL adapter the port uses.
+- [ ] Take the shared `overlay/` with `kit_sync.py pull`. Keep the backend and SDL adapter the port uses.
 - [ ] Convert the options table (field mapping in [settings-overlay.md](settings-overlay.md#7-the-game-table-overlay_optionsh)):
       write `risk` for every row, set `tweak` on the rows that change the game, move rows to the five sections.
 - [ ] Controls list: the game's function for each console button and the default keys. Build the runtime's pad report
@@ -55,8 +56,8 @@ One port per branch; one agent per port ([agent-workflow.md](agent-workflow.md))
 - [ ] Upgrade path: a copy of a real player folder from the old installer is offered Rebuild, and saves and settings
       survive.
 - [ ] `tests/dmg_no_game_code.sh` and the release checklist ([release-and-installer.md](release-and-installer.md#9-release-checklist)).
-- [ ] Record in `docs/games/<game>.md` the date the port moved, and anything the template needed. Fix the template
-      in the kit too.
+- [ ] Record in `docs/games/<game>.md` the date the port moved, and anything the template needed. Fix the kit's
+      shared code or template too.
 
 ## Removing other ports' code: the clean-room rewrite
 
