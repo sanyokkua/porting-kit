@@ -190,6 +190,11 @@ add_executable(test_kernel_timer tests/test_kernel_timer.c)
 target_include_directories(test_kernel_timer PRIVATE ${XBOXRECOMP_DIR}/src/kernel ${XBOXRECOMP_DIR}/src)
 target_link_libraries(test_kernel_timer PRIVATE xboxrecomp)
 add_test(NAME kernel_timer COMMAND test_kernel_timer)
+# Threads that run guest code (USB controller, timer DPC, workers): their guest heap blocks come and go in a fixed order.
+add_executable(test_runtime_threads tests/test_runtime_threads.c)
+target_include_directories(test_runtime_threads PRIVATE ${XBOXRECOMP_DIR}/src/kernel ${XBOXRECOMP_DIR}/src)
+target_link_libraries(test_runtime_threads PRIVATE xboxrecomp)
+add_test(NAME runtime_threads COMMAND test_runtime_threads)
 # RtlUnwind through the kernel bridge: handlers run, and one without lifted code is named in the log.
 add_executable(test_rtl_unwind tests/test_rtl_unwind.c)
 target_include_directories(test_rtl_unwind PRIVATE ${XBOXRECOMP_DIR}/src/kernel ${XBOXRECOMP_DIR}/src)
