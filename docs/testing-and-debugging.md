@@ -39,6 +39,8 @@ progress. Rules (HP1 Xbox, 2026-12-19, where a split replay ran on for 25 minute
   `record_play.sh` checks every 5 s and prints `DIFFER at line N`). Report progress as "identical up to tick N", never
   as a tick count alone.
 - Before saying where a replay is, compare its last state line with the recording's line at the same tick.
+- A title whose menus Start presses cannot drive sets `"record_whole_session": true` in its `game.json`: the Xbox
+  `record_play.sh` then records and replays pad 1 from the first read, menus included.
 - Record the settings with the pad (`settings.ini` next to `pad.rec`) and start the replay with them; Tweaks change the
   world.
 - A fix to anything that changes world steps under a setting (a tweak that repeats ticks, a lifter fix, a load-timing
