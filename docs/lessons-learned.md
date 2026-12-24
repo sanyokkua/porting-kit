@@ -508,6 +508,12 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 - **A wrong speed at one frame rate: look for the game's own speed modes** (FlatOut at 60 fps ran at 78 %: the frame-time
   average tripped a quarter-speed mode through a lifter bug). Measure race clock against wall time at every offered rate.
 - **Check the title's own step floor before a 120 fps mode:** a 1/60 s floor makes 120 steps a second run at 2x.
+- **The same floor makes a 60 fps mode run fast** when the step is the last turn's own time: turns of 12 and 21 ms become 16.7 and 21
+  (HP2 PS2: 3 to 8 % fast, by fits; it felt like "two steps forward, one back"). Step by the mean of the last turns and balance the sum
+  of the steps against the time that passed. Look at the step the game made, not at the one it was given: it may scale and round it.
+- **Even steps also need even pictures.** A picture given to the screen as it is ready stands for one refresh of a 120 Hz screen, or for
+  three. A clock before the draw fixes it at every rate. A present time asked of the window system (`VK_GOOGLE_display_timing`) gained
+  little more in HP2 PS2, for up to a refresh of delay.
 - **Report a speed change as two numbers:** the steady size and the divergence. NFSU2 60 fps: 0.39 % slower, 100 km/h
   about 2.6 % later for an untouched car; after a collision seen only at 60 the race differed (a lap 13 % longer), which
   is chaos, not bias. FlatOut notes the same kind of deviation: 60 fps adds about 3 to 6 % to 60 and 100 km/h times, and
@@ -524,6 +530,11 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 - **A fix measured in one port can be a no-op in its sibling** (CoS had no stutter of that size): measure and say so.
 - **A suspected cause stays marked unverified until measured.** One thread-local per guest register was 35-45 % of load
   samples; a register block removed the boot freeze and cut game thread time 16 %, load frames unchanged.
+- **Compare two shaders on alternate frames of one run** (HP2 PS2): the same scene, load and GPU clock for both, where two runs differed
+  by more than the change. Then compare the pixels of pairs of frames.
+- **Read smoothness off the screen:** `vkGetPastPresentationTimingGOOGLE` (MoltenVK) says when each picture appeared; with the world's time
+  in each, the spread of (shown - world) over 13 pictures is the unevenness in ms. Times off the refresh grid mean a covered window.
+- **A console's texture filter imitated in a pixel shader is the first suspect when smoke slows a game.** Layers of smoke multiply it.
 - **`RECOMP_HITCH_PROF` makes its own hitches at 30 fps** (25 ms threshold, 33 ms frames): take frame times without it.
 - **Never pair swaps with presents by position around a stall:** count swaps minus presents or tag each frame. A forced
   stall can reach timeouts play never does (the 250 ms flip wait): check the log.

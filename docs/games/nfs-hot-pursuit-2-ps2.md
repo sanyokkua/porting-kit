@@ -5,9 +5,9 @@
 | Platform | PS2, see [PS2 notes](../platforms/ps2.md) |
 | Engine | EA Black Box, `bWare`: [nfs-blackbox](../engines/nfs-blackbox.md) |
 | Region / edition | USA, boot ELF `SLUS_203.62` |
-| Built on | [ZloiKILLER/nfshp2-port-win](https://github.com/ZloiKILLER/nfshp2-port-win) 0.14 (`da838179`), vendored in `engine/`; POSIX layer from [vitorinii/nfshp2-web](https://github.com/vitorinii/nfshp2-web) (MIT). No licence file upstream: its source is bundled under the port's GPL-3.0-or-later and credited everywhere |
+| Built on | [ZloiKILLER/nfshp2-port-win](https://github.com/ZloiKILLER/nfshp2-port-win) 0.14 (`da838179`), vendored in `engine/`; POSIX layer from [vitorinii/nfshp2-web](https://github.com/vitorinii/nfshp2-web) (MIT). No licence file at 0.14: its source is bundled under the port's GPL-3.0-or-later and credited everywhere. **Since 0.16 (2026-11-27) upstream is PolyForm Strict 1.0.0** (no changes, sharing or derived works without the author's written permission): take nothing from 0.15 or later, and ask the author before the next release |
 | Public repo | github.com/sanyokkua/nfs-hp2-ps2-port |
-| Latest release | v0.2.0, 2026-11-19 (v0.1.0 2026-11-18). 0.3.0 in progress, unreleased |
+| Latest release | v0.2.0, 2026-11-19 (v0.1.0 2026-11-18). 0.3.0 (kit overlay, installer and shared code; smoother races) is ready on a branch, unreleased |
 | Port type | static recompile of the PS2 program (9,433 functions); first port with the "installer builds the game on the player's Mac" model |
 
 ## Disc facts
@@ -37,6 +37,9 @@ table is kept on this page: see the repo's `docs/PORTING.md`.
 | App killed (SIGKILL) at launch | Homebrew MoltenVK copied into `build/deps` has a broken signature | `codesign -f -s -` |
 | Disc import misses files | `recursive_directory_iterator` does not follow a symlinked folder | APFS clones (`cp -Rc`) |
 | CLT clang cannot find the SDK | called directly | pass `-isysroot $(xcrun --show-sdk-path)` |
+| A race falls from 60 to 26 fps with a screen full of smoke or fire (forest fire on Scenic Drive) | the pixel shader did the GS's texture filter in integers, up to 8 texel reads a pixel | the GPU's own filter, cut to the GS's 1/255 steps; exact only near the alpha test's edge and for the sphere map. The scene pass costs 2 to 4 times less (alternate frames); 94.3 % of the samples equal, 5.5 % off by 1 of 255, none by more than 5 |
+| At 60 fps the race runs 3 to 8 % fast, and the car seems to surge and fall back | `PrepareRealTimestep` (0x1a33f0) steps by the main loop's last turn and rounds it up to 1/60 s: every second turn is short by a hair | `even_step.h`: the mean of the last eight turns, balanced against the steps the game took. The EE count is read as 300 MHz and corrected by 1.0167 (gp-29432) plus a remainder (gp-19584); work in the corrected time |
+| At 60 and 30 pictures stand for one refresh of a 120 Hz screen, or for three | each was given to the screen as it was ready | they go by a clock, 1/60 or 1/30 s apart, as the higher rates did |
 | Dev runs wrote `hp2.ini` and saves into the repo (once released in 0.1.0) | wrong working directory | dev script with its own player folder |
 
 Determinism gate: all 5 attract demos replay with 0 differing world checksums (5125, 3125, 3170, 3927, 2980 steps) at 60
@@ -45,11 +48,11 @@ game frames/s headless. The gate needs the headless build: in a real window scri
 ## Settings overlay rows shipped
 
 All rows live in `hp2.ini` (no keyed rows). See [settings overlay](../settings-overlay.md).
-**Display:** Window, Aspect Ratio, Resolution (dynamic), Render Scale, VSync, Frame Rate, Show FPS. **Graphics:** Draw
+**Graphics:** Window, Aspect Ratio, Resolution (dynamic), Render Scale, VSync, Frame Rate, Show FPS, Draw
 Distance, Level of Detail, Reflections, Shadows, Particles, Anti-aliasing, Anisotropic Filtering, Ambient Occlusion,
-Dithering, Brightness, Contrast, Gamma, Picture Defaults. **Audio:** Master Volume. **Controls:** Stick Dead Zone, Steering, Button
-Icons, Player 2, Gamepad Defaults, 15 keyboard rows, Keyboard Defaults. **Game:** Language, Debug Menu, four Cheats rows,
-Logs. The overlay is split into a shared core (SDL3) and a Vulkan render pass drawn after the picture: it LOADs the swapchain
+Dithering, Brightness, Contrast, Gamma, Picture Defaults. **Sound:** Master Volume. **Controls:** Stick Dead Zone, Steering, Button
+Icons, Player 2, Gamepad Defaults, 15 keyboard rows, Keyboard Defaults. **Tweaks:** Debug Menu, four Cheats rows. **Other:**
+Language, folders. The overlay is split into a shared core (SDL3) and a Vulkan render pass drawn after the picture: it LOADs the swapchain
 image, so the swapchain also needs COLOR_ATTACHMENT and TRANSFER_SRC usage. `pc_config_save` holds a lock, because the
 render thread and the game thread both save `hp2.ini`.
 
@@ -73,7 +76,8 @@ render thread and the game thread both save `hp2.ini`.
 
 ## Open
 
-- 0.3.0 work in progress.
+- 0.3.0 waits for the owner's play test and the licence question.
+- Smoothness was measured on one M1 Pro with other work on it.
 - Lighting versus PCSX2 never compared (reported brighter there); upstream has brightness, contrast and gamma rows.
 - A real A/B for "it feels slower" reports is the same demo replay in a window with the same ini, old and new build.
 - Release from this repo: local `main` pushes to GitHub's default `master`.
