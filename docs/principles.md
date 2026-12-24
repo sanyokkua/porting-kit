@@ -132,6 +132,8 @@ The facts per pad (Xbox, Xbox 360, Xbox One, PS1 to PS5) are in [gamepads.md](ga
 - **No port starts from another person's port.** The basis is this kit's shared code plus raw tools (recompilers,
   decompilers, disassemblers) and maintained libraries. Another port gives ideas and facts, never code. A port that
   still holds such code replaces it part by part, each part proven against the build before it.
+- **Metal directly.** New and migrated ports draw with Apple's Metal, not through Vulkan and MoltenVK. An older renderer
+  stays as the reference until the Metal one matches it in pictures, replays and measured frame times.
 - **Ideas are free.** A design, a flow or a method that is not patented can be used without credit. Credit is for
   code and assets.
 - **Public facts are not dependencies.** The common release of a game has the same addresses, function places, tables,
