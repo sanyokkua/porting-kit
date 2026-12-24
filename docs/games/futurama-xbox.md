@@ -8,7 +8,7 @@
 | Region / edition | USA (NTSC), title id `0x56550008` |
 | Built on | the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree (`6291b56`) plus later shared packages; the inherited unlicensed engine code written again |
 | Public repo | github.com/sanyokkua/futurama-xbox-port |
-| Latest release | v0.1.0, 2026-12-23 (first release) |
+| Latest release | v0.1.1, 2026-12-24 (the shared code of the kit). Before: v0.1.0, 2026-12-23 (first release) |
 
 **Status 2026-12-23:** installs from a DMG and plays. The owner's play test that day (about 10 minutes): level 1
 finished, level 2 started, saved between levels; rated good, 59.9 fps on average, clean quit. Two minor faults on wide

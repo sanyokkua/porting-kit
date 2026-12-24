@@ -132,7 +132,7 @@ fields got a picture, so the GPU draws 2x faster (and renders count a quarter of
 - The owner's other reports, judged original PS1 behaviour, not changed: objects switching level of detail as they
   come closer, polygons cut at the near plane. (Texture warp and vertex jitter: precise vertices, above.)
 - Link-cable 2P and movies not verified in this port.
-- Other discs of the family (NFS II, III, High Stakes, Porsche Unleashed) need overlays and CD-DA in the runtime (survey only).
+- The other discs of the family (NFS II, III, High Stakes, Porsche Unleashed) have their own pages and ports in the same repository.
 
 ## 60/120 fps and pause (2026-12-09)
 

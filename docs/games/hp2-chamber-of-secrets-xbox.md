@@ -7,7 +7,7 @@
 | Region / edition | USA (NTSC), XISO, 2,835 entries, 2.5 GB |
 | Built on | the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree at v0.1.0; controller design from [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) (MIT); reference [MiddleDucky/HP-COS-Xbox-Recomp](https://github.com/MiddleDucky/HP-COS-Xbox-Recomp) `f45cb33` (MIT; its addresses are NTSC = our disc); fork [Barthes-Recompiled/HP2-Recompiled](https://github.com/Barthes-Recompiled/HP2-Recompiled) for fast-forward ideas |
 | Public repo | github.com/sanyokkua/hpcos-xbox-port |
-| Latest release | v0.2.1, 2026-12-21. Earlier: 0.2.0 12-20, 0.1.4 11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc), 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
+| Latest release | v0.2.2, 2026-12-24 (the shared code of the kit). Before: v0.2.1, 2026-12-21. Earlier: 0.2.0 12-20, 0.1.4 11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc), 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
 
 **Status 2026-12-21 (0.2.1, released):** the 0.2.0 engine (kit installer, Picture, step lock) plus the HP1 port's engine
 fixes (lake modes, code audit, stutter fixes). Recordings replay identically; the

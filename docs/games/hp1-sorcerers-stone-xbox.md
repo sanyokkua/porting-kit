@@ -7,7 +7,7 @@
 | Region / edition | USA (En, Es), NTSC |
 | Built on | the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) with NFSU2-only files removed, NFSU2's lifter; reference [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) `f475af9c` (MIT) |
 | Public repo | github.com/sanyokkua/hp1-xbox-port |
-| Latest release | v0.2.0, 2026-12-21. Earlier: 0.1.6 11-29 (crash after the Ollivanders cutscene), 0.1.0 2026-11-22, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26, 0.1.5 11-28 |
+| Latest release | v0.2.1, 2026-12-24 (the shared code of the kit). Before: v0.2.0, 2026-12-21. Earlier: 0.1.6 11-29 (crash after the Ollivanders cutscene), 0.1.0 2026-11-22, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26, 0.1.5 11-28 |
 
 **Status 2026-12-21 (0.2.0, released):** new installer, Picture setting, shared engine fixes and later engine fixes: the lake (PROJECT3D divide, bump, signed textures), a code audit (lifter
 semantics, clock, races), stutter fixes (rumble waits, DPC and OHCI timing, event hand-off, guest-lock overhead) and a
