@@ -461,23 +461,26 @@ backport round need only VERSION, a player-facing CHANGELOG section, the checks,
 
 ## 10. Release notes style
 
-Short, honest, player-facing.
+Short and concise: exactly what was fixed, improved or changed. The release page and the version's CHANGELOG section hold the same text.
 
-- One short line per change the player can see: "Fixed texture blinking in the menu", "Added a brightness setting to the
-  overlay menu".
-- No history, no technical detail, no fixes ported from another game that never showed in this one.
-- If nothing visible changed: "Updated the port's runtime (and translation tools) to the latest version for better
-  stability. No visible changes in the game."
-- Then install or update in two lines, the SHA-256, and the legal line.
-- A first release adds short bullets: what you need, what is in this version, known limits, what it is built on.
-- The CHANGELOG entry (shown in the game or on the project page) uses the same lines. Details go to `docs/PORTING.md`.
-- A patch release: take the previous release's body (`gh release view -q .body`), swap "In this version" for the new
-  CHANGELOG entry, and update the versions, links and SHA-256.
-- "Installed an earlier version? Open the new installer and choose Rebuild" is the standard update line.
+```
+Fixes:
+- one short line per fix a player can notice
 
-Release body template:
+Improvements:
+- one short line per improvement
 
-```markdown
+Technical changes:
+- renderer, installer, shared code, translator
+
+Anything else important: how to update, a slower first start
+```
+
+- Leave out an empty group.
+- No comments about testing or who played it, no evidence, no history (that belongs in `docs/PORTING*.md`), no fix ported from
+  another game that never showed in this one.
+- The DMG carries the CHANGELOG: write its final text and date first, then build the DMG from the release commit.
+
 ## What you need
 Apple Silicon Mac, macOS 15 or later, Command Line Tools (if they are missing, the installer says how to get them), your own disc image of <Game>.
 
