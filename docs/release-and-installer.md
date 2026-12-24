@@ -478,6 +478,7 @@ Anything else important: how to update, a slower first start
 
 - Leave out an empty group. The standard update line: "Already installed? Open the new installer and choose **Rebuild**: it does not ask for
   the disc again. Your saves and settings stay."
+- Last line on the release page: "You need your own disc image: no game code or data is included."
 - Attach the DMG and its `.sha256`.
 - No comments about testing or who played it, no evidence, no history (that belongs in `docs/PORTING*.md`), no fix ported from
   another game that never showed in this one.
