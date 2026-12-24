@@ -476,24 +476,9 @@ Technical changes:
 Anything else important: how to update, a slower first start
 ```
 
-- Leave out an empty group.
+- Leave out an empty group. The standard update line: "Already installed? Open the new installer and choose **Rebuild**: it does not ask for
+  the disc again. Your saves and settings stay."
+- Attach the DMG and its `.sha256`.
 - No comments about testing or who played it, no evidence, no history (that belongs in `docs/PORTING*.md`), no fix ported from
   another game that never showed in this one.
 - The DMG carries the CHANGELOG: write its final text and date first, then build the DMG from the release commit.
-
-## What you need
-Apple Silicon Mac, macOS 15 or later, Command Line Tools (if they are missing, the installer says how to get them), your own disc image of <Game>.
-
-## Install
-Open the DMG, run the installer, pick your disc image. First run: System Settings > Privacy & Security > Open Anyway.
-
-## In this version
-- <one line per visible change>
-
-## Known limits
-- <short bullets>
-
-Built on <upstream projects>.
-SHA-256: `<hash>`
-No game code or data is included. <Game> and its names belong to their owners; this is an unofficial fan project.
-```
