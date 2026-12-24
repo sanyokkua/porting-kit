@@ -43,6 +43,11 @@ dispatch = set()
 if os.path.isfile(os.path.join(GEN, "recomp_dispatch.c")):
     with open(os.path.join(GEN, "recomp_dispatch.c"), errors="replace") as f:
         dispatch = {int(va, 16) for va in ENTRY.findall(f.read())}
+FAILED = re.compile(r"/\* FAILED[^*\n]* at 0x([0-9A-F]{8}) \*/")    # the lifter's empty body: in the table, but no code
+for name in os.listdir(GEN) if os.path.isdir(GEN) else ():
+    if name.endswith(".c"):
+        with open(os.path.join(GEN, name), errors="replace") as f:
+            dispatch -= {int(va, 16) for va in FAILED.findall(f.read())}
 
 
 def lost_arm(lines, i, table, want):

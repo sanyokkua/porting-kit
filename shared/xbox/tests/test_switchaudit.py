@@ -99,6 +99,13 @@ class ShortSwitch(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn("0 short (0 outside alias copies), 1 whole through the dispatch table", r.stdout)
 
+    def test_an_arm_whose_lift_failed_is_still_short(self):
+        SwitchAudit.write(self, "build/gen/gx/recomp_0001.c",
+                          "/* FAILED: sub_%08X at 0x%08X */\nvoid sub_%08X(void) { }\n" % ((ARMS[0],) * 3))
+        r = self.audit(0x11000, ARMS[0])
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("SHORT sub_00011000", r.stdout)
+
     def test_an_arm_that_is_nowhere_is_still_short(self):
         r = self.audit(0x11000, ARMS[1])
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
