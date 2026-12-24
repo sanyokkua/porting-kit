@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """tools/switchaudit.py <game id>: does every lifted jump table keep all its arms?   (.venv: capstone)
 
-For each `switch: N entries` in the generated code (engine/gen/<id>, or RECOMP_GEN_DIR), finds the indirect jump that
+For each `switch: N entries` in the generated code (build/gen/<id>, or RECOMP_GEN_DIR), finds the indirect jump that
 reads the table (`jmp [reg*4 + table]`) in the XBE and the table's bound from the code before it:
   direct     `cmp reg, K; ja/jae` on the index: K+1 entries (K for jae)
   byte map   `movzx reg, byte [x + map]` after such a cmp: the largest byte of map[0..K], plus one
@@ -11,7 +11,7 @@ words read as arms of this one, never taken. A lifted switch with fewer arms tha
 indirect-call table, where nothing is lifted: an [ICALL] miss at run time. A seed inside the function (it splits the
 body and the lifter ends a table at the first arm outside its piece) is the usual cause. Lines whose jump sits in a
 function's alias copy are marked `alias`: those bodies run only if something jumps into that second entry.
-Env: GAME_XBE (default game/<id>/default.xbe). Exit 1 on a short switch outside alias copies."""
+Env: GAME_XBE (default game/<id>/default.xbe). Exit 1 on a short switch outside alias copies, or when no switch is found."""
 import bisect, glob, json, os, re, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,7 @@ if len(sys.argv) != 2:
     sys.exit(__doc__)
 GAME = sys.argv[1]
 XBE = os.environ.get("GAME_XBE", os.path.join(R, "game", GAME, "default.xbe"))
-GEN = os.environ.get("RECOMP_GEN_DIR", os.path.join(R, "engine/gen", GAME))
+GEN = os.environ.get("RECOMP_GEN_DIR", os.path.join(R, "build/gen", GAME))
 secs = load(XBE)
 fs = json.load(open(os.path.join(R, "engine/xboxrecomp/tools/disasm/output/functions.json")))
 ranges = sorted((int(f["start"], 16), int(f["end"], 16)) for f in fs)
@@ -167,6 +167,8 @@ for path in sorted(glob.glob(os.path.join(GEN, "recomp_*.c"))):
         if want is not None and n < want and not alias:
             bad += 1
 
+if not total:
+    sys.exit(f"switchaudit: no switches found in {GEN} (not lifted yet, or another folder: RECOMP_GEN_DIR)")
 ok = sum(1 for r in rows if r[3] == r[2])
 unk = [r for r in rows if r[3] is None]
 short = [r for r in rows if r[3] is not None and r[2] < r[3]]
