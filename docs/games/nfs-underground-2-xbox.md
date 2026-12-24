@@ -7,13 +7,13 @@
 | Region / edition | USA, title id `0x4541005A`. PAL needs its own lift (`engine/tools/regen_pal.sh`) |
 | Built on | myUdav4iik/nfsu2-ios `85d2cbf` (nfsu2-sw v0.5.13 by antoxa2584x + Apple host `src/apple/` + `nv2a_metal`) and the xboxrecomp lifter; engine patches from NFSU2Deadware (MIT) |
 | Public repo | github.com/sanyokkua/nfsu2-xbox-port |
-| Latest release | v0.2.1, 2026-12-19 (FlatOut backport: lifter, kernel, renderer, sound, the three-zone menu; Xbox Live account creation still quits by design, `RECOMP_DASHBOARD_LAUNCH=exit`). v0.2.0 2026-12-17 (the kit migration). v0.1.5 2026-11-28 (Frame Rate help text). 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26 |
+| Latest release | v0.2.3, 2026-12-21 (HP1 sync). v0.2.2 2026-12-20 (CoS speed fix). v0.2.1 2026-12-19 (FlatOut backport: lifter, kernel, renderer, sound, the three-zone menu; Xbox Live account creation still quits by design, `RECOMP_DASHBOARD_LAUNCH=exit`). v0.2.0 2026-12-17 (the kit migration). v0.1.5 2026-11-28 (Frame Rate help text). 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26 |
 | Migration to the kit's installer, overlay and own code | done (2026-12-15 to 2026-12-16), released as v0.2.0 on 2026-12-17 after owner play test round 2 on 2026-12-16/17 (details below). Method: [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), model: [NFSU1](nfs-underground-xbox.md#the-migration-to-the-kit-in-short-v020-2026-12-14-to-2026-12-15) |
 | Role | **the reference Xbox port**: the settings overlay, installer kit and engine are copied from here |
 
 ## The migration to the kit, in short (branch `migrate/kit-0.2.0`, 2026-12-15 to 2026-12-16)
 
-The second port moved after the NFSU1 pilot, in the same order. Not released: the branch waits for the owner's play test.
+The second port moved after the NFSU1 pilot, in the same order. Released as v0.2.0 on 2026-12-17.
 
 1. **Installer and overlay:** the kit's SwiftUI installer and ImGui overlay replaced the bash/JXA installer and the
    Settings window; the game's saves moved out of `game/` (`UDATA`/`TDATA` of title id `4541005a`). Two template

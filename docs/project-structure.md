@@ -20,7 +20,10 @@ Related: [release-and-installer.md](release-and-installer.md), [licensing-and-cr
   installer/           the kit's installer app (Package.swift, Sources/, Tests/), installer.json, probe, install_steps.sh;
                        ports not yet migrated: install.sh, clt.sh, progress.js
   overlay/             the kit's overlay: core/, input/, sdl/, metal/ or vulkan/, <game>_options.cpp, third_party/imgui, fonts/
-  mac/                 import_disc.py, xiso.py, build_game.sh, assemble_app.sh, make_icon.sh, app plist
+  mac/                 build_game.sh, assemble_app.sh, make_icon.sh and the disc copy step (Xbox: copy_disc.py,
+                       xdvdfs.py, xbe_check.py; other platforms write their own)
+  games/<id>/          what belongs to one game (section 11)
+  kit.lock             which files are the kit's shared code, and from which commit (shared-code.md)
   tools/               kit.py, make_dmg.sh, publish_check.sh, smoke.sh, make_source_archive.sh, build_deps.sh
   tests/               dmg_no_game_code.sh, unit tests, instruction tests
   scripts/             setup and build helpers (setup_tools.sh, build_ffmpeg.sh; in the SpeedBreaker tree also macos/build_deps.sh)

@@ -68,8 +68,8 @@ Details per item: [hardware.md](hardware.md).
 ## 4. Known defects (open on 2026-12-21)
 
 Found by an audit (sanitizers, static checks, Codex review) on HP1 on 2026-12-20. Branch `fix/hp1-audit` in the HP1
-repo held the first fixes; by 2026-12-21 they and the follow-up are on local `main` in HP1 and in Chamber of Secrets (not
-released). "On the branch" below means that branch; "fixed 2026-12-21" is the state after the merge.
+repo held the first fixes; by 2026-12-21 they and the follow-up were merged in HP1 and in Chamber of Secrets (released as HP1
+0.2.0 and Chamber of Secrets 0.2.1). "On the branch" below means that branch; "fixed 2026-12-21" is the state after the merge.
 
 | # | Area | Defect | State |
 |---|---|---|---|

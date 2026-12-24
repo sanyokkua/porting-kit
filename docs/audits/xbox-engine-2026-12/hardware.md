@@ -175,7 +175,7 @@ Docs: XDK headers/libs (D3D8 `D3DDevice_*`, DSOUND, XAPI) are not public; use xe
 | 7.6 | DSound DSP post | posts a command to the DSP (stand-in) | `xdk_dsound_dsp_post` | none | none | XDK DSOUND | same | |
 | 7.7 | AC'97 channel reset | NABM reset/re-arm/unlock return-address trick | `xdk_ac97_reset` | none | none | Intel AC'97 | same | depends on three return-address offsets per build (`XdkAddrs`) |
 | 7.8 | Per-game hooks | game logic hooks (loader order, cutscenes, menus, wide-view etc.) | `games/<id>/hooks.c`, `src/nfsu*_hooks.c`, `src/recomp_manual.c` | HP1: `games/hp1/tests/test_hp1_logic.c`; U1/U2: `nfsu*_logic_test.c`, `*_options_test.c`, `*_table_test.cpp`, `*_key_test.cpp`, `*_pad_test.cpp`; FO: none seen | | n/a | per game | not engine-level |
-| 7.9 | Hook discovery tooling | `tools/sigmatch.py`, `stubcheck.py`, `seedcheck.py`, `xdis.py` (GoF/PoA) | `tools/` | none | | | same in all (GoF/PoA also `xdis.py`, `addseed.py`) | no list of "XDK functions every port must hook" checked against a second reference per XDK build |
+| 7.9 | Hook discovery tooling | `tools/sigmatch.py`, `stubcheck.py`, `seedcheck.py` | `tools/` | none | | | same in all (GoF/PoA then also `xdis.py`, `addseed.py`; not in `shared/`) | no list of "XDK functions every port must hook" checked against a second reference per XDK build |
 
 ## 8. Platform / Mac host
 

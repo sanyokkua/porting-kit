@@ -7,10 +7,10 @@
 | Region / edition | USA (NTSC), XISO, 2,835 entries, 2.5 GB |
 | Built on | the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree at v0.1.0; controller design from [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) (MIT); reference [MiddleDucky/HP-COS-Xbox-Recomp](https://github.com/MiddleDucky/HP-COS-Xbox-Recomp) `f45cb33` (MIT; its addresses are NTSC = our disc); fork [Barthes-Recompiled/HP2-Recompiled](https://github.com/Barthes-Recompiled/HP2-Recompiled) for fast-forward ideas |
 | Public repo | github.com/sanyokkua/hpcos-xbox-port |
-| Latest release | v0.1.4, 2026-11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc). Earlier: 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
+| Latest release | v0.2.1, 2026-12-21. Earlier: 0.2.0 12-20, 0.1.4 11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc), 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
 
-**Status 2026-12-21:** the 0.2.0 engine (kit installer, Picture, step lock) plus the HP1 port's engine fixes (lake modes,
-code audit, stutter fixes) are on local `main` (0.2.1, not released). Recordings replay identically; the
+**Status 2026-12-21 (0.2.1, released):** the 0.2.0 engine (kit installer, Picture, step lock) plus the HP1 port's engine
+fixes (lake modes, code audit, stutter fixes). Recordings replay identically; the
 game draws only texture modes 0 and 1 in the places tested, so the lake change is not reached or verified here, and it had
 no stutter of HP1's size (p95 -0.7 ms). Found here and shared: the KeTickCount first-sample bug near the host's clock
 wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause not found. See

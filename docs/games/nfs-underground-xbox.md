@@ -7,7 +7,7 @@
 | Region / edition | USA, title id `0x45410047` |
 | Built on | antoxa2584x/nfsu1-sw `d597e08f` (v0.4.0; Linux/Switch; a fork of nfsu2-sw with the same `NFSU2_*` glue names), plus the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) |
 | Public repo | github.com/sanyokkua/nfsu-xbox-port |
-| Latest release | v0.2.2, 2026-12-19 (FlatOut backport: lifter, kernel, renderer, sound, the three-zone menu). v0.2.1 2026-12-17 (NFSU2 backport), v0.2.0 2026-12-15 (the kit migration). Earlier: 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-28 |
+| Latest release | v0.2.4, 2026-12-21 (HP1 engine and overlay/installer sync). v0.2.3 2026-12-20 (CoS speed fix). v0.2.2 2026-12-19 (FlatOut backport: lifter, kernel, renderer, sound, the three-zone menu). v0.2.1 2026-12-17 (NFSU2 backport), v0.2.0 2026-12-15 (the kit migration). Earlier: 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-28 |
 | Migration to the kit's installer, overlay and own code | done, released as v0.2.0 on 2026-12-15 (the pilot); method in [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), summary below |
 
 ## The migration to the kit, in short (v0.2.0, 2026-12-14 to 2026-12-15)

@@ -16,43 +16,46 @@ Engine notes: [../engines/nfs-blackbox.md](../engines/nfs-blackbox.md), [../engi
 
 ## 1. What the stack is
 
-All Xbox ports share one engine tree, vendored into each port repo's `engine/`, with the same overlay and installer kit.
+All Xbox ports carry one engine, overlay and installer, byte-identical copies of the kit's `shared/common`,
+`shared/vulkan` (not used by Xbox) and `shared/xbox` ([shared-code.md](../shared-code.md)).
 
 | Part | What | Where (in each port repo) |
 |---|---|---|
 | Lifter | [sp00nznet/xboxrecomp](https://github.com/sp00nznet/xboxrecomp) (MIT): Python + capstone, turns the x86 XBE into C (`sub_XXXXXXXX` functions, ~250 per generated file) | `engine/xboxrecomp/tools/recomp/lifter.py` |
 | Guest memory | at the Xbox's own addresses, little-endian: no byte swapping, compiles natively for arm64 | `xbox_memory_layout.c` |
 | Kernel / XAPI | HLE kernel bridge (threads, events, files, timers, DPCs), Win32 compat | `engine/xboxrecomp/src/...`, `kernel_bridge.c`, `win32_compat.c` |
-| GPU | NV2A push-buffer executor → Metal backend (`nv2a_metal`, MSL generated per vertex program / combiner) | `src/nv2a/nv2a_pb_exec.c`, `src/nv2a_metal/` |
+| GPU | NV2A push-buffer executor → Metal backend (`nv2a_metal`, MSL generated per vertex program / combiner) | `src/kernel/nv2a_pb_exec.c`, `src/nv2a_metal/` |
 | Audio | xemu APU (LGPL), relinked on the player's Mac | `apu*` |
 | Input | emulated USB pad fed from SDL (sdl2-compat on SDL3); keyboard; scripted pad | `src/input/xinput_device.c` |
 | Host | Apple host from [myUdav4iik/nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios) (`src/apple/`): window, menu, player folder | `engine/src/apple/` |
-| Game layer | hand-written per game: `recomp_manual.c` (overrides by address), `main.c`, options table | `engine/src/` |
+| Game layer | hand-written per game: `hooks.c` (overrides by address), `game.c`, `options.cpp`, seeds | `games/<id>/` |
 
 Lineage of the engine tree: antoxa2584x/nfsu2-sw → myUdav4iik/nfsu2-ios (Apple host + Metal) → the engine patches of
 NFSU2Deadware minus the asset ones → the NFSU2 port's `engine/` → copied (git archive) into each later port, each with
 its own game files. `docs/upstream-patches/` in each repo records how `engine/` was made. See
 [../references.md](../references.md).
 
-**Fix once, backport to all.** Every engine-level fix found in one game (lifter, kernel, renderer, input) applies to
-the others. Mark the change in the commit and list it in each repo's CHANGELOG. Known gaps and by-design differences
-(status at the time of writing; check each repo):
-- A PulseEvent fix (`ev_waiters`, pulse tokens in `win32_compat.c`) exists in one port only.
+**Fix once, in the kit.** Every engine-level fix found in one game (lifter, kernel, renderer, input) applies to the
+others: it goes into `shared/` first, then to the ports ([shared-code.md](../shared-code.md)). List it in each repo's
+CHANGELOG. Known gaps and by-design differences:
+- A PulseEvent fix (`ev_waiters`, pulse tokens in `win32_compat.c`) was made in one port before the shared code; the
+  shared code holds nothing by that name (not verified whether the case is covered).
 - Some engine code is title-specific by design: the W-buffer/AO linear mode, the fog unit, InsertCallback hold and the
   viewport constants 58/59 (older XDK only) came from one older-XDK title.
 
 ## 2. Bring-up order for a new Xbox game
 
-1. **Disc:** extract the XISO (`mac/xiso.py`; extract-xiso ignored `-d` once, check where it extracted), note the
+1. **Disc:** copy the game files (`mac/copy_disc.py`, reads the image with `mac/xdvdfs.py`), note the
    `default.xbe` SHA-1, title id, XDK version, entry point and `.text` size. Different dumps differ in media-patched
    `.text` bytes, so plan a section-digest check (`mac/xbe_check.py`), not a whole-file hash.
-2. **Copy the closest port's tree** (same XDK era if possible), remove the other game's hooks from `recomp_manual.c`, and
-   give optional title hooks weak no-op *definitions* (Mach-O can't link an undefined weak reference).
+2. **Start the port** ([start-a-new-port.md](../start-a-new-port.md)); take hooks to copy from the closest game's
+   `games/<id>/` (same XDK era if possible). Give optional title hooks weak no-op *definitions* (Mach-O can't link an
+   undefined weak reference).
 3. **XDK glue by signature:** the runtime hooks a few XDK library functions by address (memmove, `D3D_BlockOnTime`,
    vblank ISR, PGRAPH ISR/handler, D3D DPC, DSOUND DSP post, AC'97 reset, D3D device pointer, XInput entry points). Find
    them with `tools/sigmatch.py` (capstone; masks 4-byte imm/disp and relative branches) against a port where they are
    known; confirm with two references. When the XDK differs, match by prologue pattern and disassemble side by side
-   (`tools/xdis.py <xbe> <va> [n]`). XDK builds seen so far: 5028, 5558, 5659, 5849 (several titles share 5849 and the
+   (capstone). XDK builds seen so far: 5028, 5558, 5659, 5849 (several titles share 5849 and the
    same glue matches by signature).
 4. **Lift and link** (`engine/tools/regen.sh`; `LIFT_ONLY=1` to only lift; the repo's `.venv/bin` first in `PATH` for
    capstone). Lift takes about 1 minute.
@@ -62,7 +65,7 @@ the others. Mark the change in the commit and list it in each repo's CHANGELOG. 
 How it went in finished ports (calibration):
 - **NFS Underground:** the Apple host + Metal delta of the NFSU2 upstream applied straight onto the NFSU1 upstream (same
   backend interface); the lift took 82 s (12,899 functions, 52 C files) and the first build booted and raced at 60 fps.
-  Everything in the other game's `recomp_manual.c`/`main.c` that writes its addresses (frame clock, draw distance, LOD, HUD)
+  Everything in the other game's hook file and `main.c` that writes its addresses (frame clock, draw distance, LOD, HUD)
   needed new reverse engineering.
 - **HP1 Sorcerer's Stone:** lift 59 s, linked first try after two weak no-op definitions; then about twenty bring-up bugs,
   each a black screen or a hang, in a public-recomp-guided order. XDK glue matched by masked signatures from two ports.
@@ -77,7 +80,7 @@ The static pass misses functions that follow a jump table, follow data or paddin
 or a DPC object, or are tail-jump targets. A missed function shows up in one of two ways:
 
 - **`[ICALL] Failed to resolve VA 0x...`** in the log (an indirect call into code the dispatch table lacks). Grep every
-  run's log for it and seed each address in `engine/config/seed_functions.json`.
+  run's log for it and seed each address in `games/<id>/seed_functions.json`.
 - **An empty stub in `gen/recomp_stubs_unresolved.c`** (a direct call or jump target the lifter didn't lift). These are
   silent and far worse: a stub on a shared function exit (`pop esi; pop ebp; pop edi; ret`) returns with esp 12 bytes
   short and wrong registers, and the caller crashes or freezes much later (a door crash in Chamber of Secrets). A stub on
@@ -127,10 +130,10 @@ More rules:
 - Final audit: dispatch count == `functions.json`; no table jump left except data function tables.
 - When a public recomp of the same game exists, compare its seed and function lists first (`icall_seeds.json`,
   `ntsc_functions.json`), mapping PAL and NTSC addresses when needed.
-- Tools: `tools/seedcheck.py` (prev byte, enclosing function, first instructions), `tools/addseed.py`, `tools/relift.sh`,
-  `tools/stubcheck.py`, `tools/sigmatch.py`, `tools/xdis.py` (availability varies by port).
-- Some lifted functions branch on their caller's flags; patch them after every lift (`engine/tools/patch_gen.py` in
-  Chamber of Secrets, shipped in its kit).
+- Tools: `tools/seedcheck.py` (prev byte, enclosing function, first instructions), `tools/seed_icalls.sh`,
+  `tools/relift.sh`, `tools/stubcheck.py`, `tools/switchaudit.py`, `tools/sigmatch.py`, `tools/immscan.py`.
+- Some lifted functions branch on their caller's flags. The shared lifter hands the flags over; Chamber of Secrets 0.1.x
+  patched them after the lift with a script (`patch_gen.py`, not in the shared tools).
 
 ## 4. Lifter bugs found so far (check every new title for the same class)
 
@@ -145,7 +148,8 @@ every memory operand size each x87 op gets:** an unhandled size falls through si
   masked, round to nearest). Observed: values like a normalised stick land on exactly ±1, which exposes edge cases.
 - **xmm `pxor`/`pand`/`pandn`/`por` were a comment, so they did nothing** (fixed 2026-12-22 in the HP1 tree, with all SSE
   compare predicates, `ldmxcsr`/`stmxcsr`, four-lane `sqrtps`/`rsqrtps`/`rcpps` and the SSE2 word forms). Flush-to-zero is a
-  per-game option (`SSE_FZ=1` in `lift.env`). The fix changes the lift of FlatOut 1 and 2 and NFSU2; not backported yet.
+  per-game option (`SSE_FZ=1` in `lift.env`). The fix changes the lift of FlatOut 1 and 2 and NFSU2. The shared lifter has it; FlatOut 0.1.2
+  and NFSU2 0.2.3 predate it.
 - **Switch tables were cut at 256 entries**; now read as far as the title's range check allows.
 - Not yet ported from a public Windows recomp: `RECOMP_FP_PC` precision control.
 
@@ -443,8 +447,8 @@ a game.
 - **LB = White, RB = Black** (as xemu does); keyboard Q = White, E = Black.
 - **Stick range compensation:** a fixed 0.65 range made a 65 % push read as full (92 % of moving stick readings at full in
   one log, the walk band squeezed into a small part of the travel). Use a per-direction learned range (8 directions, min
-  0.60; `stick_range_at` in `stick_deadzone.h`; `RECOMP_STICK_RANGE=<fraction>` fixes it, `1` turns it off). First in one port; the backport to the older Xbox
-  ports was in progress at the time of writing (check each repo).
+  0.60; `stick_range_at` in `stick_deadzone.h`; `RECOMP_STICK_RANGE=<fraction>` fixes it, `1` turns it off). In the shared pad code; a game turns it on with
+  `game_stick_range()` (`games/<id>/game.c`).
 - Controller events latch presses until the next read, and a press is held for at least 2 game reads
   (`RECOMP_PAD_MIN_READS`): 17 ms taps were lost.
 - Radial stick dead zone (`engine/xboxrecomp/src/input/stick_deadzone.h`, about 11 %, rescaled to keep full range) on the
