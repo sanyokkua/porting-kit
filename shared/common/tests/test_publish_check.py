@@ -79,7 +79,8 @@ class PublishCheck(PublishCase):
         code, fails = self.check()
         self.assertEqual(code, 1)
         for rel in rels:
-            self.assertTrue(any(l.endswith(rel) for l in fails), (rel, fails))
+            # without case: on a Mac volume "Data/a.bin" lands in an earlier game's "data" folder
+            self.assertTrue(any(l.lower().endswith(rel.lower()) for l in fails), (rel, fails))
 
     def test_a_broken_game_config_fails_closed(self):
         self.write("games/gx/game.json", json.dumps({"copy": ["art"], "data_files": ["*.pak"]}))
