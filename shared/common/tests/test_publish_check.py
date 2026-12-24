@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 import unittest
 
+from disc_sample import sample
+
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
 
@@ -68,7 +70,10 @@ class PublishCheck(PublishCase):
             with open(os.path.join(REPO, "games", gid, "game.json")) as f:
                 game = json.load(f)
             rels += [name + "/a.bin" for name in game["copy"] if name != "default.xbe"]
-            rels += ["x/" + pattern.replace("*", "level") for pattern in game["data_files"]]
+            for pattern in game["data_files"]:
+                name = sample(pattern)                  # one that does not start with "*" matches from the top only
+                if name:
+                    rels.append("x/" + name if pattern.startswith("*") else name)
         for rel in rels:
             self.write(rel)
         code, fails = self.check()
