@@ -30,6 +30,20 @@ Related: [project-structure.md](project-structure.md), [release-and-installer.md
 The installer app carries `LICENSES/` in its kit (`Contents/Resources/kit/licenses/`) and the installed app carries it in `Contents/Resources/licenses`, with a
 README that names the version, source archive and SHA-256 of each library built for the app.
 
+### Dependencies of the shared Xbox code
+
+Checked against the files in `shared/` and `LICENSES/` on 2026-12-24. Full rows and credits:
+[../THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+| Dependency | Licence | Used for | Changed by us |
+|---|---|---|---|
+| xboxrecomp (sp00nz) | MIT | Xbox lifter and runtime (`shared/xbox/engine/xboxrecomp`) | yes, heavily |
+| xemu APU | LGPL, "2.1-or-later" in the notices; the file headers say "version 2 ... or any later version" | sound chip (`xboxrecomp/src/apu`); linked on the player's Mac | yes |
+| Dear ImGui 1.92.9 | MIT | overlay drawing | no (not compared with the upstream release) |
+| SDL3 3.4.16 and sdl2-compat 2.32.74 | Zlib (not verified here: the texts come with the archives, not the kit) | window, input, sound; fetched by `build_deps.sh`, pinned by SHA-256 | install names only |
+| Capstone 5 (`capstone<6`) | BSD-3-Clause | the lifter's disassembler; fetched with pip, copied into the installer kit | no |
+| Roboto Medium | Apache-2.0 | overlay font | no |
+
 ## 3. Provenance and upstream credits
 
 What needs a credit and what does not ([principles.md](principles.md#3-our-own-code)):
