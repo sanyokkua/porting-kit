@@ -333,6 +333,14 @@ target_include_directories(test_steplock_site PRIVATE src src/common tests/lifte
                            ${XBOXRECOMP_DIR}/templates/runtime)
 add_test(NAME steplock_site COMMAND test_steplock_site)
 
+# The XDK hooks' memmove (xdk/xdk_hooks.c): the linker drops the rest of the file.
+add_executable(test_xdk_memmove tests/test_xdk_memmove.c)
+target_include_directories(test_xdk_memmove PRIVATE src tests/lifted_stub ${XBOXRECOMP_DIR}/src
+                           ${XBOXRECOMP_DIR}/templates/runtime)
+target_compile_options(test_xdk_memmove PRIVATE -fno-strict-aliasing -fwrapv)
+target_link_options(test_xdk_memmove PRIVATE -Wl,-dead_strip)
+add_test(NAME xdk_memmove COMMAND test_xdk_memmove)
+
 # Which 2D elements are one piece in the wide view (engine/src/common/wideview_logic.h).
 add_executable(test_wideview_logic tests/test_wideview_logic.c)
 target_include_directories(test_wideview_logic PRIVATE src/common)
