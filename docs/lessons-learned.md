@@ -705,6 +705,15 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
   one include file, one table, binary and table test per game
   ([settings-overlay.md](settings-overlay.md#several-games-in-one-repo)).
 
+### Proving settings (Hot Pursuit 2 PS2, 2026-12-24)
+
+- Look at every row's picture, easter eggs too: two of 40 were broken and no test had said so. Motion Blur read the picture it was drawn into
+  (lines along the GPU's tiles, only without MSAA or a later effect); Chrome Cars changes the blend of the reflections, which the renderer had
+  as a constant. A state the game keeps in variables is read from them, not copied as the value it had in the race that was looked at.
+- A clock for pictures that stays late after one late frame gives one picture for each frame for good. A frame the renderer had to wait for
+  starts as it comes, not when it was due.
+- Scripted races take a random track and weather: compare pictures on a recorded replay by its steps.
+
 ### Clean-room rewrite
 
 Method: [migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite).
