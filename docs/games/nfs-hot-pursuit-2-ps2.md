@@ -5,9 +5,9 @@
 | Platform | PS2, see [PS2 notes](../platforms/ps2.md) |
 | Engine | EA Black Box, `bWare`: [nfs-blackbox](../engines/nfs-blackbox.md) |
 | Region / edition | USA, boot ELF `SLUS_203.62` |
-| Built on | our own code since 0.3.0 (MIT): translators, PS2 runtime and Metal renderer in `engine/ps2/`, the game's part in `games/hp2/`. 0.1.0 and 0.2.0 were built on [ZloiKILLER/nfshp2-port-win](https://github.com/ZloiKILLER/nfshp2-port-win) 0.14 with host files of [vitorinii/nfshp2-web](https://github.com/vitorinii/nfshp2-web). Take nothing from the first: PolyForm Strict since its 0.16 (2026-11-27) |
+| Built on | our own code (MIT) since 0.3.0: translators, PS2 runtime and Metal renderer in `engine/ps2/`, the game's part in `games/hp2/`. 0.1.0 and 0.2.0 are GPL-3.0-or-later |
 | Public repo | github.com/sanyokkua/nfs-hp2-ps2-port |
-| Latest release | v0.2.0, 2026-11-19 (v0.1.0 2026-11-18). 0.3.0 (kit overlay and installer, own code, Metal, smoother races) is on a branch, unreleased |
+| Latest release | v0.3.0, 2026-12-24: own code, Metal, the kit's menu and installer, even race speed |
 | Port type | static recompile of the PS2 program (9,433 functions); first port with the "installer builds the game on the player's Mac" model |
 
 ## Disc facts
@@ -29,12 +29,8 @@ display lists' formats, the settings file, the menus, the 53-line table of gamep
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| arm64 build of upstream 0.14 fails | `__rdtsc`, missing `stall.h` include, files not in build | `__builtin_readcyclecounter`; add `profile.cpp`, `phase.cpp`, `cores.cpp` |
 | Exit loses the save | `window_quit` just `_exit`ed | stop motors and call the exit save first |
-| Upstream menus are PC-style, not the PS2's | menu hooks and in-memory screen edits | gate all menu hooks on one flag (see engine page lesson 2) |
-| After gating: one Enter fewer needed in the demo gate | the forced language screen was gone | adjust the key script; check every feature that used the removed screens |
 | One memory card: Exit saved nothing | exit save knew only PC Profiles | give it its own path (`mc_card_dir`) |
-| App killed (SIGKILL) at launch | Homebrew MoltenVK copied into `build/deps` has a broken signature | `codesign -f -s -` |
 | Disc import misses files | `recursive_directory_iterator` does not follow a symlinked folder | APFS clones (`cp -Rc`) |
 | CLT clang cannot find the SDK | called directly | pass `-isysroot $(xcrun --show-sdk-path)` |
 | A race falls from 60 to 26 fps with a screen full of smoke or fire (forest fire on Scenic Drive) | the pixel shader did the GS's texture filter in integers, up to 8 texel reads a pixel | the GPU's own filter, cut to the GS's 1/255 steps; exact only near the alpha test's edge and for the sphere map. The scene pass costs 2 to 4 times less (alternate frames); 94.3 % of the samples equal, 5.5 % off by 1 of 255, none by more than 5 |
@@ -44,6 +40,7 @@ display lists' formats, the settings file, the menus, the 53-line table of gamep
 | The track's line on the map vanishes with anisotropic filtering | the 2D map is drawn from a texture whose thin line the GPU's filter blurs away | 2D keeps the GS's own sampling; only the 3D world takes the anisotropic filter |
 | The brake on the left trigger is full at half the way, then nothing, then rises again | a known patch's table reads the pressure one bit off (0x91 for 0x90, a bit offset in the pad's 32 bytes) | an own table with 0x90 |
 | Television lines over the picture that later vanish | the game's own easter egg "Video Mode" (entry 4 of the table of codes), switched on by a row that turned all of them on | a row for each easter egg |
+| Every save from the Options, and Autosave: "could not be saved" | before a save the game opens its directory on the card for reading, by its bare name; our card refused, and also said that the directory existed when the game then wanted to make it | a directory opens for reading (`shared/ps2/engine/ps2/memory_card.cpp`). Test Save, Load and Autosave in the game: the save written on quitting takes another way and hid this |
 | Dev runs wrote `hp2.ini` and saves into the repo (once released in 0.1.0) | wrong working directory | dev script with its own player folder |
 
 Determinism gate: all 5 attract demos replay with 0 differing world checksums (5125, 3125, 3170, 3927, 2980 steps) at 60
@@ -79,7 +76,6 @@ render thread and the game thread both save `hp2.ini`.
 
 ## Open
 
-- 0.3.0 waits for the owner's play test of the build with our own code.
 - Smoothness was measured on one M1 Pro with other work on it.
 - Lighting versus PCSX2 never compared (reported brighter there); the menu has brightness, contrast and gamma.
 - A real A/B for "it feels slower" reports is the same demo replay in a window with the same ini, old and new build.

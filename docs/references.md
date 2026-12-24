@@ -47,8 +47,8 @@ Game status lives in [games/README.md](games/README.md).
 
 - [ran-j/PS2Recomp](https://github.com/ran-j/PS2Recomp): generic PS2 recompiler (GPL-3.0); the runtime of the generic path.
 - [Deokma/harry-potter-ps2-linux-port](https://github.com/Deokma/harry-potter-ps2-linux-port): HP1 PS2 reference: generators (`eegen`, `vu0gen`, `vu1gen`), a GLES GS, write-ups.
-- [ZloiKILLER/nfshp2-port-win](https://github.com/ZloiKILLER/nfshp2-port-win): complete Windows recomp of NFS Hot Pursuit 2; base of that port.
-- [vitorinii/nfshp2-web](https://github.com/vitorinii/nfshp2-web): WebAssembly port of the same game (MIT); gave the POSIX/arm64 layer.
+- [ZloiKILLER/nfshp2-port-win](https://github.com/ZloiKILLER/nfshp2-port-win): Windows recomp of NFS Hot Pursuit 2 (PolyForm Strict since 0.16: take nothing from it).
+- [vitorinii/nfshp2-web](https://github.com/vitorinii/nfshp2-web): WebAssembly port of the same game (MIT).
 - [chaikosh/azkaban-recomp](https://github.com/chaikosh/azkaban-recomp): Prisoner of Azkaban PS2 (GPL-3.0, macOS / wgpu); a Mac reference, not usable for Xbox.
 - [PCSX2/pcsx2](https://github.com/PCSX2/pcsx2): reference for instruction semantics, pad behaviour and presentation.
 
