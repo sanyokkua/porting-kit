@@ -421,6 +421,7 @@ kbd {
 .stack th a,
 .nt a {
   display: inline-block;
+  max-width: 100%;
   margin-block: -13px;
   padding-block: 13px;
 }

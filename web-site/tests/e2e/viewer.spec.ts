@@ -157,12 +157,17 @@ test('at an address with a section the page behind does not jump to its heading'
   await opener.evaluate((element) => {
     element.scrollIntoView({ block: 'center' });
   });
+  // click() scrolls by itself when it has to try again, on a slow machine: the place is taken after
+  // a trial, and the real click goes to a point of the screen
+  await opener.click({ trial: true });
   const before = await scrollY(page);
   expect(before).toBeGreaterThan(100);
+  const box = await opener.boundingBox();
+  if (!box) throw new Error('the picture is not drawn');
   const stays = async (what: string) => {
     expect(Math.abs((await scrollY(page)) - before), what).toBeLessThanOrEqual(1);
   };
-  await opener.click();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(place(page)).toHaveText(/^Picture 1 /);
   await stays('opened');
   await viewer(page).getByRole('button', { name: 'Next' }).click();

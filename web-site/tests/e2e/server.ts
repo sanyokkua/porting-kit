@@ -8,6 +8,8 @@ import { SITE_URL } from '../../src/site.ts';
 
 const DIST = join(import.meta.dirname, '../../dist');
 const BASE = new URL(SITE_URL).pathname;
+/** Another font for the whole site, as on a computer without Apple's: E2E_FONT=Verdana */
+const FONT = process.env['E2E_FONT'];
 const TYPES: Record<string, string> = {
   '.avif': 'image/avif',
   '.css': 'text/css; charset=utf-8',
@@ -31,7 +33,10 @@ const server = createServer((request, response) => {
   const { pathname, search } = new URL(`http://localhost${request.url ?? '/'}`);
 
   const send = async (status: number, file: string) => {
-    const body = await readFile(join(DIST, file));
+    let body = await readFile(join(DIST, file));
+    if (FONT && file.endsWith('.css')) {
+      body = Buffer.from(body.toString().replace('--f:', `--f:${FONT},`));
+    }
     response.writeHead(status, {
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
       'Cache-Control': 'max-age=600',

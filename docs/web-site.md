@@ -73,6 +73,7 @@ In `web-site/`, with Node 26:
 | `npm run build` | check, then the site in `dist/` |
 | `npm run preview` | shows `dist/` at `http://localhost:4173/porting-kit/` |
 | `npm run e2e` | browser tests of `dist/`, so build first; once before: `npx playwright install` |
+| `E2E_FONT=Verdana npm run e2e` | the same with a wide font. GitHub's machine and many visitors do not have Apple's font: run it too after a change of the layout |
 
 After a change in `games/` or `screenshots/`, `npm run dev` needs `npm run content` or `npm run images` in a second window.
 

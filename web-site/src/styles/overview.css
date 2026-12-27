@@ -167,12 +167,15 @@
   flex-direction: row;
   align-items: flex-end;
   gap: 3px;
-  width: 560px;
+  /* As wide as the years need in the visitor's font; it scrolls where the row is too narrow */
+  width: max-content;
+  min-width: min(560px, 100%);
   max-width: 100%;
+  overflow-x: auto;
   padding: 16px;
 }
 .dd .fc-year button {
-  flex: 1 1 0;
+  flex: 1 0 auto;
   flex-direction: column;
   justify-content: flex-end;
   gap: 4px;

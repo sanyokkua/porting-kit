@@ -12,6 +12,8 @@ html {
 body {
   margin: 0;
   overflow-x: clip;
+  /* A word wider than its box is broken: large text on a small phone, or a wide font */
+  overflow-wrap: break-word;
   color: var(--ink);
   font: 1.0625rem/1.5 var(--f);
   background: var(--page);
