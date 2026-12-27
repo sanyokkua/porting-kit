@@ -1,0 +1,1 @@
+../../xbox/mac/make_icon.sh

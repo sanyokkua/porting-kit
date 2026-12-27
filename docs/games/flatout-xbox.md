@@ -7,7 +7,7 @@
 | Region / edition | USA, title id `0x454D0009` (`FlatOut`), region 0x3, `default.xbe` 2,973,696 bytes. No copy protection (every section hash matches the header) |
 | XDK | 5849 (D3D8 QFE15, DSOUND, XMV, WMADEC, XONLINES): the same library versions as the NFS Underground ports, so their XDK hooks are shared by address table |
 | Repo | github.com/sanyokkua/flatout-xbox-port (one repo for FlatOut and FlatOut 2) |
-| Status | **v0.1.3 released 2026-12-24** (v0.1.0 2026-12-19, v0.1.1 12-20, v0.1.2 12-21) (with FlatOut 2). Boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), 60 fps (changes the race, off by default), the engine sound fixed (Xbox stereo mix). Six owner play tests with a pad (2026-12-17 to 2026-12-19), no open faults; cosmetic: the loading bar |
+| Status | **v0.1.3 released 2026-12-24** (v0.1.0 2026-12-19, v0.1.1 12-20, v0.1.2 12-21) (with FlatOut 2). Boots, movies, menus, Career races at the Xbox's speed, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), 60 fps (changes the race, off by default), the engine sound fixed (Xbox stereo mix). Six play tests with a pad (2026-12-17 to 2026-12-19), no open faults; cosmetic: the loading bar |
 
 ## Lift
 
@@ -43,8 +43,7 @@ Shared Xbox runtime, all with tests; NFSU/NFSU2 not re-checked as of 2026-12-17:
 - setjmp slots of returned frames, 4 KB commits on 16 KB host pages, XNET with no cable (`PhyGetLinkState`).
 - Engine too loud and harsh at high revs (play test 5): the DSP stand-in added the 3D bins, LFE and the reverb send
   dry, a race reached full scale and a -6 dBFS limiter squashed it. Fixed with the Xbox's stereo downmix gains, a
-  limiter linear to 80 %, per-frame volume ramps and Hermite resampling (2026-12-19; seeded races identical; the
-  owner's listening test pending). FlatOut's mono effects route to C and LFE (two routes each); race engines are 3D
+  limiter linear to 80 %, per-frame volume ramps and Hermite resampling (2026-12-19; seeded races identical; the listening test pending). FlatOut's mono effects route to C and LFE (two routes each); race engines are 3D
   voices (HRTF submix bins 6 8 7 9, slot 4 to bin 10).
 
 ## Game clock and proof

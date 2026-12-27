@@ -8,7 +8,9 @@
 #                ~/Library/Application Support/, so it must be a valid folder name (no / or :, not . or ..)
 #     PREFIX     the environment-variable prefix, uppercase: HP9 gives HP9_IMPORT_ISO, HP9_NO_UI, HP9_OVERLAY_SCRIPT...
 #     platform   xbox: the starter in games/<id>/ (template/games/xbox) and the shared engine, tools and tests
-#                ps2 | xbox360: starter tools to adapt (template/other) and the overlay with its Vulkan backend
+#                xbox360: the starter in games/<id>/ (template/games/xbox360) and the shared runtime, tools and tests; the port
+#                     itself is MIT
+#                ps2: starter tools to adapt (template/other) and the overlay with its Vulkan backend
 #                other: a console the kit has no platform file for yet. Needs --platform-name and --platform-company;
 #                starter tools, the overlay with its Metal backend, and a generic .gitignore to extend
 #
@@ -31,8 +33,10 @@
 # tools/kit_sync.py copies the shared code (committed state) and stages it with kit.lock; those files are never edited in
 # the port. Placeholders are filled in the port's own files only: @GAME_TITLE@ @REPO@ @DMG_NAME@ @PREFIX@ @prefix@ @BUNDLE_ID@ @GAME_ID@
 # @YEAR@ @DATE@ @PLATFORM@ @PLATFORM_NAME@ @PLATFORM_TRADEMARK@ @PLATFORM_COMPANY@ @GITHUB_USER@ @AUTHOR@. In games/<id>/ and in
-# the games list of installer.json, title, prefix and bundle id are that game's. A line of template/ that ends in <!-- xbox --> or
-# <!-- not xbox --> goes into that kind of port only. @KIT@, @PPC@ and @FW@ in tools/kit.py are its
+# the games list of installer.json, title, prefix and bundle id are that game's. A line of template/ that ends in <!-- xbox -->,
+# <!-- xbox360 --> or <!-- starter --> goes into that kind of port only (starter: the platforms of template/other),
+# <!-- one game --> and <!-- several games --> likewise; the lines between <!-- each game --> and <!-- end -->, and a file with
+# @GAME_ID@ in its name, come once per game. @KIT@, @PPC@ and @FW@ in tools/kit.py are its
 # link-line tokens and stay. macOS bash 3.2 and python 3.9.
 set -euo pipefail
 
@@ -92,6 +96,7 @@ if [ -z "$AUTHOR" ]; then AUTHOR="$(git config user.name 2>/dev/null || true)"; 
 import os, re, shutil, subprocess, sys, time
 kit, dest, repo, title, prefix, platform, spec, bundle, user, author, pname, company, trademark = sys.argv[1:]
 xbox = platform == 'xbox'
+kind = platform if platform in ('xbox', 'xbox360') else 'starter'       # which lines and starter files of template/ it gets
 
 
 def die(message):
@@ -110,8 +115,8 @@ check('Game Title', title, folder=True)
 for what, text in (('--bundle-id', bundle), ('--github-user', user), ('--author', author), ('--platform-name', pname),
                    ('--platform-company', company)):
     check(what, text)
-# tools/make_dmg.sh names the DMG: the shared one of an Xbox port after the title, the starter after the repo
-dmg = title.replace(' ', '-').replace("'", '') if xbox else repo
+# tools/make_dmg.sh names the DMG: the shared ones after the title, the starter after the repo
+dmg = title.replace(' ', '-').replace("'", '') if kind != 'starter' else repo
 values = {'GAME_TITLE': title, 'REPO': repo, 'DMG_NAME': dmg, 'PREFIX': prefix, 'prefix': prefix.lower(), 'BUNDLE_ID': bundle,
           'YEAR': time.strftime('%Y'), 'DATE': time.strftime('%Y-%m-%d'), 'PLATFORM': platform, 'PLATFORM_NAME': pname,
           'PLATFORM_COMPANY': company, 'PLATFORM_TRADEMARK': trademark, 'GITHUB_USER': user, 'AUTHOR': author}
@@ -149,32 +154,38 @@ values['GAME_ID'] = games[0]['GAME_ID']          # for the starter tools
 
 
 def fill(text, v):
-    """`text` without the lines of the other kind of port, its placeholders filled."""
-    text = re.sub('.*<!-- %s -->\n' % ('not xbox' if xbox else 'xbox'), '', text)
-    text = re.sub(' *<!-- (not )?xbox -->', '', text)
+    """`text` without the lines of the other kinds of port, its blocks once per game, its placeholders filled."""
+    text = re.sub('<!-- each game -->\n(.*?)<!-- end -->\n', lambda m: ''.join(fill(m.group(1), g) for g in games), text, flags=re.S)
+    text = re.sub('.*<!-- %s -->\n' % ('one game' if len(games) > 1 else 'several games'), '', text)
+    text = re.sub(' *<!-- (one game|several games) -->', '', text)
+    text = re.sub('.*<!-- (?!%s )(xbox|xbox360|starter) -->\n' % kind, '', text)
+    text = re.sub(' *<!-- %s -->' % kind, '', text)
     return re.sub('@([A-Za-z_]+)@', lambda m: v.get(m.group(1), m.group(0)), text)
 
 
 def copy(top, to, v):
-    """The files of template/<top>, as git sees them (no build output), into `to`."""
+    """The files of template/<top>, as git sees them (no build output), into `to`; one with @GAME_ID@ in its name once per game."""
     top = os.path.join(kit, 'template', top)
     listed = subprocess.run(['git', '-C', top, 'ls-files', '-coz', '--exclude-standard'], check=True, stdout=subprocess.PIPE).stdout
     for p in sorted(set(listed.decode().split('\0')) - {''}):
-        if os.path.exists(os.path.join(top, p)):
-            target = os.path.join(to, p)
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copy(os.path.join(top, p), target)
-            with open(target, encoding='utf-8') as f:
-                text = f.read()
-            with open(target, 'w', encoding='utf-8') as f:
-                f.write(fill(text, v))
+        for w in games if '@GAME_ID@' in p else [v]:
+            if os.path.exists(os.path.join(top, p)):
+                target = os.path.join(to, p.replace('@GAME_ID@', w['GAME_ID']))
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copy(os.path.join(top, p), target)
+                if p.endswith('.webp'):                                # a picture: no placeholders
+                    continue
+                with open(target, encoding='utf-8') as f:
+                    text = f.read()
+                with open(target, 'w', encoding='utf-8') as f:
+                    f.write(fill(text, w))
 
 
 copy('repo', dest, values)
-if not xbox:
+if kind == 'starter':
     copy('other', dest, values)
 for g in games:
-    copy('games/' + ('xbox' if xbox else 'other'), os.path.join(dest, 'games', g['GAME_ID']), g)
+    copy('games/' + (kind if kind != 'starter' else 'other'), os.path.join(dest, 'games', g['GAME_ID']), g)
 # the platform's .gitignore; the other variants go
 shutil.move(os.path.join(dest, 'gitignore', platform + '.gitignore'), os.path.join(dest, '.gitignore'))
 shutil.rmtree(os.path.join(dest, 'gitignore'))
@@ -186,6 +197,8 @@ with open(os.path.join(kit, 'template', 'repo', 'installer', 'installer.json'), 
 text = fill(head, values) + ',\n'.join(fill(entry, g) for g in games) + tail
 if xbox:
     text = text.replace('"iso", ', '"iso", "xiso", ')
+elif kind == 'xbox360':
+    text = text.replace('"iso", "bin", "cue"', '"iso", "xiso"').replace('Translate the game code to C"', 'Translate the game code to C++"')
 with open(path, 'w', encoding='utf-8') as f:
     f.write(text)
 
@@ -193,13 +206,27 @@ with open(path, 'w', encoding='utf-8') as f:
 if xbox:
     for name in ('MIT-xboxrecomp.txt', 'NOTICE-xboxrecomp.txt', 'LGPL-2.1-xemu.txt', 'BSD-capstone.txt'):
         shutil.copyfile(os.path.join(kit, 'LICENSES', name), os.path.join(dest, 'LICENSES', name))
+    os.remove(os.path.join(dest, 'LICENSES', 'GPL-3.0.txt'))
+if kind == 'xbox360':
+    shutil.copyfile(os.path.join(kit, 'LICENSES', 'BSD-xenia.txt'), os.path.join(dest, 'LICENSES', 'BSD-xenia.txt'))
+    recompiler = os.path.join(kit, 'shared', 'xbox360', 'tools', 'recomp', 'xenonrecomp')
+    shutil.copyfile(os.path.join(recompiler, 'LICENSE.md'), os.path.join(dest, 'LICENSES', 'MIT-XenonRecomp.txt'))
+    shutil.copyfile(os.path.join(recompiler, 'thirdparty', 'libmspack', 'libmspack', 'COPYING.LIB'),
+                    os.path.join(dest, 'LICENSES', 'LGPL-2.1.txt'))
+# both kinds are MIT: an Xbox port holds no GPL code, an Xbox 360 port only its recompiler's disassembler, a build tool
+if kind != 'starter':
+    with open(os.path.join(dest, 'LICENSES', 'MIT.txt'), encoding='utf-8') as f:
+        text = f.read()
+    with open(os.path.join(dest, 'LICENSE'), 'w', encoding='utf-8') as f:
+        f.write(re.sub('Copyright .*', lambda m: 'Copyright (c) %s %s and contributors' % (values['YEAR'], author), text, count=1))
 PY
 
 # ---- git and the shared code ----
 ( cd "$DEST" && { git init -q -b main 2>/dev/null || git init -q; } )
 case "$PLATFORM" in
   xbox) LAYERS=common,xbox ;;
-  ps2|xbox360) LAYERS=common,vulkan ;;
+  xbox360) LAYERS=common,xbox360 ;;
+  ps2) LAYERS=common,vulkan ;;
   other) LAYERS=common ;;
 esac
 /usr/bin/python3 -IB "$KIT_ROOT/tools/kit_sync.py" pull "$DEST" --layers "$LAYERS" ||
@@ -217,7 +244,7 @@ Next steps:
      $SYNC pull "$DEST"
      (the kit's docs/shared-code.md).
   2. Fill in every TODO(port) of the port's own files:  git grep -n 'TODO(port)' -- . ':!engine' ':!overlay'
-     First docs/RESEARCH.md, then games/<id>/game.json (title, disc, copy list, data_files, space) and installer/installer.json
+     First docs/RESEARCH-<id>.md, then games/<id>/game.json (title, disc, copy list, data_files, space) and installer/installer.json
      (the same titles and space).
 NEXT
 if [ "$PLATFORM" = xbox ]; then cat <<NEXT
@@ -230,6 +257,14 @@ if [ "$PLATFORM" = xbox ]; then cat <<NEXT
        tools/play.sh <id>
        RECOMP_NO_DIALOG=1 tools/smoke.sh <id>
   4. NOTICE and THIRD_PARTY_NOTICES.md hold the shared engine's credits: add what this game brings.
+NEXT
+elif [ "$PLATFORM" = xbox360 ]; then cat <<NEXT
+  3. games/<id>/: the title id, the SHA-256 of default.xex and the edition in game.json, recomp.toml, game.cpp. Then, for each game:
+       /usr/bin/python3 -IB mac/copy_disc.py --game <id> <your .iso> game/<id>   # what game.json's "copy" names
+       tools/build.sh <id>                                                  # makes SDL3 too (brew install cmake ninja)
+       tools/play.sh <id>
+     tests/host_test.py <folder> shows the window, the menu and a pad without a game.
+  4. NOTICE and THIRD_PARTY_NOTICES.md hold the shared runtime's credits: add what this game brings.
 NEXT
 else cat <<NEXT
   3. Vendor the runtime and recompiler (engine/ or runtime/, thirdparty/); record where from in docs/upstream-patches/.
@@ -244,4 +279,5 @@ if [ "$PLATFORM" = other ]; then cat <<NEXT
      Start docs/platforms/<console>.md in the kit.
 NEXT
 fi
-echo "  5. tools/publish_check.sh before any push."
+echo "  5. The docs follow the kit's docs/documentation-standard.md: /usr/bin/python3 -IB \"$KIT_ROOT/tools/docs_check.py\" \"$DEST\""
+echo "  6. tools/publish_check.sh before any push."

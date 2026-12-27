@@ -32,4 +32,4 @@ TODO(port): upstream, commit, and the patches applied to it (`patches/<recompile
 `kit.lock` names the porting kit's commit and every file that came from it. Of those, the files headed
 `SPDX-License-Identifier: MIT` are the kit's own code; the others (vendored projects, fonts) keep their authors' licences:
 `THIRD_PARTY_NOTICES.md`.
-`tests/dmg_no_game_code.sh` adapts checks from NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT, `LICENSES/MIT-NFSU2Deadware.txt`). <!-- not xbox -->
+`tests/dmg_no_game_code.sh` adapts checks from NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT, `LICENSES/MIT-NFSU2Deadware.txt`). <!-- starter -->

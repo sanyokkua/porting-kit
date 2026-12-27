@@ -27,13 +27,12 @@ All Xbox ports carry one engine, overlay and installer, byte-identical copies of
 | GPU | NV2A push-buffer executor → Metal backend (`nv2a_metal`, MSL generated per vertex program / combiner) | `src/kernel/nv2a_pb_exec.c`, `src/nv2a_metal/` |
 | Audio | xemu APU (LGPL), relinked on the player's Mac | `apu*` |
 | Input | emulated USB pad fed from SDL (sdl2-compat on SDL3); keyboard; scripted pad | `src/input/xinput_device.c` |
-| Host | Apple host from [myUdav4iik/nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios) (`src/apple/`): window, menu, player folder | `engine/src/apple/` |
+| Host | own code: window, menu, player folder | `engine/src/apple/` |
 | Game layer | hand-written per game: `hooks.c` (overrides by address), `game.c`, `options.cpp`, seeds | `games/<id>/` |
 
-Lineage of the engine tree: antoxa2584x/nfsu2-sw → myUdav4iik/nfsu2-ios (Apple host + Metal) → the engine patches of
-NFSU2Deadware minus the asset ones → the NFSU2 port's `engine/` → copied (git archive) into each later port, each with
-its own game files. `docs/upstream-patches/` in each repo records how `engine/` was made. See
-[../references.md](../references.md).
+Until 2026-12 the engine tree came from other ports (nfsu2-sw, then nfsu2-ios with its Apple host and Metal renderer, then
+patches of NFSU2Deadware). Their code was written again; xboxrecomp and the xemu APU stayed. `docs/upstream-patches/` in
+the older ports records the earlier tree. See [../references.md](../references.md).
 
 **Fix once, in the kit.** Every engine-level fix found in one game (lifter, kernel, renderer, input) applies to the
 others: it goes into `shared/` first, then to the ports ([shared-code.md](../shared-code.md)). List it in each repo's
@@ -307,7 +306,7 @@ and compare with the lifted "post". It found the m80 bug in one run. Use it befo
   add/sub/adc carry read the sign-extended source (`adc ax,-1` carried at bit 32). The rest (23) are alias entries
   kept on purpose (a mov/push immediate or a data word may be a pointer); each warns and logs if it ever runs.
   A flag-reading alias rule lives in the disassembler: a lift-only regen does not apply it.
-  Codex needed ten review rounds on this change; each round found a real edge case. Cap the scope: what is not
+  This change needed ten review rounds; each round found a real edge case. Cap the scope: what is not
   certain keeps the old behaviour with a warning.
 - **Review a lifter change with a second model.** The first version of both fixes above passed the game's audits and a
   smoke run; an independent review constructed five inputs that broke it (an extra data word read as an arm, a nested
@@ -403,7 +402,7 @@ Check these for any new title (a one-time `[metal]` log line reports border addr
   xemu's source.
 - **Ambient occlusion units:** the AO pass assumes near 0.5 / far 10000 (NFS). A title with near 10 / far about 10010
   (about 62 units a metre) needs `NFSU2_AO_NEAR` / `NFSU2_AO_FAR` per game; correct units darken the picture, so it is a
-  taste call. In NFSU2 the pass shaded long flat road in hard bands (owner play test 2026-12-17) and was removed from the
+  taste call. In NFSU2 the pass shaded long flat road in hard bands (play test 2026-12-17) and was removed from the
   menu; NFS Underground showed the same bands in its AO view (under an overpass, along the road) and lost the choice
   too (2026-12-17). Treat screen-space AO as a risk on racing games with long grazing surfaces.
 - Post effects keyed on "3D scene" draw counts need per-game thresholds (`NFSU2_POST_MIN_DRAWS`).
@@ -480,7 +479,7 @@ Engine names keep the `NFSU2_` / `RECOMP_` prefix in every port.
 | `RECOMP_STAGE_TRACE`, `RECOMP_LIGHT_TRACE`, `RECOMP_TEX_DUMP`, `RECOMP_VS_DUMP`, `RECOMP_DL_CONST` | texture binds, light setup, decoded textures, generated MSL, a draw's constants |
 | `RECOMP_WATCHDOG_SECS=<s>` | the main thread's guest stack mid-run (find the wait loop) |
 | `RECOMP_EVT_TRACE` | every NtSetEvent / wait |
-| `RECOMP_AUDIO_DUMP=<file>,<start>,<secs>`, `RECOMP_APU_VOICE_LOG` | exact output PCM; per-voice samples |
+| `RECOMP_AUDIO_DUMP=<file>,<start>,<secs>`, `RECOMP_APU_VOICE_LOG` | exact output PCM; one line per voice event (on, off, pause, packets, end) |
 | `RECOMP_APU_BIN_STATS=1` | every 5 s the busy mix bins' RMS and the folded level; each voice's routes; voices past full scale |
 | `RECOMP_PATH_STACK=<substring>` | call chain of a file open |
 | `RECOMP_SPLIT_WHO` | return-address histogram of render-pass splits |
@@ -490,7 +489,7 @@ Engine names keep the `NFSU2_` / `RECOMP_` prefix in every port.
 | `RECOMP_WATCHDOG_KEEP=1`, `RECOMP_MTL_UPLOAD_CB=1`, `NFSU2_BLUR_OFF=1` | keep running after the watchdog; upload path test; motion-blur skip |
 | F12 in the window | main thread's guest stack + next frame's draws as `[dl]` lines |
 | wild-call log | prints the guest return address, registers and the last 16 indirect targets: names the culprit |
-| `NFSU2_PAD_RECORD=<file>` / `NFSU2_PAD_REPLAY=<file>` | record the owner's pad inputs by race step while he plays once; replay them in a test to reach the reported spot. A replay counts only when its step log matches the owner's. A lifter fix that changes game logic invalidates older recordings |
+| `NFSU2_PAD_RECORD=<file>` / `NFSU2_PAD_REPLAY=<file>` | record the play-test pad inputs by race step while the race is played once; replay them in a test to reach the reported spot. A replay counts only when its step log matches the recording's. A lifter fix that changes game logic invalidates older recordings |
 | `NFSU2_FREEZE=<race step>` + `NFSU2_DEBUG_CTL=<file>` | freeze-and-tweak render debug (below) |
 
 Which scripts exist varies by port; copy them from the nearest one.

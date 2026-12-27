@@ -2,7 +2,7 @@
 // Copyright (c) @YEAR@ @AUTHOR@ and contributors
 //
 // @GAME_TITLE@: its part of games/common/tests/table_test.cpp.
-static const char *const kPictureDefault = "4:3";   // TODO(port): the Picture row's default, when the game has the row
+static const char *const kPictureDefault = "4:3";   // TODO(port): the Aspect Ratio row's default, when the game has the row
 
 static void game_table_checks(const OverlayRow *) {
   // Resolution Scale starts at the best step for the display, at 2x when the display is unknown

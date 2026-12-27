@@ -1,7 +1,7 @@
 # Hardware and runtime (GPU, renderer, sound, input, timers, memory, XDK hooks, Mac host)
 
 Part of the [Xbox engine audit](README.md). Read from source and tests; nothing here was built or run for the audit.
-Fact-checked by Codex on 2026-12-21; corrected rows are noted in the README log. Treat every "none" and "not emulated"
+Fact-checked on 2026-12-21; corrected rows are noted in the README log. Treat every "none" and "not emulated"
 as a lead to confirm before working the row.
 
 Scope: the shared engine family in 7 Xbox static-recompilation ports. Everything below was read from source and test files, nothing was built or run, so "tests pass" is **unverified** everywhere. Paths are repo-relative to `engine/` unless noted.

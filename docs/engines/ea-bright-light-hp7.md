@@ -44,7 +44,7 @@ No big archives; loose `.bin.gz` level files; `.pck` Wwise banks (`Deathly_Hallo
 Boot needs **no game hooks**: XAPI `GetExitCodeThread` (hooked in OotP/HBP) is not linked in DH1. The three boot stops were
 generic kernel bugs (game pages).
 
-No tiling (every predicated packet has mask and select 0xFFFFFFFF), a 2x MSAA scene, all colour targets `k_8_8_8_8`.
+No tiling (every predicated packet has mask and select 0xFFFFFFFF), one sample a pixel in the scene (Part 1: first level, Part 2: Gringotts; an earlier note said two), all colour targets `k_8_8_8_8`.
 
 ## Recompile lessons (XenonRecomp patches)
 
@@ -63,6 +63,23 @@ No tiling (every predicated packet has mask and select 0xFFFFFFFF), a 2x MSAA sc
   multiply took 245 ns a call, 66 without TSO. Exempt only pure math or copies with no spin loop and no integer flag store.
 - A mid-function branch target after a conditional branch (a shared tail) is missed by the entry-like rule: add it as an
   entry in the game's survey config.
+
+## Files, shaders and developer variables (on the kit's own Xbox 360 layer, 2026-12-25)
+
+From reading both programs and Part 1's disc; what was not seen in a running game says so.
+
+- **Level file** (`*.bin.gz`): one zlib stream. Big-endian: size of the name table, number of names, then id (4 bytes) and a zero-ended name each. Names
+  carry their kind before a colon: `TEX`, `SHDR`, `MSH`, `ANM`, `SKL`, `EFFECTDEF`, `FRONTEND`, `POLYSOUP` and others.
+- **Shaders:** compiled containers on whole words, a pass's vertex container followed at once by its pixel container; a vertex container alone draws depth
+  only. Part 1's 36 level files hold 408 pairs and 24 vertex shaders alone, in 45 effects. The last technique of an effect is `HAL9000`, a vertex shader alone.
+  A reader for both games: `games/hp7dh1/levels.cpp` in Part 1's repo. The blend and depth states of the passes are not decoded yet.
+- **The program's own shaders** (Part 1: 62) stand in one table of pointers (823C8950). Each pass loads its own from it, so the loading function tells which
+  belong together. Direct3D's clear shaders are the same bytes as in other games: Part 1 8202AEB0 and 8202AE88, Part 2 8203DB30 and 8203DB08.
+- **Developer variables** are still registered by name: Part 1 315 (by 823A89B0), Part 2 402 (by 823E2A00), 262 names in both: `BLOOM_*`, `DOF_*`, `LOD_Scales*`,
+  `Shadow*`, `CAMERA_ZFar`, also `DeGodMode` and `ForceMissionComplete` for tests. Read from the code only, not tried.
+- **Jump tables** with a `nop` before the last `addi`, and `lvehx`: both needed a fix in the kit's recompiler tools.
+- **Deferred calls:** Direct3D hands command lists to its worker threads with `KeInsertQueueDpc` (Part 1: 8229E5F8). Not seen called.
+- 8227B2F8 (Part 1), named in earlier notes as a thread that keeps a core busy, is only the common start of every thread. The busy one is not known yet.
 
 ## Frame pacing and 60 fps
 

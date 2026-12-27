@@ -7,7 +7,7 @@
 | Region / edition | USA, SLUS-00826 (image SHA-1 not cross-checked with Redump) |
 | Built on | the NFS1-NFS III port's recompiler and runtime ([nfs3-ps1.md](nfs3-ps1.md)) |
 | Public repo | `[nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile)` (fourth game, folder `games/nfs4/`, merged into its `main` on 2026-12-06) |
-| Latest release | none; version 0.0.7 (all five PS1 games) built 2026-12-06, not published |
+| Latest release | v0.1.0, 2026-12-09 (all five PS1 games) |
 | Port type | static recompile of the game program behind a loader, plus its front-end overlay (3,512 functions, 52 jump tables, 0 problems); the shared multi-game installer |
 
 ## Disc and executable facts

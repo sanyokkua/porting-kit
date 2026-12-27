@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CASES = {        # name: (new_port.sh's arguments, layers, game ids)
     'xbox': (['one-xbox-port', "Someone's Game & More", 'SGM', 'xbox'], ['common', 'xbox'], ['sgm']),
     'ps2': (['one-ps2-port', 'Some Game', 'SG', 'ps2'], ['common', 'vulkan'], ['sg']),
-    'xbox360': (['one-x360-port', 'Some Game', 'SG', 'xbox360'], ['common', 'vulkan'], ['sg']),
+    'xbox360': (['one-x360-port', 'Some Game', 'SG', 'xbox360'], ['common', 'xbox360'], ['sg']),
     'other': (['--platform-name', 'GameCube', '--platform-company', 'Nintendo', 'one-gc-port', 'Some Game', 'SG', 'other'],
               ['common'], ['sg']),
     'xbox-two': (['--games', 'two=Racer Two,one=Racer One', 'twin-xbox-port', 'Twin Racers', 'TWIN', 'xbox'],
@@ -46,9 +46,9 @@ class NewPort(unittest.TestCase):
         cls.addClassCleanup(shutil.rmtree, cls.tmp)
         cls.kit = os.path.join(cls.tmp, 'the kit')                    # a path with a space
         subprocess.run(['git', 'clone', '-q', '--shared', ROOT, cls.kit], check=True)
-        for top in ('template', 'tools'):
+        for top in ('template', 'tools', 'LICENSES'):
             shutil.rmtree(os.path.join(cls.kit, top))
-        for p in names(git(ROOT, 'ls-files', '-coz', '--exclude-standard', '--', 'template', 'tools')):
+        for p in names(git(ROOT, 'ls-files', '-coz', '--exclude-standard', '--', 'template', 'tools', 'LICENSES')):
             if os.path.exists(os.path.join(ROOT, p)):
                 os.makedirs(os.path.dirname(os.path.join(cls.kit, p)), exist_ok=True)
                 shutil.copy2(os.path.join(ROOT, p), os.path.join(cls.kit, p))
@@ -106,7 +106,7 @@ class NewPort(unittest.TestCase):
             with self.subTest(case):
                 left = {}
                 for p in self.own(made):
-                    found = set(re.findall(r'@[A-Za-z][A-Za-z_]*@', p + read(made['port'], p).decode('utf-8'))) - TOKENS
+                    found = set(re.findall(r'@[A-Za-z][A-Za-z_]*@', p + read(made['port'], p).decode('utf-8', 'replace'))) - TOKENS
                     if found:
                         left[p] = found
                 self.assertEqual(left, {})
@@ -120,7 +120,7 @@ class NewPort(unittest.TestCase):
                 self.assertEqual(list(cfg), ['schema', 'title', 'prefix', 'platform', 'version', 'bundle_id', 'source', 'accepts',
                                              'probe', 'install', 'steps', 'games'])
                 self.assertEqual((cfg['schema'], cfg['version'] + '\n'), (2, read(port, 'VERSION').decode()))
-                self.assertEqual('xiso' in cfg['accepts']['extensions'], case.startswith('xbox') and case != 'xbox360')
+                self.assertEqual('xiso' in cfg['accepts']['extensions'], case.startswith('xbox'))
                 self.assertEqual([g['id'] for g in cfg['games']], ids)
                 self.assertEqual(sorted(p.split('/')[1] for p in made['files'] if re.fullmatch('games/[^/]+/game.json', p)), ids)
                 for g in cfg['games']:
@@ -130,7 +130,7 @@ class NewPort(unittest.TestCase):
                     for key in ('id', 'title', 'prefix', 'bundle_id', 'space_needed_mb'):
                         self.assertEqual(g[key], game[key])
                     self.assertIs(game['ready'], False)
-                    self.assertEqual('xbe' in game, 'xbox' in CASES[case][1])
+                    self.assertEqual(('xbe' in game, 'xex' in game), ('xbox' in CASES[case][1], case == 'xbox360'))
         one = json.loads(read(self.made['xbox']['port'], 'installer/installer.json'))
         self.assertEqual((one['title'], one['prefix'], one['games'][0]['title'], one['games'][0]['prefix']),
                          ("Someone's Game & More", 'SGM', "Someone's Game & More", 'SGM'))
@@ -143,17 +143,19 @@ class NewPort(unittest.TestCase):
         for case, made in self.each():
             with self.subTest(case):
                 own = self.own(made)
-                for p in ('README.md', 'CHANGELOG.md', 'VERSION', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', '.gitignore', 'docs/PORTING.md'):
+                for p in ('README.md', 'CHANGELOG.md', 'VERSION', 'LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md', '.gitignore'):
                     self.assertIn(p, own)
                 xbox = 'xbox' in CASES[case][1]
                 self.assertEqual('games/%s/game.cmake' % CASES[case][2][0] in own, xbox)
-                self.assertEqual('tools/kit.py' in own, not xbox)
+                starter = case in ('ps2', 'other')
+                self.assertEqual('tools/kit.py' in own, starter)
+                self.assertEqual('games/sg/recomp.toml' in own, case == 'xbox360')
                 self.assertEqual([p for p in own if p.startswith('gitignore/') or p.endswith('.DS_Store')], [])
                 listed = set(re.findall(r'`([A-Za-z0-9.-]+\.txt)`', read(made['port'], 'LICENSES/README.md').decode()))
                 self.assertEqual({'LICENSES/' + n for n in listed}, {p for p in own if re.fullmatch(r'LICENSES/.*\.txt', p)})
-                self.assertEqual('MIT-xboxrecomp.txt' in listed, xbox)
+                self.assertEqual(('MIT-xboxrecomp.txt' in listed, 'MIT-XenonRecomp.txt' in listed), (xbox, case == 'xbox360'))
                 deadware = [p for p in own if b'NFSU2Deadware' in read(made['port'], p) or 'Deadware' in p]
-                self.assertEqual(bool(deadware), not xbox, deadware)      # the credit goes with the test it is for
+                self.assertEqual(bool(deadware), starter, deadware)      # the credit goes with the test it is for
 
     def test_python_calls_use_IB(self):
         """Apple's /usr/bin/python3 writes bytecode into ~/Library/Caches even with -I: -B is needed as well."""
@@ -161,7 +163,7 @@ class NewPort(unittest.TestCase):
             with self.subTest(case):
                 bad = []
                 for p in self.own(made):
-                    for line in read(made['port'], p).decode('utf-8').splitlines():
+                    for line in read(made['port'], p).decode('utf-8', 'replace').splitlines():
                         if re.search(r'^#!.*python3?\s*$|^#!.*python3? (?!-IB\b)|python3? +-(?!IB\b)[A-Za-z]*I', line):
                             bad.append(p + ': ' + line)
                 self.assertEqual(bad, [])
@@ -180,6 +182,24 @@ class NewPort(unittest.TestCase):
                                   '-Wno-unused-function', '-std=' + std,
                                   '-DOVERLAY_PREFIX="%s"' % prefix, *inc, *[os.path.join(game, n) for n in names_])
                     self.assertEqual(rc, 0, out)
+
+    def test_the_xbox_360_starter_compiles(self):
+        port = self.made['xbox360']['port']
+        rc, out = run('/usr/bin/clang++', '-fsyntax-only', '-std=c++20', '-Wall', '-Wextra', '-Werror', '-DOVERLAY_PREFIX="SG"',
+                      '-I' + port + '/engine/x360', '-I' + port + '/overlay', port + '/games/sg/game.cpp')
+        self.assertEqual(rc, 0, out)
+
+    def test_both_xbox_kinds_are_mit(self):
+        self.assertTrue(read(self.made['ps2']['port'], 'LICENSE').decode().strip().startswith('GNU GENERAL PUBLIC LICENSE'))
+        for case, recompiler in (('xbox', 'xboxrecomp'), ('xbox-two', 'xboxrecomp'), ('xbox360', 'XenonRecomp')):
+            port = self.made[case]['port']
+            with self.subTest(case):
+                self.assertRegex(read(port, 'LICENSE').decode(), r'\AMIT License\n\nCopyright \(c\) \d+ Some One and contributors\n')
+                self.assertEqual(os.path.exists(os.path.join(port, 'LICENSES/GPL-3.0.txt')), case == 'xbox360')     # its disassembler
+                for p in ('README.md', 'NOTICE', 'THIRD_PARTY_NOTICES.md'):
+                    text = read(port, p).decode()
+                    self.assertNotIn('GPL-3.0-or-later', text, p)
+                    self.assertIn(recompiler, text, p)
 
     def test_the_xbox_starter_defines_what_lifted_code_calls(self):
         """The engine functions a lifted call reports through, linked from the sources game.cmake lists."""
@@ -204,7 +224,8 @@ class NewPort(unittest.TestCase):
             with self.subTest(case):
                 text = {p: read(made['port'], p).decode() for p in ('README.md', 'NOTICE', 'THIRD_PARTY_NOTICES.md')}
                 for p in self.own(made):
-                    self.assertNotRegex(read(made['port'], p).decode(), r'<!-- (not )?xbox -->', p)
+                    self.assertNotRegex(read(made['port'], p).decode('utf-8', 'replace'),
+                                        r'<!-- ((not )?xbox|xbox360|starter|one game|several games|each game|end) -->', p)
                 for name in ('xboxrecomp', 'xemu', 'Capstone', 'sdl2-compat'):
                     for p in text:
                         if 'xbox' in CASES[case][1]:
@@ -212,9 +233,29 @@ class NewPort(unittest.TestCase):
                         else:
                             self.assertNotIn('engine/xboxrecomp', text[p], p)
                 self.assertIn('tools/make_dmg.sh <', text['README.md'])
-        dmg = {'xbox': 'Someones-Game-&-More', 'xbox-two': 'Twin-Racers', 'ps2': 'one-ps2-port'}   # as tools/make_dmg.sh names it
+        dmg = {'xbox': 'Someones-Game-&-More', 'xbox-two': 'Twin-Racers', 'ps2': 'one-ps2-port', 'xbox360': 'Some-Game'}   # as tools/make_dmg.sh names it
         for case, name in dmg.items():
             self.assertIn('`%s-<version>.dmg`' % name, read(self.made[case]['port'], 'README.md').decode())
+
+    def test_docs_follow_the_standard(self):
+        """tools/docs_check.py finds no error in a new port; a release of it is refused (nothing is filled in yet)."""
+        for case, made in self.each():
+            with self.subTest(case):
+                check = ['/usr/bin/python3', '-IB', os.path.join(self.kit, 'tools/docs_check.py')]
+                rc, out = run(*check, made['port'])
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(run(*check, '--release', made['port'])[0], 1)
+                for gid in CASES[case][2]:
+                    for p in ('docs/games/%s.md', 'docs/PORTING-%s.md', 'docs/settings-audit-%s.md', 'docs/RESEARCH-%s.md'):
+                        self.assertIn(p % gid, made['files'])
+                        self.assertIn((p % gid)[len('docs/'):], read(made['port'], 'docs/README.md').decode())
+        for case, first in (('xbox360', '16:9'), ('xbox', '4:3'), ('ps2', '4:3')):    # the console's own picture shape comes first
+            self.assertEqual(re.findall(r'\| (\S+) \(original\)', read(self.made[case]['port'], 'README.md').decode())[-1], first)
+        two = self.made['xbox-two']['port']
+        self.assertIn('Racer Two', read(two, 'docs/games/two.md').decode())
+        for text in (read(two, 'README.md').decode(), read(two, 'docs/README.md').decode()):
+            self.assertLess(text.index('Racer One'), text.index('Racer Two'))
+        self.assertIn('your own copy of each game', read(two, 'README.md').decode())
 
     def test_next_steps_name_the_kits_own_tool(self):
         for case, made in self.each():

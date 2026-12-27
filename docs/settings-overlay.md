@@ -33,7 +33,7 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 - **Sections** always appear in the order Graphics, Sound, Controls, Tweaks, Other. A section with no rows is hidden.
 - **Header**: the game title, the source platform, the port version, the installer version that built this install
   (from `paths.ini`, see section 5) and the open keys.
-- **Choice order (owner, 2026-12-14)**: every row's choices run from the original game's value, the lowest, or off,
+- **Choice order (decided 2026-12-14)**: every row's choices run from the original game's value, the lowest, or off,
   on the left, up to the highest quality or on, on the right. Examples: Off → On; 1x → 2x → 3x → 4x; 30 → 60 → 120 →
   Unlimited; Off → Bloom → Bloom + AO; Off → Without a controller → Always. Choices that are not more or less of
   something (Gamma Original → Modern → Warm) keep the original first. `row_order_problem()` checks this in the port's
@@ -143,7 +143,10 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
   rename.
 - **The environment variable wins at start.** The start-time `apply` uses `setenv(key, value, 0)`, so a variable set by
   hand wins for that run (useful in tests). Live changes overwrite it.
-- **Names.** Engine rows keep the engine's prefix in every port that shares the engine (`NFSU2_GAMMA`); rows owned by
+- **One name for one setting, in every port** (2026-12-25): **Aspect Ratio** (not Picture), **Bloom** (not Effects), **Skip Logo Movies**
+  (not Skip Logos), **Frame Rate** with the rates as choices (not "60 fps" On/Off), **Mute in Background** (silence while another app is in
+  front; **Mute** is the switch that silences the game always). A changed name never changes the saved key or value.
+- **Key names.** Engine rows keep the engine's prefix in every port that shares the engine (`NFSU2_GAMMA`); rows owned by
   one game use that game's prefix (`HP1_SKIP_LOGOS`).
 - `paths.ini` in the player folder, written by the installer ([release-and-installer.md](release-and-installer.md#25-manifest-rollback-and-remove)): `game=`, `saves=`, `logs=`, `port_version=`,
   `installer_version=`, `installed=`. Other uses it for its folder rows and About text; the host uses it to find the
@@ -234,8 +237,8 @@ The rules are in [principles.md](principles.md#gamepad-mapping). How the templat
   equal counts cancel. One key may sit on several controls. In Controls, an axis row waits for two keys (the "-" key,
   then the "+" key); binding a key another control holds swaps the two.
 - **Keys mode.** `overlay_set_keys_mode`: 0 off; 1 (default) the keyboard is port 0 only while no pad is connected;
-  2 the keyboard is a pad of its own, port 0 without a pad, else the port after the pads. A key never merges into a
-  pad's report. The game reads a port with `overlay_input_read_game(port, out)` (up to 4 pads, the active one first),
+  2 the keyboard is a pad of its own, port 0 without a pad, else the port after the pads; 3 the
+  keyboard and the first pad are one player, both on port 0. Only mode 3 merges keys into a pad's report. The game reads a port with `overlay_input_read_game(port, out)` (up to 4 pads, the active one first),
   `overlay_input_ports()` counts them; `overlay_input_read` does not consume anything (the live test uses it).
 - **Press latch.** A tap shorter than the game's read interval would be lost. Each press is noted as the event arrives
   (key down, pad button down, trigger past a third), and the game's read shows it down for `min_reads` reads (default
@@ -338,14 +341,20 @@ and each binary links one settings table: `games/<id>/options.cpp`. First used b
   `using namespace ov` and the renderer's `extern "C"` variables), and places the rows in its table where it wants them:
   `ROW_DISPLAY`, `ROW_SCALE("FO1")`. A macro with a parameter takes the game's key prefix, for keys stored per game. A
   row with a game hook stays in the game's own file.
+- **Rows every Xbox port has** (2026-12-25): `ROWS_LOOK` (Sharpening, Saturation, Warmth, HDR) right after Gamma and
+  Bloom, and `ROW_MUTE` after Master Volume. The table test asks for them. Steps, texts and formulas are the Xbox 360
+  layer's (`nv2a_metal/picture_colour.h`; another layer can link to that file). At their own values the renderer takes the
+  same pipelines as before: `tests/post/run.sh` prints a checksum of each result, equal before and after.
+  HDR is off by default, experimental, and not yet judged on an HDR screen; a Mac without one keeps the ordinary drawable. It lets the brightest parts of the finished
+  picture go up to twice as bright as white, menus and white text included. The Xbox layer has no dead zone rows: it hands the
+  game the pad as it is, because the game applies its own dead zone (`xbox_pad.cpp`); a second one could only make it worse.
 - **Each game's own rows** (its tweaks, its picture modes) and its `OverlayGameInfo` (title, platform, pad, paths hook)
   are in its `options.cpp`. Keys are per game where the value differs per game (`<GAME_PREFIX>_FPS60`).
 - **One table test for every game:** `games/common/tests/table_test.cpp` is built once per game against that game's
   table (`OVERLAY_PREFIX="<GAME_PREFIX>"`) and runs the same rules: three help parts, real choices, labels and keys used
   once, choices rising left to right (`row_order_problem()`), the picture rows defaulting to the console's look. The
   host functions the rows call are stubbed in the test.
-- **One audit per game:** `docs/settings-audit.md` and `docs/settings-audit-<id>.md` (or one file with a table per
-  game). A shared row is proven in every game, because each game uses the shared code its own way.
+- **One audit per game:** `docs/settings-audit-<id>.md`. A shared row is proven in every game, because each game uses the shared code its own way.
 
 ## 8. What to include, and the rules
 
@@ -356,7 +365,7 @@ and each binary links one settings table: `games/<id>/options.cpp`. First used b
   Aspect: Original draw bars. Games that draw real 16:9 keep the widescreen flag on.
 - **Skip rows only the original console had** (region, TV system) unless the port needs them.
 - **Do not clone a table and trust it.** Every inherited row is proven again in the new game.
-- **Row-proof table** in the port's `docs/settings-audit.md`: one line per visible row with how it was proven (script,
+- **Row-proof table** in the port's `docs/settings-audit-<id>.md`: one line per visible row with how it was proven (script,
   log line, A/B shot, "SDL only" for rumble felt by no one), the hidden rows and why, and the pads used for the input
   test. Re-audit before each release.
 
@@ -590,7 +599,7 @@ step has the stated size; the frame-time limit is measured) and names the base s
 4. Add the "Settings... (F1)" app menu item with Cmd+,.
 5. Add the sources to CMake and to the installer's build list (one list feeds both).
 6. Know what a setting really does before designing its row: read the code path.
-7. Run the script over every section, run the input test with the pads you have, fill `docs/settings-audit.md`.
+7. Run the script over every section, run the input test with the pads you have, fill `docs/settings-audit-<id>.md`.
 
 ## 11. Ports not yet migrated
 
