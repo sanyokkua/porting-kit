@@ -1,11 +1,11 @@
 # Engine: EA Bright Light (Harry Potter and the Deathly Hallows, Parts 1 and 2, Xbox 360, 2010-2011)
 
-**Not the OotP/HBP engine** ([ea-uk-x360-hp5-hp6.md](ea-uk-x360-hp5-hp6.md)). Only the platform stack (runtime, XenonRecomp,
-installer kit) carries over from those ports; their game hooks do not. A disc survey showed the difference after the port
-was expected to be an OotP/HBP sibling: **verify the engine claim first.**
+**Not the OotP/HBP engine** ([ea-uk-x360-hp5-hp6.md](ea-uk-x360-hp5-hp6.md)). Only the platform stack (runtime, XenonRecomp, installer kit) carries
+over from those ports; their game hooks do not. A disc survey showed the difference after the port was expected to be an OotP/HBP sibling: **verify
+the engine claim first.**
 
-Platform: [Xbox 360](../platforms/xbox360.md). See also [top issues](../top-issues.md),
-[settings overlay](../settings-overlay.md), [release and installer](../release-and-installer.md).
+Platform: [Xbox 360](../platforms/xbox360.md). See also [top issues](../top-issues.md), [settings overlay](../settings-overlay.md), [release and
+installer](../release-and-installer.md).
 
 ## Identity
 
@@ -24,8 +24,8 @@ Platform: [Xbox 360](../platforms/xbox360.md). See also [top issues](../top-issu
 
 ## How to recognise it
 
-No big archives; loose `.bin.gz` level files; `.pck` Wwise banks (`Deathly_Hallows.pck`, `DH1_Streamed.pck`,
-`DH1_<Language>.pck`); XEX with basic compression; a `kinect.xex` on DH1.
+No big archives; loose `.bin.gz` level files; `.pck` Wwise banks (`Deathly_Hallows.pck`, `DH1_Streamed.pck`, `DH1_<Language>.pck`); XEX with basic
+compression; a `kinect.xex` on DH1.
 
 ## Subsystems that mattered
 
@@ -41,59 +41,77 @@ No big archives; loose `.bin.gz` level files; `.pck` Wwise banks (`Deathly_Hallo
 | Save loader | `XamContentCreateEx`, open `save:\auto.sav`, `XamContentGetCreator`, read 812 then 19,548 bytes |
 | Region check | US English `eng_us` only for `XGetGameRegion` == 0xFF |
 
-Boot needs **no game hooks**: XAPI `GetExitCodeThread` (hooked in OotP/HBP) is not linked in DH1. The three boot stops were
-generic kernel bugs (game pages).
+Boot needs **no game hooks**: XAPI `GetExitCodeThread` (hooked in OotP/HBP) is not linked in DH1. The three boot stops were generic kernel bugs (game
+pages).
 
-No tiling (every predicated packet has mask and select 0xFFFFFFFF), a 2x MSAA scene, all colour targets `k_8_8_8_8`.
+No tiling (every predicated packet has mask and select 0xFFFFFFFF), one sample a pixel in the scene (Part 1: first level, Part 2: Gringotts; an
+earlier note said two), all colour targets `k_8_8_8_8`.
 
-## Recompile lessons (XenonRecomp patches)
+## Files, shaders and developer variables
 
-| Patch | What | Evidence |
-|---|---|---|
-| VS2010 jump-table forms | absolute, halfword-offset and byte-computed tables | XenonAnalyse found 0 tables; 202 `bctr`s |
-| 18 new opcodes | `bdzf`, `addc`, `addme`, `subfze(.)`, update loads/stores, `lvehx` | first recompile: 966 FATALs |
-| CTR branches out of the function | = conditional tail calls | a `bdz` chain in stubs |
-| `bdzlr` / `bdnzlr` do not end a function | CRT `memset` (a leaf, no `.pdata`) | see below |
-| DH2 opcodes | `ldux`, `stbux`, `stdux`, `vpkshss128`, `vpkswus128`, `vpkuhus128` | DH1 output byte-identical |
-| speed | `cache_registers`, `tso_exempt` for pure-math functions, inlined GPR/FPR save/restore | main thread 9.1 to 5.2 ms a frame; generated C 69 MB in 57 files (re-measured 2026-11-28) |
+From reading both programs and Part 1's disc; what was not seen in a running game says so.
 
-- A leaf-bounds script found 11 leaf functions with jump tables (cleared 195 "switch case outside its function" and 48
-  "branch to a non-function start" FATALs).
-- **`tso_exempt` needs a profile per game:** the `ldapr` loads under `SB_GUEST_TSO` cost about 3.5 ns each; a 4x4 matrix
-  multiply took 245 ns a call, 66 without TSO. Exempt only pure math or copies with no spin loop and no integer flag store.
-- A mid-function branch target after a conditional branch (a shared tail) is missed by the entry-like rule: add it as an
-  entry in the game's survey config.
+- **Level file** (`*.bin.gz`): one zlib stream. Big-endian: size of the name table, number of names, then id (4 bytes) and a zero-ended name each.
+  Names carry their kind before a colon: `TEX`, `SHDR`, `MSH`, `ANM`, `SKL`, `EFFECTDEF`, `FRONTEND`, `POLYSOUP` and others.
+- **Shaders:** compiled containers on whole words, a pass's vertex container followed at once by its pixel container; a vertex container alone draws
+  depth only. Part 1's 36 level files hold 408 pairs and 24 vertex shaders alone, in 45 effects. The last technique of an effect is `HAL9000`, a
+  vertex shader alone; it is drawn. A reader for both games: `games/hp7dh1/levels.cpp` in Part 1's repo. What each technique draws says which states
+  occur (3,693 instead of 11,952 pipelines).
+- **The program's own shaders** (Part 1: 62) stand in one table of pointers (823C8950). Each pass loads its own from it, so the loading function tells
+  which belong together. Part 2's table: 72 at 82609678, 64 of them the same as Part 1's by content except 8 bytes. Direct3D's clear shaders are the
+  same bytes as in other games: Part 1 8202AEB0 and 8202AE88, Part 2 8203DB30 and 8203DB08.
+- **Developer variables** are still registered by name: Part 1 315 (by 823A89B0), Part 2 402 (by 823E2A00), 262 names in both: `BLOOM_*`, `DOF_*`,
+  `LOD_Scales*`, `Shadow*`, `CAMERA_ZFar`. `DeGodMode` and `ForceMissionComplete` carry a test through many missions.
+- **Jump tables** with a `nop` before the last `addi`, and `lvehx`: both needed a fix in the kit's recompiler tools.
+- **Deferred calls:** Direct3D hands command lists to its worker threads with `KeInsertQueueDpc` (Part 1: 8229E5F8).
+- **A save names its place** (Part 1): mission at 0x18 and 0x218, level file at 0x118, no checksum. Good for test jumps.
+- **A level file that cannot be opened** leaves the loading thread asleep for ever (Part 2: 8236DFB4), without an error: first look whether the disc's
+  copy is whole.
 
-## Frame pacing and 60 fps
+## 60 pictures a second, films and the clock
 
-DH holds 30 fps by the present interval, not a 1/30 timestep. Hook: in the present-sync function swap the device's TWO for
-ONE while Gameplay Frame Rate is 60 and no VP6 frame came in the last 250 ms, then put it back. Movies and title/main-menu
-backgrounds stay 30. DH2 re-found the same hook by fingerprint of DH1's functions; its movie signal is the XMV render call.
+- The engine holds 30 by the presentation interval, not by a fixed step. Hook: in the present-sync function swap the device's TWO for ONE, but not
+  while a film plays (Part 1: a VP6 picture in the last 250 ms; Part 2: the XMV render call). Films and the backgrounds of title and menu stay at 30.
+- **The window needs the same pace** (`picture_vblanks`), set from the same flag, and the first picture of a film counts too. Else a film of 77.5 s
+  takes 40.
+- **Part 2 cuts each picture's time to whole milliseconds** (0x821CC870 to 0x821CC558). At 60 the whole world ran 2.8 % slow, at 30 1.4 % as on the
+  console. Nothing showed it on the screen; a log of the game's time against the Mac's did. Part 1 takes the exact time.
+- **Skipping films.** Part 1 has no skip: call the game's own stop (0x8225CEC8) from the film state (0x8226BBB0) when Start or Back is let go, not in
+  a film's first 30 pictures, not when both were down. Part 2 has one for films already seen: let the check (0x8236F438) say "seen". Ending the film
+  file early stops only the picture; sound and level go on.
 
-## Problems this engine caused (mechanism; evidence on the game pages)
+## Wider and taller pictures
 
-- `NtResumeThread` must write the previous suspend count, or a thread wrapper closes Wwise's worker.
-- XNotify listeners must be waitable (Wwise waits on one).
-- Runtime heap must not count as the title's heap, or heap 0 runs out.
-- A recompiled `memset` that left the last 1-2 bytes unset corrupted Wwise random-container bit arrays (crash after 3-4 minutes).
-- `XamContentGetCreator` must honour its `XOVERLAPPED` and return 997 (pending); anything else is read as failure.
-- Cold shader pipeline compiles cause pop-in and stalls: wait budget per frame, a warm-up list, and loading the pipeline
-  cache on its own thread (black screens at boot fell from 4 of 17 boots to 0 of 40).
-- A guest-thread dispatcher that wakes every thread on every release cost 8-10 ms a frame: per-wait condition variables.
-- Query results: provisional END report for pending occlusion queries (star-shaped lens flares through walls at 60 fps with 2x).
-- Split depth clears between shadow cascades must be accepted when the draw runs no pixel shader (alpha test on a depth-only
-  draw), or cascades keep each other's depths.
+- The projection takes the angle **from side to side** (m0 = 1 / tan(angle / 2), m5 = shape / tan(angle / 2)). Taking it for the vertical one was the
+  first mistake.
+- Do not widen the one number the renderer keeps for 16:9: one of its 15 readers derives the vertical angle from it, so top and bottom would be cut.
+- Three places: the world's projection, the status display's, and the shadow coverage, which pairs the camera's angle with the renderer's own shape.
+  Addresses on the [Part 2 page](../games/hp7-deathly-hallows-2-x360.md#places-in-the-program-usa).
+- Films and the main menu have nothing beyond 16:9: keep them there until the world is drawn again.
 
-## Lessons for the next fork
+## Speed
 
-- `extract-xiso -x <iso> -d <dir>` ignored `-d` in one build: run it, then move the folder at once (a game folder in the repo
-  root is one `git add -A` from a commit).
-- Never copy `tools/*/build` folders between repos: CMake caches point at the source repo.
-- A scripted run with a settings file that lacks the last-version key opens a "What's new" note that takes the input.
-- Measure GPU time only on an idle Mac; another port running in parallel doubled GPU ms.
-- `swapchain_use_test` (a thread-race stress test) fails under heavy `ctest -j` load, passes alone.
-- Where the game has a skip, use it; DH1's Start/Back end-of-file skip ended only the picture in DH2 (the cutscene's Wwise
-  sound played on and the screen stayed black). Check that DH1's skip also stops the cutscene's sound (unverified).
+- 20 to 21 colour copies, 5 to 10 depth copies and about 8 scene passes a picture: at 3x the graphics chip is the limit on an M1 Pro, at 2x both games
+  hold 60. Numbers on the game pages.
+- Name the shadow maps' pitch (1040) in `gpu_options.shadow_pitch` and set `large_copies_unread`. The scene's pitch for Anti-Aliasing is 1200 (Part
+  1).
+
+## What this engine asks of the runtime
+
+All but `last_counts_first` is in the shared code; the console facts are on the [platform page](../platforms/xbox360.md#10-kernel-xam-and-input).
+
+- `NtResumeThread` must write the previous count, or a wrapper closes Wwise's worker. Wwise also waits on a notification listener.
+- The runtime's own memory must not count as the game's, or heap 0 runs out.
+- A `memset` that left bytes unset broke Wwise's bit arrays: a crash minutes later.
+- `XamContentGetCreator` completes its overlapped and returns 997.
+- Lamps ask once whether they are seen and take "not ready" for yes: glows through walls. Part 1 sets `last_counts_first`.
+- A clear between shadow cascades comes in two parts, with the alpha test on although no pixel shader runs.
+
+## Open picture faults
+
+- **Fine dark stripes on coats and sleeves,** now and then, at 30 and 60, 1x and 2x, in both parts. It looks like a surface's shadow on itself (not
+  proven). The game does add a depth margin (`ShadowBias`, 0.00005 at the start); an earlier reading that it has none was wrong. Two captured frames
+  did not show the fault.
 
 ## Games on this engine
 

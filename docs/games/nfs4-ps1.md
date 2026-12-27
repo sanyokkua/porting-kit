@@ -6,8 +6,8 @@
 | Engine | EA Seattle NFS II engine, the generation after NFS III: [ea-seattle-nfs2](../engines/ea-seattle-nfs2.md) |
 | Region / edition | USA, SLUS-00826 (image SHA-1 not cross-checked with Redump) |
 | Built on | the NFS1-NFS III port's recompiler and runtime ([nfs3-ps1.md](nfs3-ps1.md)) |
-| Public repo | `[nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile)` (fourth game, folder `games/nfs4/`, merged into its `main` on 2026-12-06) |
-| Latest release | none; version 0.0.7 (all five PS1 games) built 2026-12-06, not published |
+| Public repo | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) (fourth game, folder `games/nfs4/`) |
+| Version | 0.2.0, 2026-12-27 (all five games: Metal renderer, menu and installer of the kit); 0.1.0, 2026-12-09, drew with SwanStation on Vulkan. Notes below that name SwanStation or MoltenVK are about 0.1.0 |
 | Port type | static recompile of the game program behind a loader, plus its front-end overlay (3,512 functions, 52 jump tables, 0 problems); the shared multi-game installer |
 
 ## Disc and executable facts
@@ -68,4 +68,10 @@
 
 ## 60/120 fps and pause (2026-12-09)
 
-- The camera is computed inside the picture from mode words; a change of those words is treated as a cut (a distance or angle threshold missed it). A retried hooked function needs a0-a3 restored. After a fallback to the newest step the lag is ramped back at reduced speed.
+- The camera is computed inside the picture from mode words; a change of those words is treated as a cut (a distance or angle threshold missed it). A
+  retried hooked function needs a0-a3 restored. After a fallback to the newest step the lag is ramped back at reduced speed.
+
+## Since 0.2.0
+
+- **Fences and walls near the car were badly bent:** the cause and the fix are NFS III's ([page](nfs3-ps1.md#since-020)).
+- **Faster loading:** 1,594 fields at 1x, 1,281 at 4x. The state of the race at step 500 is equal at all speeds. The menu offers 2x and 4x.

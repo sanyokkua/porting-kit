@@ -12,32 +12,23 @@ Related: [release-and-installer.md](release-and-installer.md), [licensing-and-cr
 <port>/
   README.md  CHANGELOG.md  VERSION  LICENSE  NOTICE  THIRD_PARTY_NOTICES.md  .gitignore
   LICENSES/            one licence text per dependency
-  engine/ or runtime/  the vendored upstream runtime/host + your changes (Xbox: engine/, Xbox 360: runtime/)
-  recomp/              recompiler glue: config, symbol lists, seeds, generated-code checks (not the output)
-  thirdparty/          vendored tools and libraries (recompiler, extract-xiso, ffmpeg sources, ...)
-  patches/             patches applied to thirdparty/ (recompiler, ffmpeg)
-  config/              per-game recompiler config (TOML) and tables
-  installer/           the kit's installer app (Package.swift, Sources/, Tests/), installer.json, probe, install_steps.sh;
-                       ports not yet migrated: install.sh, clt.sh, progress.js
-  overlay/             the kit's overlay: core/, input/, sdl/, metal/ or vulkan/, <game>_options.cpp, third_party/imgui, fonts/
+  engine/              the console's runtime, renderer and host: the kit's (Xbox: engine/, Xbox 360: engine/x360/, PS2:
+                       engine/ps2/, PS1: engine/ps1/, PC: engine/pc/), and beside it what a PS2 or PS1 port brings itself
+  third_party/         vendored libraries where a layer has them (Xbox 360: ffmpeg)
+  installer/           the kit's installer app (Package.swift, Sources/, Tests/), installer.json, probe, install_steps.sh
+  overlay/             the kit's overlay: core/, input/, sdl/, metal/, third_party/imgui, fonts/ (its table: games/<id>/options.cpp)
   mac/                 build_game.sh, assemble_app.sh, make_icon.sh and the disc copy step (Xbox: copy_disc.py,
                        xdvdfs.py, xbe_check.py; other platforms write their own)
   games/<id>/          what belongs to one game (section 11)
   kit.lock             which files are the kit's shared code, and from which commit (shared-code.md)
-  tools/               kit.py, make_dmg.sh, publish_check.sh, smoke.sh, make_source_archive.sh, build_deps.sh
+  tools/               pack_kit.sh, make_dmg.sh, publish_check.sh, build_deps.sh, play and smoke scripts, the recompiler (recomp/)
   tests/               dmg_no_game_code.sh, unit tests, instruction tests
-  scripts/             setup and build helpers (setup_tools.sh, build_ffmpeg.sh; in the SpeedBreaker tree also macos/build_deps.sh)
-  docs/
-    PORTING.md         step-by-step log of the port (what, why, how it was proven)
-    settings-audit.md  per-row proof table of the overlay and the pads used for the input test (finished ports keep it in PORTING.md);
-                       also the game's measured base render size and its Resolution Scale table
-    upstream-patches/  how each vendored upstream was made (README.md + patch files)
-    dmg/               read-me-first.txt (shown in the DMG window)
-    screenshots/       README images (webp)
+  docs/                player guide, troubleshooting, architecture, development, game notes, logs, screenshots:
+                       documentation-standard.md
 ```
 
-Names vary by platform (`engine/` for the shared Xbox engine, `runtime/` for the Xbox 360 runtime); keep the roles.
-A port that is built on another port starts from a copy of that port's tree and says so in `docs/upstream-patches/`.
+Which of these files the kit brings is in [shared-code.md](shared-code.md#layers); names inside `mac/` and `tools/` vary by platform, the roles do not.
+A port that brings a runtime of its own (the PS1 ports) keeps it in `runtime/`.
 
 ## 2. What to commit and what to ignore
 
@@ -108,7 +99,7 @@ xcuserdata/
 
 # Third-party tool builds; the tools/ scripts of the project itself are tracked
 /tools/*
-!/tools/kit.py
+!/tools/pack_kit.sh
 !/tools/make_dmg.sh
 !/tools/publish_check.sh
 !/tools/make_source_archive.sh
@@ -163,8 +154,7 @@ Notes:
   `<GAME>_SKIP_LOGOS`, installer switches `<GAME>_IMPORT_ISO`, `<GAME>_INSTALL_DIR`, `<GAME>_NO_UI`.
 - **Engine prefix kept:** when the engine is shared with other ports, its variables keep their original prefix in every
   port (a renamed variable breaks the next backport).
-- Repo and folder names: prefer `<game>-<platform>-port` (most ports; older ones differ, for example
-  `speedbreaker-prostreet`, `nfs-hp2-ps2-port`). If the GitHub repo name differs from the folder, grep and fix every
+- Repo and folder names: prefer `<game>-<platform>-port`, for example `nfs-hp2-ps2-port`. If the GitHub repo name differs from the folder, grep and fix every
   link before the release build.
 - App name, bundle id, DMG name and player folder come from the game's title and are set once in the kit.
 - A game ported for more than one platform in the kit's repos (for example Need for Speed Porsche Unleashed on PC and
@@ -188,58 +178,38 @@ kit's repos (section 4).
 |---|---|
 | `install.json` | The installer's manifest: versions, source, targets, every path it created ([release-and-installer.md](release-and-installer.md#25-manifest-rollback-and-remove)) |
 | `paths.ini` | Where the game data, saves and logs are (the player may move them at install), plus versions; read by the game and the overlay |
-| `game/` | The extracted disc (and, in ports not yet migrated, an install marker); may be elsewhere, see `paths.ini` |
+| `game/` | The extracted disc; may be elsewhere, see `paths.ini` |
 | `player/` | The program's working directory: `settings.ini` (and any upstream ini) |
 | `saves/` | The runtime's saves area (in the Xbox ports the game's own saves live under `game/`, as on the console's drive) |
 | `cache/` | Shader and pipeline caches and similar |
 | `logs/` | Log file when not started from a terminal; `install.log` |
 | `build/` | The installer's work folder (the build's copy of the game's code; emptied after a successful install, refilled by Rebuild) |
 
-Shader caches that are never shipped may live under `~/Library/Caches/<Game>/`. Ports on the SpeedBreaker Xbox 360 runtime
-differ: ProStreet and Undercover use `SpeedBreaker <Game>/`; the Harry Potter Xbox 360 ports use `<full game title>/` with
-`game/`, `save/`, `settings.toml`, `logs/` and `build/` ([platforms/xbox360.md](platforms/xbox360.md)).
+Shader caches that are never shipped may live under `~/Library/Caches/<Game>/`.
+
+**Old versions had other folders.** The Harry Potter Xbox 360 ports up to 0.1.x kept `save/` and `settings.toml` in `<full game title>/`, the first ports of
+ProStreet and Undercover used `SpeedBreaker <Game>/`. The Xbox 360 runtime copies such saves and settings once
+([taking over older saves](release-and-installer.md#taking-over-older-saves-and-settings)).
 
 Made by the host at start; `README.md` lists each file under "Your files". Test in a throwaway `HOME` and never touch a
 real player's saves (copy them).
 
 ## 6. README structure
 
-Every port's README uses these sections, in this order:
-
-1. **Title** and a one-paragraph summary.
-2. **What it is:** the game, the platform it came from, how it was ported (recompiled, not emulated), what is and is not
-   included, status.
-3. **Install and play:** needs (Apple Silicon, macOS version, CLT), steps, the Gatekeeper step (Open Anyway), update/Rebuild.
-   - **Controls:** a table for pad and keyboard.
-   - **The settings menu:** pages, rows and defaults in a table.
-   - **Saving and quitting.**
-   - **Your files:** the player folder.
-   - **Known limits.**
-4. **Screenshots:** a 2x2 grid of webp images (menu, movie, gameplay, settings).
-5. **How it works:** short, plain.
-6. **Architecture:** Mermaid diagrams.
-   - *From your disc to the app* (once, at install).
-   - *While you play* (threads, renderer, audio, input).
-   - *The repository:* a folder table.
-   - *Build from source (macOS, Apple Silicon).*
-7. **Thanks:** credits ([licensing-and-credits.md](licensing-and-credits.md)).
-8. **License:** one line plus pointers.
-9. **Legal notice:** the short text.
-
-Diagnostics (log location, how to make a bug report) go under "Your files" or a short section after "Known limits".
+The same in every port: [documentation-standard.md](documentation-standard.md), with all rules for a port's documents.
 
 ## 7. CHANGELOG and VERSION
 
 - `VERSION` holds one line, `0.1.0`. Bump it with each release; the app and the installer read it.
 - `CHANGELOG.md`: newest first, `## <version> (<date>)`, plain player-facing lines ([release-and-installer.md](release-and-installer.md)
-  section 10). An "Unreleased" section collects changes after a release. Two ports that share a repo-wide changelog name
-  it `CHANGELOG-<game>.md`.
+  section 10). An "Unreleased" section collects changes after a release. A repo has one changelog, also with several games
+  ([section 11](#11-multi-game-repo)).
 
 ## 8. Git practice
 
 - Small commits, one idea each; feature branches for risky work; keep the default branch releasable.
 - Check the default branch name (`main` or `master`) before pushing.
-- Push over SSH (`git@github.com:...`) **only after the repo owner approves.** Release only on an explicit go-ahead.
+- Push over SSH (`git@github.com:...`) **only after the maintainer's explicit approval.** Release only on an explicit go-ahead.
 - Commit only your own files when several agents work in one tree; give each agent its own build directory.
 - Never commit secrets, game data, or generated code. Never force-push a shared branch.
 
@@ -273,28 +243,26 @@ hold several. The first one is a PS1 repo with its first game; the layout below 
 
 ```text
 <port>/
-  recomp/                  the shared recompiler
-  runtime/                 the shared runtime (CPU, HLE BIOS, hardware, host)
-  games/<id>/              one folder per game: recomp.json (seeds, hooks), hooks.c, main.c, disc.json (title,
+  engine/ps1/              the kit's shared PS1 code: recompiler, interpreter, drawing on Metal
+  runtime/                 the port's own runtime (CPU, HLE BIOS, hardware, host)
+  games/<id>/              one folder per game: recomp.json (seeds, hooks), hooks.c, main.c, game.json (title,
                            serial, boot executable name, SHA-1)
   docs/RESEARCH-<id>.md    research dossier per game (phases 0-1)
   docs/PORTING-<id>.md     port log per game
-  docs/settings-audit.md   one table per game (a game's rows differ)
+  docs/settings-audit-<id>.md  proof of each settings row, per game (a game's rows differ)
 ```
 
 - **One build is one game:** `cmake -DGAME=<id> -DEXE=<boot executable from the player's disc>`; the generated C goes to
   the build folder and is never committed. Name the CMake variables with the repo's prefix.
 - **One installer, many discs:** the installer hashes the boot executable (SHA-1) of the chosen disc image and matches it
-  against every `games/<id>/disc.json`; the match picks the game folder to generate and build. An unknown hash is refused
+  against `exe_sha1` in every `games/<id>/game.json`; the match picks the game folder to generate and build. An unknown hash is refused
   with the list of supported discs.
 - **Shared code changes need every game's gate:** a runtime fix is checked in each game that has a smoke or determinism
   gate before it is committed ([../AGENTS.md](../AGENTS.md) "engine/runtime fixes ... are checked in the other ports").
-- **Player folder and app name:** one app and one player folder per game, or one for the repo with a folder per game;
-  decide before the first release and say it in the README "Your files". (Open in the first PS1 port: the installer is not
-  built yet, 2026-12-04.)
+- **Player folder and app name:** one app and one player folder per game (the PS1 and PC ports do so). Say it in the player guide, "Files and folders".
 - Put hooks and per-game facts in the game's folder, never in `runtime/`; the runtime exposes small setters
   (`hw_set_widescreen`, `hw_set_cd_speed`) that hooks call ([platforms/ps1.md](platforms/ps1.md)).
-- Changelog: one `CHANGELOG-<game>.md` per game, or one shared file with a section per game.
+- Changelog: one file, as in [section 11](#11-multi-game-repo).
 
 ## 11. Multi-game repo
 
@@ -316,7 +284,7 @@ PS1 route (section 10) is the same idea with its own build. Start one with
     game.cmake             what the build adds for this game: target <id>_recomp, env prefix, sources, options.cpp
     options.cpp            the game's settings table; includes ../common/engine_rows.inc
     hooks, lifter inputs, the game's own tests (tests/test_*.c)
-  docs/PORTING-<id>.md  docs/RESEARCH-<id>.md  docs/settings-audit[-<id>].md   one per game
+  docs/PORTING-<id>.md  docs/RESEARCH-<id>.md  docs/settings-audit-<id>.md  docs/games/<id>.md   one per game
 ```
 
 - **One binary per game.** `cmake -S engine -B build/<id> -DGAME=<id>` builds `<id>_recomp`; without `-DGAME` only
@@ -326,10 +294,10 @@ PS1 route (section 10) is the same idea with its own build. Start one with
   into `engine/`. A shared fix is checked in every game before it is committed.
 - **One installer for all games:** `installer.json` schema 2 lists the games; the probe answers which one a disc is
   ([release-and-installer.md](release-and-installer.md#221-one-installer-several-games-schema-2)).
-- **`"ready": true`** in `game.json` puts a game in the DMG (`tools/make_dmg.sh`, `tools/kit.py --game <id>`,
+- **`"ready": true`** in `game.json` puts a game in the DMG (`tools/make_dmg.sh`, `tools/pack_kit.sh`,
   `tests/dmg_no_game_code.sh` with one disc per game). A game that is not ready is still listed, so the probe can say
   "not finished yet" instead of "unknown game".
 - **Version and changelog:** one `VERSION` and one `CHANGELOG.md` for the repo (the installer's version); under each
   version a `### <game title>` section per game and a `### Repo` section for shared changes.
-- A single-game repo has no `games/` folder and an `installer.json` schema 1; the same scripts work for both.
+- A new port has `games/<id>/` also with one game. Ports made earlier can lack it (`installer.json` schema 1); the same scripts work for both.
 

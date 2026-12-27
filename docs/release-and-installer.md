@@ -5,14 +5,11 @@ image; the installer checks it, recompiles the game's executable, compiles the r
 (CLT) clang, and assembles the app in `/Applications`.
 
 **The installer is not a launcher.** It runs straight from the DMG; copying it to Applications is optional and not needed
-(the read-me, the README and the installer's first and last screens say so). It is needed once to install
-and again to update (Rebuild) or remove; the installed game never needs it. A copied installer is safe to delete. Owner's
-rule, 2026-12-17.
+(the read-me, the player guide and the installer's first and last screens say so). It is needed once to install
+and again to update (Rebuild) or remove; the installed game never needs it. A copied installer is safe to delete.
 
 The installer is the kit's own SwiftUI app (MIT), the same in every port; the port supplies a config and its step
-scripts (section 2). Ports made before 2026-12-14 still ship the older bash/JXA installer adapted from NFSU2Deadware
-(MIT, by LeoDeadware) and credit it until they move ([section 2.8](#28-ports-not-yet-migrated)). The model itself (the
-player's Mac builds the game from their own disc) is an idea and needs no credit. Rules: [principles.md](principles.md#1-installer).
+scripts (section 2). Rules: [principles.md](principles.md#1-installer).
 
 Games and ports as examples: [games/README.md](games/README.md).
 Related: [project-structure.md](project-structure.md), [settings-overlay.md](settings-overlay.md),
@@ -20,21 +17,37 @@ Related: [project-structure.md](project-structure.md), [settings-overlay.md](set
 
 ## 1. What the DMG holds
 
-`<Game> Installer.app` (the kit's SwiftUI installer, section 2; in ports not yet migrated the bash script
-`installer/install.sh`), and a **kit**:
+| In the window | Made from | By |
+|---|---|---|
+| `<Name> - Installer <version>.app` | the kit's SwiftUI installer (section 2), `installer/installer.json`, `installer/icon.svg`, `CHANGELOG.md` and the port's kit | `installer/build_installer.sh` |
+| `Read me first.pdf` | the shared text `installer/dmg/read-me.md`; its facts come from the README (Install with the paragraph **First start**, which an Xbox 360 port must have, Controls and settings, Known issues) and the player guide (Saving and quitting from "To quit," on, Files and folders, Update and remove) | `installer/dmg/papers.py` |
+| `What's new.txt` | all versions of `CHANGELOG.md` | the same |
+| `Credits and licenses.pdf` | the README's Credits and License | the same |
 
-- the recompiler or lifter and its deps (Python lifter + capstone for Xbox; a prebuilt `XenonRecomp` for Xbox 360;
-  PS2Recomp's tools for PS2);
+Nothing else, and the same in every port. `tools/make_dmg.sh` calls `installer/dmg/pack_dmg.sh`, which makes these papers and the DMG.
+
+- **Never write a text for the DMG in a port.** A wrong sentence there is wrong in the README, the player guide or the shared text: change it there.
+- **Name:** `installer.json` `installer_name`, else `title`. Set `installer_name` where the title alone does not sort or tell the games
+  apart: `Harry Potter 4 Goblet of Fire`. The version keeps two saved installers apart. `title` never changes for it: it names the installed app and the save folder.
+  Documents write "the installer", never its name.
+- **No `Applications` shortcut:** the installer runs from the window. Copying it is needed only for the Terminal way around the macOS warning.
+- **Icon:** `installer/icon.svg`, 1024 x 1024: a rounded tile with two colors, a white symbol and a short name (`HP 4`, `NFS U2`) under it. Drawn by us:
+  no game art, no logo. It must be clear at 32 x 32. The installed game gets its icon from the player's disc.
+
+The installer app holds the **kit**:
+
+- the recompiler or lifter and its deps (Python lifter + capstone for Xbox; `XenonRecomp` as source for Xbox 360; the kit's
+  own Python translators for PS2, PS1 and PC);
 - the runtime and host code in one of three forms:
 
   | Form | How it is made | Used when |
   |---|---|---|
-  | **Objects** + `link.txt` + `cflags.txt` | A script (`tools/kit.py`) reads the release build's Ninja commands and copies the objects and the link line. | Large runtimes; the player only links. Build objects with **Apple's clang**, the player's compiler. |
+  | **Objects** + `link.txt` + `cflags.txt` | A script of the port reads the release build's Ninja commands and copies the objects and the link line. | Large runtimes; the player only links. Build objects with **Apple's clang**, the player's compiler. |
   | **Sources** | One source list feeds both CMake (dev) and `build_game.sh` (players). | Small hosts. |
-  | **Static libraries** | Built game-free, no LTO, minimum macOS, `-ffile-prefix-map`. | PS2 runtime libs. |
+  | **Static libraries** | Built game-free, no LTO, minimum macOS, `-ffile-prefix-map`. | Large third-party parts (the PS2 port of Philosopher's Stone). |
 
 - SDL3 (+ the SDL2 compatibility layer if the engine needs it) built from source for the **minimum macOS** by
-  `tools/build_deps.sh`; MoltenVK for Vulkan ports;
+  `tools/build_deps.sh`;
 - licence texts (`LICENSES/`, each dependency's own licence);
 - LGPL parts (FFmpeg, an APU emulator, libmspack) as relinkable objects or separate dylibs, with their source
   published next to the DMG (section 5).
@@ -47,13 +60,13 @@ Related: [project-structure.md](project-structure.md), [settings-overlay.md](set
   minimum macOS (15 in the finished ports) with `MACOSX_DEPLOYMENT_TARGET`, and re-sign copied dylibs
   (`codesign -f -s -`).
 - Record each dependency's version, source archive and SHA-256 in a README inside the app's licences folder.
-- MoltenVK may come from Homebrew if its own build targets the minimum macOS; check `otool -l` for `minos`.
+- Check the minimum of every library in the app: `minos` in `otool -l`.
 - Use the CLT's `/usr/bin/python3` (3.9) for generators; its output was checked byte-identical to newer Pythons.
 
 ## 2. The installer app
 
 A SwiftUI app of our own (`shared/common/installer/`, MIT). It is built at release time with the Command Line Tools'
-Swift (`installer/build_installer.sh`, arm64, minimum macOS 15) and shipped prebuilt in the DMG as `<Game> Installer.app`.
+Swift (`installer/build_installer.sh`, arm64, minimum macOS 15) and shipped prebuilt in the DMG as `<Name> - Installer <version>.app`.
 It holds no game code. The app is the same in every port. A port gives it a config and two programs, a **probe** and
 an **install script**, and puts all game-specific logic in them. Mockup:
 [mockups/installer-and-overlay.html](mockups/installer-and-overlay.html).
@@ -220,6 +233,16 @@ one. Everything that can fail (builds, signing, checks) comes before the swap. I
 is still in place and unchanged. `install_steps.example.sh` does exactly this (`swap_app`). The only gap left is a
 stop or crash between the two renames; the old app is then in `PORT_WORK/app.old`.
 
+Traps of the swap and the build, each met:
+
+- **`mv` to another volume is a copy.** With a full disk half an app stays, and the old one is not put back. Remove the target when the move fails, so that
+  the exit trap brings the old app back (the shared Xbox and Xbox 360 scripts do it). Test with an `mv` that copies a part and fails. For single files: copy
+  beside the target under another name, then rename.
+- **After a power cut the old app still lies in the work folder.** Look for it there at the start of a run and put it back (the PS1 port calls
+  `restore_old_app` there; the kit's scripts only on exit).
+- **Saves, settings and prepared graphics:** write beside, then rename; a crash, Stop or a second start then leaves the old state.
+- **`jobs -p` forgets a job that has already failed.** Keep the process numbers of the compile jobs in an array and `wait` for each.
+
 ### 2.5 Manifest, rollback and remove
 
 - The app keeps `install.json` in the fixed player folder `~/Library/Application Support/<Game>/`. It holds the schema,
@@ -278,7 +301,7 @@ once before calling it a regression.
 - `installer/Package.swift`: a library `InstallerCore` (config, probe and protocol parsing, manifest, rollback, the
   screen state machine; no SwiftUI), the executable app, and Swift Testing tests. `swift test` runs with the Command
   Line Tools.
-- `installer/build_installer.sh <out dir>` builds the release app, assembles `<Game> Installer.app` (Info.plist,
+- `installer/build_installer.sh <out dir>` builds the release app, assembles `<Name> - Installer <version>.app` (Info.plist, icon,
   `installer.json`, `CHANGELOG.md`, the kit) and signs it ad hoc. It makes every path argument absolute before it changes
   directory, so relative paths work. It runs `strip -S` on the executable (the Swift build keeps debug symbols that can
   hold the builder's folders, which a port's DMG content check rejects) and then signs again, because strip breaks the
@@ -294,25 +317,6 @@ once before calling it a regression.
   old marker the port names in its config (for example the main executable's hash in `game/`). The marker must be
   something **this** game's disc has: HP1 Xbox's `resource/` test was copied into three ports whose discs have no such
   folder, so Rebuild asked for the disc every time (found 2026-11-29).
-
-### 2.8 Ports not yet migrated
-
-The finished ports still ship the bash installer:
-- `installer/install.sh` is the bundle's executable;
-- `clt.sh` waits for the Command Line Tools;
-- an osascript "choose file" asks for the disc;
-- `mac/import_disc.py` imports it, with exit codes 0, 3, 4 and 5 as in the probe's verdicts;
-- `build_game.sh` and `assemble_app.sh` build the app;
-- the JXA progress window `progress.js` reads `N text` lines;
-- a second run offers Play / Rebuild.
-
-Traps there:
-- an apostrophe in the game name breaks single-quoted shell, AppleScript and JS strings. Use double quotes and check
-  with `osacompile` (and `osacompile -l JavaScript`);
-- use tab-separated job lines and `xargs -0` for paths with spaces.
-
-Those scripts are adapted from NFSU2Deadware (MIT), which those ports credit. The steps to move a port are in
-[migration.md](migration.md).
 
 ## 3. Disc check
 
@@ -330,20 +334,35 @@ code for each. Xbox 360: the title ID is in the XEX2 execution-info header (head
 game is exit 4, another edition exit 5. Disc images are XGD2 there, with the game partition at 0xFD90000
 ([platforms/xbox360.md](platforms/xbox360.md)).
 
+**Refuse what the game's reader cannot read,** with the reason: a cut-off image, 2,048-byte sectors, a `.cue` with a byte order mark, a track without
+`INDEX 01` or with a wrong number ([PS1](platforms/ps1.md#10-release-model)).
+
 ## 4. Player folder
 
 `~/Library/Application Support/<Game>/`. The folders (`game/`, `player/`, `saves/`, `cache/`, `logs/`, `build/`) are in the
 table in [project-structure.md](project-structure.md#5-player-folder). The host makes them itself (no launcher binary).
+
+### Taking over older saves and settings
+
+When a new version uses another folder or format (Xbox 360: `shared/xbox360/engine/x360/host/import_old.cpp`): copy once, never move, write whole and
+rename, never over something newer. Traps, each met:
+
+- the "done" mark must lie outside the folder that Remove deletes, else old saves come back after a new installation;
+- a file that cannot be read is tried again at the next start, not marked as done;
+- one changed key brings the whole old layout with it, else one key drives two controls; old defaults become new defaults;
+- a volume whose old scale went by its square is converted (70 becomes 50), and a quiet one must not become silence;
+- two first starts at once need a lock on the folder;
+- a save made by hand is no proof: use one that the old version wrote.
 
 ## 5. LGPL relink
 
 How the finished ports keep the LGPL relink right:
 
 - **Xbox:** the xemu APU (LGPL) ships as objects plus a link list; the installer links it on the player's Mac.
-- **PS2:** FFmpeg is a minimal LGPL static build inside the game-free static libraries that the installer links.
-- **Xbox 360 kit:** FFmpeg-xma and SDL3 ship as separate dylibs in the app's `Frameworks/`, so the player can swap them.
-  libmspack is linked into the prebuilt XenonRecomp in the kit. ProStreet and Undercover still ship prebuilt apps with
-  the same dylibs.
+- **PS2:** Hot Pursuit 2 has no LGPL part since 0.3.0. In the unpublished port of Philosopher's Stone FFmpeg is a minimal LGPL static build inside the
+  game-free static libraries that the installer links.
+- **Xbox 360:** the small FFmpeg build for the console's sound (`libxma.dylib`) and SDL3 ship as separate dylibs in the app's `Frameworks/`, so the player can
+  swap them.
 
 In every case:
 
@@ -363,29 +382,28 @@ Clean installs on an Apple M1 Pro:
 | NFS Underground 2 (Xbox) | 3 min 42 s | |
 | HP1 Sorcerer's Stone, HP2 Chamber of Secrets (Xbox) | 1 min 44 s; 1 min 27 s to 39 s | |
 | HP3 Prisoner of Azkaban (Xbox) | 3 min 13 s | 21,740 functions |
-| HP5 Order of the Phoenix (Xbox 360) | 58 to 69 s | Recompiler 4 s; about 170 files at 8 jobs |
+| HP5 Order of the Phoenix 0.1.x (Xbox 360, the old stack) | 58 to 69 s | Recompiler 4 s; about 170 files at 8 jobs |
+| Xbox 360 on the kit's own runtime, graphics prepared too | 3 to 12 min | more on a busy Mac ([times](platforms/xbox360.md#9-compile-time)) |
 
-DMG sizes: 4.6 to 10 MB for Xbox and PS2 kits, about 13 MB for an Xbox 360 kit (recompiler binary and app frameworks).
+DMG sizes: 4.6 to 10 MB for Xbox and PS2 kits, about 13 MB for an Xbox 360 kit (measured on versions 0.1.x).
 An install well under 15 minutes is a go; longer needs a plan (fewer or larger files, a lower optimisation level, or a
 bundled toolchain).
 
 ## 7. Xbox 360 differences worth knowing
 
-- Recompiler: a prebuilt, vendored XenonRecomp (arm64, minimum macOS, Apple clang) run in a work folder laid out like the
-  repo so the config's relative paths need no edit. Its output is checked file by file against a hash list made at kit
-  time.
-- Runtime: objects from a release build made with Apple's clang; the recompiled code archived with `libtool -static` so
-  overrides resolve as in dev. Keep the build's `-O3` on the link line. Do not `strip -S` the objects.
-- App: the kit carries the whole bundle (frameworks, licences, plist) minus the main program; the installer drops the
-  linked program in and re-signs ad hoc. Run the project's app check on the installed app.
-- Icon: made at install from the player's executable (a title image resource); the DMG test fails on any `.icns`.
-- The DMG installer writes the SpeedBreaker runtime's install marker (`.nfsmw-install`) into `<player folder>/game`, so the
-  runtime's `FindGameInstall` accepts the import and its own in-app installer screen never runs.
-- XenonRecomp built with Apple clang gave output identical to the Homebrew-LLVM build; check this once per new kit.
-- Ship every force-included runtime header in the kit's file list; a missing one only shows in a clean install.
+- **The kit holds sources, not objects** (`tools/pack_kit.sh`): the runtime, the translator, the overlay and the game's own files. The player's Mac builds
+  the translator, reads the program from the disc, translates it and compiles everything with Apple's clang (`mac/build_game.sh`, `mac/game.mk`). Only SDL3 and
+  the sound decoder come as built libraries.
+- **An unknown instruction stops the installation** (the translator's log is read for it); it never becomes a silent gap.
+- **One more piece of work than on other consoles:** before the swap the new app prepares all shaders and pipelines from the disc in the work folder; after
+  the swap they are moved into the player folder ([everything compiled ahead](platforms/xbox360.md#4-everything-compiled-ahead)). When that fails, or
+  macOS or the graphics chip changed, the game does it before its menu.
+- Disc check: the SHA-256 of the whole program, and the title id to tell another game from another edition.
+- Icon: made at install from the player's executable (a title image resource); the DMG test fails on any `.icns` but the installer's own (`installer/dmg/own_icon.py` makes it again from `installer/icon.svg` and compares).
+- Test the kit by a clean install: a source file missing from it only shows there.
 - A release flag compiled into the runtime (for example "this build has a releases page") must be set before the final
   DMG build, not after.
-- `.gitignore` that ignores `/tools/*` wholesale needs `!/tools/kit.py`-style exceptions for the kit scripts.
+- `.gitignore` that ignores `/tools/*` wholesale needs `!/tools/pack_kit.sh`-style exceptions for the kit scripts.
 
 ## 8. Checks before a release
 
@@ -393,10 +411,11 @@ bundled toolchain).
   - disc file names and hashes (at least 64 bytes; empty files collide with empty `__init__.py`);
   - generated-code markers (counts of `sub_XXXXXXXX`-style names, with low thresholds);
   - code windows of the executable's code section (Xbox 360: of the *decrypted* image, a PE in loaded layout);
-  - `$HOME` and `__pycache__` excluded; no `.icns` made from game data.
+  - `$HOME` and `__pycache__` excluded; no `.icns` but the installer's own icon.
   - A window must hold 24 or more distinct bytes, or zero padding matches every binary.
   - Add each disc's own file patterns (`*.hog`, `*.xmv`, `*.big`, `*.mus`...). Keep them in step with `publish_check.sh`.
   - **Prove it can fail**: run it on a DMG that holds a slice of `.text`.
+  - Look at code sections only, else text and tables common to all programs give false hits.
   - First false positives seen: the extracted game folder also held the upstream's own data files (compare only the
     disc's files), and SDL headers contain `/Users/` in a comment (check for `$HOME`, not `/Users/`).
 - **`tools/publish_check.sh`:** git-tracked files only; no upstream or game files; no build output; at most 2 MB per file;
@@ -405,7 +424,12 @@ bundled toolchain).
 - **`tools/make_dmg.sh`** refuses uncommitted `engine/` (or `runtime/`). To test before committing, run a copy of the
   script with that line removed from inside `tools/`.
 - **Clean install** from the mounted DMG in a throwaway HOME (section 9, step 5).
-- **Upgrade path:** copy a real player folder into a throwaway HOME, install over it, check the migration lines in the log.
+- **Upgrade path:** copy a real player folder into a throwaway HOME, install over it, check the migration lines in the log. Test against the old version
+  built from its tag, with data that the old version wrote; macOS blocks the old downloaded installer.
+- **Remove after an update leaves the older version's game folder** (3.1 to 6.5 GB on Xbox 360), because this installer did not make it. Say so in the window
+  or offer it.
+- **The checksum list must be in the DMG.** Without it the check compares nothing and says nothing: fail when it is missing.
+- **Shader cache folders of macOS lie under the app's bundle name:** a clean-up that works in a bare program may do nothing in the app.
 - **Free disk space first.** Three installs plus test clones filled a disk once. Check `df`; wait below 5 GB free; delete
   installs right away.
 
@@ -427,27 +451,36 @@ bundled toolchain).
 6. **Screenshots:** use the overlay's shot script ([settings-overlay.md](settings-overlay.md)).
    - Crop the drawable's bars first (`ffmpeg` `cropdetect` on `-loop 1 -t 0.2`).
    - Resample 4:3 games to 4:3 (the drawable is stretched); keep the menu shot wide.
-   - `cwebp -q 80..82 -resize 1600 0` into `docs/screenshots/` (60 to 160 KB each).
-   - 4 to 6 places: menu, movie or cutscene, gameplay, settings. Look at each shot before captioning it.
+   - `cwebp -q 80..82 -resize 1600 0` into `docs/screenshots/<id>/` (60 to 160 KB each). Which pictures, their names and the
+     comparisons: [documentation-standard.md](documentation-standard.md#6-pictures). Look at each shot before captioning it.
+   - A 1x picture for a comparison: enlarge it by whole steps without blur (`ffmpeg -vf scale=iw*3:ih*3:flags=neighbor`), then
+     `cwebp` without `-resize`.
    - A scripted route depends on the frame rate and logo settings it was recorded with. Keep them with the route.
    - More levels: a dev warp from a save.
-7. **Docs:** README (section list in [project-structure.md](project-structure.md)), `docs/PORTING.md`, CHANGELOG, NOTICE,
-   THIRD_PARTY_NOTICES, `LICENSES/`, `docs/dmg/read-me-first.txt`, `docs/upstream-patches/README.md`, the overlay's row-proof table
-   (in `docs/PORTING.md` in the finished ports; the template's `docs/settings-audit.md`).
+7. **Docs:** everything in [documentation-standard.md](documentation-standard.md);
+   `/usr/bin/python3 -IB tools/docs_check.py --release --site <web-site folder> <port>` (in the kit) passes. Also NOTICE, THIRD_PARTY_NOTICES, `LICENSES/`,
+   `docs/upstream-patches/README.md`.
 8. **Stale pre-release wording:** `git grep -nE 'release candidate|not released|not published|not tagged|not pushed|version not set'`
    in the port's docs and the kit's game pages; validate `.recomp*.json` against the recomp.fyi schema.
 9. **Repo name:** if the GitHub repo name differs from the folder or the name in the kit, `git grep` the old name (README,
-   `read-me-first.txt`, the `SOURCE.txt` that `make_dmg.sh` writes), fix every link and **rebuild the DMG**: the installer
+   the `SOURCE.txt` that `make_dmg.sh` writes), fix every link and **rebuild the DMG**: the installer
    carries the source link.
-10. **Release, only after the repo owner approves:**
+10. **Release, only after the maintainer's explicit approval:**
    - SSH remote (`git@github.com:...`); check the default branch name before pushing (`main` or `master`; a local
      `main` can push to a GitHub `master` with `git push origin main:master`).
    - Annotated tag `v<ver>` (`<game>-v<ver>` where tags clash, for example in a fork).
-   - `gh release create --verify-tag` with the DMG and its `.sha256` (and the LGPL source archive when there is one).
+   - Stable link: the file is published **without the version in its name**, so that
+     `https://github.com/<owner>/<repo>/releases/latest/download/<Name>.dmg` always leads to the newest version (READMEs and the
+     website use it). `make_dmg.sh` puts the version in the name; make the published pair from the tested file, same bytes:
+     `cp -c <Name>-<version>.dmg <Name>.dmg && shasum -a 256 <Name>.dmg > <Name>.dmg.sha256`. One `.dmg` per release, the same name
+     in every release, never a draft or prerelease as the newest one. After the upload: `curl -sIL` on the stable link, and the
+     checksum of a download through it.
+   - The text: `/usr/bin/python3 -IB tools/release_notes.py <port> <Name>.dmg > notes.md` (section 10). It prints the title too.
+   - `gh release create --verify-tag --latest --title "<title>" --notes-file notes.md` with that DMG and its `.sha256` (and the LGPL source archive when there is one).
      A 25 MB upload takes minutes: run it in the background.
    - **Download the asset back and `shasum -c`.** A first download once came back truncated: compare sizes and retry
      before suspecting the upload. Use fixed scratch folders; do not `rm -rf "$var"` in release scripts.
-   - Set the repo description.
+   - Set the repo description and topics ([documentation-standard.md](documentation-standard.md#7-github-description-and-topics)).
    - Bump `VERSION` and add an "Unreleased" CHANGELOG section.
    - If you created the repo with a LICENSE-only first commit (the same GPL text), rebase local history onto it.
      Never force-push.
@@ -459,27 +492,54 @@ and wait for a go-ahead (approval rules: [agent-workflow.md](agent-workflow.md#a
 **Several releases at once:** one agent per port; each checks `df` before its clean install. Patch releases after a
 backport round need only VERSION, a player-facing CHANGELOG section, the checks, push, tag and release; no engine change.
 
-## 10. Release notes style
+## 10. Release notes
 
-Short and concise: exactly what was fixed, improved or changed. The release page and the version's CHANGELOG section hold the same text.
+Every port uses the same form. A player reads what the update brings, the list of changes, how to install it, and the file with its checksum.
 
+**Written once.** Only the newest section of `CHANGELOG.md` is written by hand. `tools/release_notes.py` makes the release page from it and from the
+README, and `tools/docs_check.py` checks its form. Never edit the page itself: change the source and make it again. The skill
+[writing-release-notes](skills/writing-release-notes/SKILL.md) has the steps; its examples are made by the script:
+[one game](skills/writing-release-notes/examples/one-game.md), [several games](skills/writing-release-notes/examples/several-games.md),
+[a first release](skills/writing-release-notes/examples/first-release.md).
+
+```markdown
+## <version> (<date>)
+
+<One to three sentences: what kind of update this is, and what a player notices.>
+
+### <Area>
+
+- Fixed: <what went wrong for the player>.
+
+### Before you update
+
+- <a breaking change: what is different, what to do, what is lost>
+
+### How to update
+
+- <only when Rebuild is not the way: it replaces the standard sentence>
+
+### Good to know
+
+- <for example a slower first start>
 ```
-Fixes:
-- one short line per fix a player can notice
 
-Improvements:
-- one short line per improvement
+| Part | Rule |
+|---|---|
+| Areas, in this order | Game, Graphics, Sound, Controls, Performance, Settings, Saves, Installer, Technical. An area without changes is left out |
+| Several games | the headings are `All games`, then each game that has changes of its own. Each line starts with its area: `- **Graphics.** Fixed: ...`, in the order above. A change that all games share is said once, under `All games` |
+| First word of a line | `New:`, `Improved:`, `Changed:`, `Fixed:` or `Removed:`. A first release (the only version in the changelog) has none: its lines say what the version has |
+| The three last headings | only when needed. A breaking change is also named in the summary |
+| Technical | renderer, translator, shared code, licence: one short line each |
 
-Technical changes:
-- renderer, installer, shared code, translator
-
-Anything else important: how to update, a slower first start
-```
-
-- Leave out an empty group. The standard update line: "Already installed? Open the new installer and choose **Rebuild**: it does not ask for
-  the disc again. Your saves and settings stay."
-- Last line on the release page: "You need your own disc image: no game code or data is included."
+- **The script adds:** how to update (Rebuild), what a player needs (the README's list), the macOS warning, the file with its SHA-256, and the links.
+  Its download link names the version, so the file always fits the checksum beside it. The README's link stays the one to the newest version.
+- **Facts only**, about this version and this port. Leave out: tests and proofs, who found or decided something, dates, praise, other ports, and a fix
+  for a fault that never showed in this port. No copy-protection details.
+- **Say what the player sees**, not how it was repaired. "The game could stop on a black screen in a movie", not "a voice was reported too late".
+- **"Fixed" means gone.** When it only happens less often, write "Improved".
+- **Known issues:** the page links to them. One that is new in this version or can cost a save also gets a line in `Good to know`.
+- Names of settings stand as in the menu, in **bold**. For wording see [documentation-standard.md](documentation-standard.md#8-text).
+- Older sections keep their form.
+- The DMG carries the CHANGELOG, and the installer shows its summary, headings and lines: write the final text and date first, then build the DMG from the release commit.
 - Attach the DMG and its `.sha256`.
-- No comments about testing or who played it, no evidence, no history (that belongs in `docs/PORTING*.md`), no fix ported from
-  another game that never showed in this one.
-- The DMG carries the CHANGELOG: write its final text and date first, then build the DMG from the release commit.

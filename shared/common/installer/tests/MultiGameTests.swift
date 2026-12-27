@@ -52,6 +52,19 @@ struct MultiGameConfigTests {
         #expect(c.game(nil) == nil && c.game("") == nil)    // several games: an id is needed
     }
 
+    struct GameFile: Decodable {
+        var id: String, title: String, prefix: String?, bundle_id: String, space_needed_mb: Int?, exe: String?
+    }
+    /// The games/<id>/game.json files beside the port's installer folder, in the order of their ids.
+    func gameFiles(_ installer: URL) throws -> [GameFile] {
+        let gamesDir = installer.deletingLastPathComponent().appendingPathComponent("games")
+        return try FileManager.default.contentsOfDirectory(atPath: gamesDir.path).sorted().compactMap { name in
+            let url = gamesDir.appendingPathComponent(name).appendingPathComponent("game.json")
+            guard let data = FileManager.default.contents(atPath: url.path) else { return nil }
+            return try JSONDecoder().decode(GameFile.self, from: data)
+        }
+    }
+
     /// The port's own installer.json: schema 2, and each game agrees with its games/<id>/game.json.
     @Test func thePortsConfigMatchesTheGameFiles() throws {
         let installer = Fixtures.dir.deletingLastPathComponent().deletingLastPathComponent()
@@ -65,25 +78,31 @@ struct MultiGameConfigTests {
             if legacy.marker.contains("/game/data/SLUS_") {     // a PS2 port: its saves were never inside game/
                 #expect(legacy.marker.hasPrefix("~/Library/Application Support/{title}/game/data/SLUS_"))
                 #expect(legacy.keep == nil)
+            } else if c.platform == "PC" {                      // a PC port: found by the game's program; its saves were never inside game/
+                for (g, f) in zip(c.games, try gameFiles(installer)) {
+                    #expect(g.legacyInstall?.marker == "~/Library/Application Support/{title}/game/\(try #require(f.exe))")
+                    #expect(g.legacyInstall?.keep == nil)
+                    #expect(g.targets.saves.defaultPath == "~/Library/Application Support/{title}/save")
+                }
+            } else if c.platform == "PlayStation" {             // its saves lie beside game/, in saves/
+                #expect(legacy.marker == "~/Library/Application Support/{title}/game/game.exe")
+                #expect(legacy.keep == nil)
             } else {
                 #expect(legacy.marker == "~/Library/Application Support/{title}/game/default.xbe")
                 #expect(legacy.keep == ["UDATA", "TDATA"])
             }
         }
-        let gamesDir = installer.deletingLastPathComponent().appendingPathComponent("games")
-        struct GameFile: Decodable {
-            var id: String, title: String, prefix: String, bundle_id: String, space_needed_mb: Int
-        }
-        let files = try FileManager.default.contentsOfDirectory(atPath: gamesDir.path).sorted().compactMap { name -> GameFile? in
-            let url = gamesDir.appendingPathComponent(name).appendingPathComponent("game.json")
-            guard let data = FileManager.default.contents(atPath: url.path) else { return nil }
-            return try JSONDecoder().decode(GameFile.self, from: data)
-        }
+        let files = try gameFiles(installer)
         #expect(c.games.map(\.id) == files.map(\.id))
         // a port of one game: the installer's own prefix is that game's
-        if files.count == 1 { #expect(c.prefix == files[0].prefix) }
+        if files.count == 1, let prefix = files[0].prefix { #expect(c.prefix == prefix) }
         for (g, f) in zip(c.games, files) {
-            #expect((g.title, g.prefix, g.bundleId, g.spaceNeededMB) == (f.title, f.prefix, f.bundle_id, f.space_needed_mb))
+            #expect((g.title, g.bundleId) == (f.title, f.bundle_id))
+            if c.platform == "PC" {     // its game.json leaves these two to installer.json
+                #expect(!g.prefix.isEmpty && g.spaceNeededMB > 0 && f.prefix == nil && f.space_needed_mb == nil)
+            } else {
+                #expect(g.prefix == f.prefix && g.spaceNeededMB == f.space_needed_mb)
+            }
         }
     }
 

@@ -5,8 +5,7 @@ the player gets) are in [principles.md](principles.md#2-overlay-menu); this page
 filled). The code is the kit's `shared/common/overlay/` ([../shared/common/overlay/](../shared/common/overlay/)). It is our own and
 MIT, and it draws through Dear ImGui's draw list.
 
-Ports made before 2026-12-14 still have the old overlay or, on the SpeedBreaker Xbox 360 runtime, that runtime's
-menu. See [section 11](#11-ports-not-yet-migrated).
+Older released versions have another menu: [section 11](#11-older-versions-with-another-menu).
 
 Related: [principles.md](principles.md), [project-structure.md](project-structure.md) (player folder, `settings.ini`),
 [release-and-installer.md](release-and-installer.md) (the installer writes `paths.ini`, read here), the mockup
@@ -33,7 +32,7 @@ Related: [principles.md](principles.md), [project-structure.md](project-structur
 - **Sections** always appear in the order Graphics, Sound, Controls, Tweaks, Other. A section with no rows is hidden.
 - **Header**: the game title, the source platform, the port version, the installer version that built this install
   (from `paths.ini`, see section 5) and the open keys.
-- **Choice order (owner, 2026-12-14)**: every row's choices run from the original game's value, the lowest, or off,
+- **Choice order (since 2026-12-14)**: every row's choices run from the original game's value, the lowest, or off,
   on the left, up to the highest quality or on, on the right. Examples: Off → On; 1x → 2x → 3x → 4x; 30 → 60 → 120 →
   Unlimited; Off → Bloom → Bloom + AO; Off → Without a controller → Always. Choices that are not more or less of
   something (Gamma Original → Modern → Warm) keep the original first. `row_order_problem()` checks this in the port's
@@ -87,7 +86,7 @@ flowchart LR
   H -->|each loop| T[overlay_main_tick<br/>pads, main-thread requests]
   C --> D[layout + draw<br/>our draw API]
   D --> I[draw_imgui.cpp<br/>ImDrawList + font atlas]
-  I --> B[backend<br/>metal/ or vulkan/]
+  I --> B[backend<br/>metal/]
   B --> P[drawn on the frame<br/>before present]
   C -->|get/set/apply| G[game table<br/>&lt;game&gt;_options.cpp]
   C <-->|mapped input| M[input map<br/>pad + keys -> console controls]
@@ -104,7 +103,7 @@ flowchart LR
 | Draw layer | `core/draw_imgui.cpp` | Our draw API on Dear ImGui's `ImDrawList` and font atlas. The only file that knows ImGui's drawing calls. No ImGui widgets, windows or navigation are used. |
 | Input map | `input/input_map.h`, `input/input_map.cpp` | Pad (by position) and keyboard → the source console's controls (section 6). Used by the game and by the input test. |
 | SDL adapters | `sdl/overlay_sdl3.cpp`, `sdl/overlay_sdl2.cpp` | Turn SDL events and gamepad state into core input. Build one. |
-| Backends | `metal/overlay_metal.mm`, `vulkan/overlay_vulkan.cpp` | Render the draw data on the frame just before present. Build one. |
+| Backends | `metal/overlay_metal.mm`, `vulkan/overlay_vulkan.cpp` | Render the draw data on the frame just before present. Every port builds the Metal one; the Vulkan one (`shared/vulkan`) is used by none. |
 | Third party | `third_party/imgui` (MIT), `fonts/` (Roboto, Apache-2.0) | Kept at one version across ports. The font is compiled in. |
 | Tests | `tests/` | Headless core and input-map tests, and compile checks of each backend and adapter. |
 
@@ -143,7 +142,10 @@ on the swapchain image (COLOR_ATTACHMENT usage needed, TRANSFER_SRC for shots); 
   rename.
 - **The environment variable wins at start.** The start-time `apply` uses `setenv(key, value, 0)`, so a variable set by
   hand wins for that run (useful in tests). Live changes overwrite it.
-- **Names.** Engine rows keep the engine's prefix in every port that shares the engine (`NFSU2_GAMMA`); rows owned by
+- **One name for one setting, in every port** (2026-12-25): **Aspect Ratio** (not Picture), **Bloom** (not Effects), **Skip Logo Movies**
+  (not Skip Logos), **Frame Rate** with the rates as choices (not "60 fps" On/Off), **Mute in Background** (silence while another app is in
+  front; **Mute** is the switch that silences the game always). A changed name never changes the saved key or value.
+- **Key names.** Engine rows keep the engine's prefix in every port that shares the engine (`NFSU2_GAMMA`); rows owned by
   one game use that game's prefix (`HP1_SKIP_LOGOS`).
 - `paths.ini` in the player folder, written by the installer ([release-and-installer.md](release-and-installer.md#25-manifest-rollback-and-remove)): `game=`, `saves=`, `logs=`, `port_version=`,
   `installer_version=`, `installed=`. Other uses it for its folder rows and About text; the host uses it to find the
@@ -234,8 +236,8 @@ The rules are in [principles.md](principles.md#gamepad-mapping). How the templat
   equal counts cancel. One key may sit on several controls. In Controls, an axis row waits for two keys (the "-" key,
   then the "+" key); binding a key another control holds swaps the two.
 - **Keys mode.** `overlay_set_keys_mode`: 0 off; 1 (default) the keyboard is port 0 only while no pad is connected;
-  2 the keyboard is a pad of its own, port 0 without a pad, else the port after the pads. A key never merges into a
-  pad's report. The game reads a port with `overlay_input_read_game(port, out)` (up to 4 pads, the active one first),
+  2 the keyboard is a pad of its own, port 0 without a pad, else the port after the pads; 3 the
+  keyboard and the first pad are one player, both on port 0. Only mode 3 merges keys into a pad's report. The game reads a port with `overlay_input_read_game(port, out)` (up to 4 pads, the active one first),
   `overlay_input_ports()` counts them; `overlay_input_read` does not consume anything (the live test uses it).
 - **Press latch.** A tap shorter than the game's read interval would be lost. Each press is noted as the event arrives
   (key down, pad button down, trigger past a third), and the game's read shows it down for `min_reads` reads (default
@@ -338,14 +340,20 @@ and each binary links one settings table: `games/<id>/options.cpp`. First used b
   `using namespace ov` and the renderer's `extern "C"` variables), and places the rows in its table where it wants them:
   `ROW_DISPLAY`, `ROW_SCALE("FO1")`. A macro with a parameter takes the game's key prefix, for keys stored per game. A
   row with a game hook stays in the game's own file.
+- **Rows every Xbox port has** (2026-12-25): `ROWS_LOOK` (Sharpening, Saturation, Warmth, HDR) right after Gamma and
+  Bloom, and `ROW_MUTE` after Master Volume. The table test asks for them. Steps, texts and formulas are the Xbox 360
+  layer's (`nv2a_metal/picture_colour.h`; another layer can link to that file). At their own values the renderer takes the
+  same pipelines as before: `tests/post/run.sh` prints a checksum of each result, equal before and after.
+  HDR is off by default, experimental, and not yet judged on an HDR screen; a Mac without one keeps the ordinary drawable. It lets the brightest parts of the finished
+  picture go up to twice as bright as white, menus and white text included. The Xbox layer has no dead zone rows: it hands the
+  game the pad as it is, because the game applies its own dead zone (`xbox_pad.cpp`); a second one could only make it worse.
 - **Each game's own rows** (its tweaks, its picture modes) and its `OverlayGameInfo` (title, platform, pad, paths hook)
   are in its `options.cpp`. Keys are per game where the value differs per game (`<GAME_PREFIX>_FPS60`).
 - **One table test for every game:** `games/common/tests/table_test.cpp` is built once per game against that game's
   table (`OVERLAY_PREFIX="<GAME_PREFIX>"`) and runs the same rules: three help parts, real choices, labels and keys used
   once, choices rising left to right (`row_order_problem()`), the picture rows defaulting to the console's look. The
   host functions the rows call are stubbed in the test.
-- **One audit per game:** `docs/settings-audit.md` and `docs/settings-audit-<id>.md` (or one file with a table per
-  game). A shared row is proven in every game, because each game uses the shared code its own way.
+- **One audit per game:** `docs/settings-audit-<id>.md`. A shared row is proven in every game, because each game uses the shared code its own way.
 
 ## 8. What to include, and the rules
 
@@ -356,9 +364,25 @@ and each binary links one settings table: `games/<id>/options.cpp`. First used b
   Aspect: Original draw bars. Games that draw real 16:9 keep the widescreen flag on.
 - **Skip rows only the original console had** (region, TV system) unless the port needs them.
 - **Do not clone a table and trust it.** Every inherited row is proven again in the new game.
-- **Row-proof table** in the port's `docs/settings-audit.md`: one line per visible row with how it was proven (script,
+- **Row-proof table** in the port's `docs/settings-audit-<id>.md`: one line per visible row with how it was proven (script,
   log line, A/B shot, "SDL only" for rumble felt by no one), the hidden rows and why, and the pads used for the input
   test. Re-audit before each release.
+
+More rules, each from a fault:
+- **Pause by the game's own question.** Futurama asks "is Start held" twice in a step; only the second opens the pause menu. Answer that one, once per
+  opening: no pad state changes and no other use of Start sees it.
+- **Decide "in a race" by the world clock.** Underground 2's intro words stay set until 3 s after the green light, so a menu opened in the countdown did
+  not pause.
+- **A frame rate row** is offered or taken out only after the rate of the movement was measured
+  ([lessons learned](lessons-learned.md#clocks-pacing-and-speed)). A saved value of a row that was taken out must do no harm: test with such a file, in a
+  window, because a run without a window reads no `settings.ini` in some ports.
+- **Shared help texts** name no game's things ("road", "car") and claim nothing that depends on the scene (its samples).
+- **Remapped buttons:** a control put on another button keeps its own row. With the right trigger on Square and R2 untouched, one press accelerates and
+  shifts. Offer "No button" and say so in the help.
+- **A controller type may be read only when a race loads** (NFS1 PS1): say so beside the row.
+- **A trigger's dead zone** belongs in the shared input map, so every game has it.
+- **Default keys go by the kind of game:** WASD walks in an adventure game, W and S are triggers in a racing game.
+- **Sharpening:** move a pixel at most half way to its neighbours' range, else dark and bright rims appear.
 
 Lessons from the old overlays that still hold:
 - a frame-rate row was hidden where the game already ran at 60;
@@ -575,9 +599,9 @@ step has the stated size; the frame-time limit is measured) and names the base s
 
 ## 10. Adding the overlay to a port
 
-1. Copy the template's `overlay/` and keep `third_party/imgui` and `fonts/` with their licences. Delete the backend
-   and SDL adapter you do not use.
-2. Write `<game>_options.cpp`: the game info, the controls list (functions per button, default keys), and the rows.
+1. `tools/kit_sync.py pull` brings `overlay/`; it is never edited in the port ([the rule](shared-code.md#the-rule)). Set `OVERLAY_BACKEND` to `metal` and
+   `OVERLAY_SDL` to 2 or 3 before including `overlay/overlay.cmake` (its default is still `vulkan`). The Xbox and Xbox 360 engines do steps 1 and 3 already.
+2. Write `games/<id>/options.cpp`: the game info, the controls list (functions per button, default keys), and the rows.
    Start with what you can prove.
 3. Host:
    - call `overlay_settings_load()` before the window and the runtime;
@@ -590,14 +614,16 @@ step has the stated size; the frame-time limit is measured) and names the base s
 4. Add the "Settings... (F1)" app menu item with Cmd+,.
 5. Add the sources to CMake and to the installer's build list (one list feeds both).
 6. Know what a setting really does before designing its row: read the code path.
-7. Run the script over every section, run the input test with the pads you have, fill `docs/settings-audit.md`.
+7. Run the script over every section, run the input test with the pads you have, fill `docs/settings-audit-<id>.md`.
 
-## 11. Ports not yet migrated
+## 11. Older versions with another menu
 
-- **Kit overlay before 2026-12** (Xbox, PS2, PS1/PC classics): page tabs across the top (Display, Graphics, Audio,
-  Input, Tweaks, Advanced), one help line plus a "Where" line, Reset page / Close / Quit Game, the same keys and
-  `settings.ini`. Files `overlay.mm` (Metal) or `core-vulkan/overlay_core.cpp` + `overlay_vk.cpp`. Its menu design
-  followed SpeedBreaker's, and its files carry that credit until the port moves to the new overlay.
-- **SpeedBreaker Xbox 360 runtime** (ProStreet, Undercover, Harry Potter 5 to 7): that runtime's `ui.cpp` (ImGui tab
-  bar, `settings.toml`) and its player folders ([platforms/xbox360.md](platforms/xbox360.md)).
+All published ports are on this overlay in their current source. These menus are met only in versions that were released before, for example when an update is
+tested:
+
+- **Kit overlay before 2026-12** (Xbox, PS2, PS1 and PC ports): page tabs across the top (Display, Graphics, Audio, Input, Tweaks, Advanced), one help line
+  plus a "Where" line, the same keys and `settings.ini`. Its menu design followed SpeedBreaker's, and those versions carry that credit.
+- **Harry Potter 5 to 7 up to 0.1.x, and the first ports of ProStreet and Undercover:** the menu of the SpeedBreaker runtime (ImGui tab bar,
+  `settings.toml`, other player folders: [Xbox 360, the old stack](platforms/xbox360.md#13-the-old-stack-speedbreaker-vulkan)). Their settings and saves are
+  taken over once ([how](release-and-installer.md#taking-over-older-saves-and-settings)).
 - Migration steps: [migration.md](migration.md).

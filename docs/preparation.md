@@ -3,7 +3,7 @@
 Phases 0 and 1 of [process.md](process.md) in depth. The goal is a short, evidence-based **research dossier** and a
 go/no-go decision, for a console and engine we know and for one we do not. A day of reading here saved days of wrong
 forks in the finished ports. Base ranking: [strategy.md](strategy.md). Where the facts go: the port repo's
-`docs/RESEARCH.md` (template: `template/repo/docs/RESEARCH.md`).
+`docs/RESEARCH-<id>.md` (template: `template/repo/docs/RESEARCH-@GAME_ID@.md`).
 
 Checked 2026-11-29. Claims marked *(unverified)* come from search snippets or memory, not from reading the source.
 
@@ -13,8 +13,8 @@ Write down every item below before choosing a base. Each is a fact with the comm
 
 | Item | How to find it |
 |---|---|
-| Platform, CPU, GPU | The disc and the executable format tell you. PS2: R5900 (MIPS) + VU0/VU1 + GS, IOP modules. Xbox: x86 + NV2A. Xbox 360: PowerPC (Xenon) + VMX128 + Xenos |
-| Executable format | PS2: ELF (`SLUS_xxx.xx` or similar, named in `SYSTEM.CNF`) plus `.IRX` IOP modules. Xbox: `default.xbe`. Xbox 360: `default.xex` (plus optional `.xexp` title update) |
+| Platform, CPU, GPU | The disc and the executable format tell you. PS1: R3000A (MIPS) + GTE. PS2: R5900 (MIPS) + VU0/VU1 + GS, IOP modules. Xbox: x86 + NV2A. Xbox 360: PowerPC (Xenon) + VMX128 + Xenos |
+| Executable format | PS1: PS-X EXE, named in `SYSTEM.CNF`. Windows PC: PE32, or LE for DOS programs. PS2: ELF (`SLUS_xxx.xx` or similar, named in `SYSTEM.CNF`) plus `.IRX` IOP modules. Xbox: `default.xbe`. Xbox 360: `default.xex` (plus optional `.xexp` title update) |
 | SDK / XDK version | Xbox: the XBE header has a **library versions table** (name and version of each XDK library; [Xbe on xboxdevwiki](https://xboxdevwiki.net/Xbe)). Xbox 360: the XEX headers (kernel/XDK version, imports); the same build number across games means the same kernel behaviour. PS2: module names and version strings inside the ELF and the IRX files (`LIBSD`, `SIO2MAN`, `padman` ...) |
 | Region and edition | NTSC-U, PAL, NTSC-J; disc revision; Platinum/"Greatest Hits" reissues. A reference recomp is only directly usable for the same region and build: addresses shift between them |
 | Title updates | Xbox 360 may need the `.xexp` delta applied before analysis; the shipped disc may be older than the version a reference used |
@@ -22,8 +22,7 @@ Write down every item below before choosing a base. Each is a fact with the comm
 | Section layout | Names, sizes, entry point, import tables. Whether there is a separate code section for each library (Xbox XDK libraries sit in their own sections) |
 
 Tools: `extract-xiso` for Xbox and Xbox 360 images, the ISO's own files for PS2, `strings`, `xxd`, `file`, a Python
-parser for the container. For the Xbox 360 and PS2 platforms see [platforms/xbox360.md](platforms/xbox360.md) and
-[platforms/ps2.md](platforms/ps2.md).
+parser for the container. What each platform needs is on its page in [platforms/](platforms/).
 
 ## 2. Identify the engine
 
@@ -103,7 +102,7 @@ Answer each question with evidence, not hope:
 |---|---|---|
 | Is there a **recompiler for the CPU**? | A maintained one (XenonRecomp, an x86 lifter, a MIPS/R5900 recompiler) | You would write one first ([recompiler-and-runtime.md](recompiler-and-runtime.md) section 9) |
 | How much of the **runtime** exists? | Kernel/OS calls, input, audio and a GPU path already in a proven tree | Only a CPU recompiler; kernel and GPU are yours |
-| What is the **GPU approach**? | Register/command-stream execution on Metal or Vulkan already proven for this GPU, or a shader translator | A GPU with exotic state (PS2 GS + VU1 microcode) and no reference |
+| What is the **GPU approach**? | Register/command-stream execution on Metal already proven for this GPU (the kit's `shared/`), or a shader translator | A GPU with exotic state (PS2 GS + VU1 microcode) and no reference |
 | Is there a **reference for the game's own code**? | Addresses, hooks, a matching decomp | None; you reverse everything |
 | **Compile time** of the recompiled output with Apple clang | Measured, acceptable for an install on a player's Mac | Not measured. Measure first ([platforms/xbox360.md](platforms/xbox360.md) section 9) |
 | **Legal** | User's own disc; no leaked SDK; code we copy has a licence compatible with the port's (permissive preferred, for the MIT target); facts need none ([licensing-and-credits.md](licensing-and-credits.md)) | A reference with no licence or a non-commercial one *(ask the author, or write it fresh from its facts only)* |
@@ -114,9 +113,9 @@ Decide one of: **go** (base chosen), **go small** (a boot-to-title goal first), 
 
 ## 6. The research dossier
 
-Copy `template/repo/docs/RESEARCH.md` into the port repo (`new_port.sh` does this). Sections: identity, disc facts,
+Copy `template/repo/docs/RESEARCH-@GAME_ID@.md` into the port repo (`new_port.sh` does this). Sections: identity, disc facts,
 engine evidence, references table, symbols found, risks, decision. Keep it short and factual, update it when a claim
-changes, and link it from `docs/PORTING.md`. It carries no game data: hashes, names, sizes and addresses only, never
+changes, and link it from `docs/PORTING-<id>.md`. It carries no game data: hashes, names, sizes and addresses only, never
 bytes of the executable.
 
 Then go to phase 2 in [process.md](process.md): [reverse-engineering.md](reverse-engineering.md) for tools and

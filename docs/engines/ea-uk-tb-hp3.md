@@ -66,7 +66,8 @@ glue matches by signature).
 | Cutscene manager | `+0x8C` active cutscene, `+0x99` skippable (almost none). The wait `0x611F0` waits for a package load, not for a sound |
 | Sound | worker `0x14E9C0`, about 100 Hz on the host, one sound lock `[0x307EF4]`. It frees voice slots and nodes the game thread takes, so logging only the game's status reads cannot replay sound (static reading) |
 | State table of function pointers | filled by immediate `mov` stores; invisible to a data scan. An immediate-operand scan found the 8 functions a dormitory trunk search needed |
-| Apt UI text | the game sizes a text texture smaller than its quad: a "(" shows; hook on `_ftol` in the builder |
+| Apt UI text | the game makes a texture of 128 texels for a quad of 139 pixels with WRAP, so a wrong "(" shows. The lifted function equals the original (differential test). Hook on `_ftol` in the builder: next power of two |
+| Interactive music (PathFinder) | the library counts who is inside it (`0x3C82BC`); a second caller returns and does nothing. Timer function `0x22C5E0`, release `0x22AA40` from `0x209BA0`; stream table `0x383B28`. See lesson 11 |
 | Shadow fade mask | a 16x32 target rebuilt once per level; caster map 256x256; matrix set by `SetTransform` |
 | Stick poll | axis = `(v + 0.5) / 32767.5`, zero under 0.25 |
 | Exceptions | one `throw` (XGraphics shader assembler); the runtime has no guest dispatch, so C++ EH handlers need no seeds |
@@ -75,7 +76,8 @@ glue matches by signature).
 
 - Skip logo movies: mark the movie at its start (`0x1AC0A0`), answer "finished" at the player's next ask (`0x5DE00`).
 - Skip cutscenes: **run the scene's own steps without waiting for the display**, sound off, to its own end. A forced end
-  drops the timeline's later events and stuck the dementor scene. Empty the sound output queue afterwards.
+  drops the timeline's later events and stuck the dementor scene. Empty the sound output queue afterwards. Show a picture on a limit well
+  clear of the display's 33.3 ms slot: with 30 ms every step was shown and the skip ran at normal speed.
 - Pause for the settings menu: put a Start press into the pad state the game reads (`0x2C0BA6`, call returning to
   `0x22A029`) until the pause byte `[0x394FA0]` is set; only in play.
 - 60 fps: present interval 1, clock floor 16 ms, halve fixed steps; compare the game clock against steps.
@@ -95,11 +97,16 @@ glue matches by signature).
 8. Before widening a picture, list every reader of the camera matrices and every field a cull writes.
 9. Reference ports in this family can have a better address map than the repo that plays the game: compare both.
 10. A dev warp needs a start point too, or Harry can end up outside every room.
+11. **The music library trusts thread priority.** On the console the timer function always finishes before the game's call. Here the release of the
+    menu music met it inside, did nothing, and the game freed the memory of a stream that went on playing: the picture stood still after New Game
+    (1 of 13 starts). The port's `music_gate.c` makes the call wait; the full account and the pattern to look for are on the
+    [Xbox page](../platforms/xbox.md#threads-locks-and-events). A later EA UK title that links this library needs the same look.
 
 ## Open
 
-The 0.2.0 port crashed once (2026-12-23): the sound decoder read an invalid address during a level load. The cause is
-not proven; the release holds a guard. See the [game page](../games/hp3-prisoner-of-azkaban-xbox.md#open).
+The 0.2.0 port crashed once (2026-12-23): the sound decoder read an invalid address during a level load. The cause is not proven. Memory of a
+stream that was freed and used again (lesson 11) gives such a read; so does the wide view's side pose. A guard stays. See the [game
+page](../games/hp3-prisoner-of-azkaban-xbox.md#open).
 
 ## Games on this engine
 

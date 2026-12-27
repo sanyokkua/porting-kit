@@ -96,6 +96,28 @@ class KitSync(unittest.TestCase):
         commit(self.kit)
         self.assertEqual(self.sync('check', self.port)[0], 0)
 
+    def test_a_link_to_another_layers_file_gives_the_file(self):
+        write(self.kit, 'shared/xbox/mac/disc.py', 'd1\n')
+        os.makedirs(os.path.join(self.kit, 'shared/xbox360/mac'))
+        link = os.path.join(self.kit, 'shared/xbox360/mac/disc.py')
+        os.symlink('../../xbox/mac/disc.py', link)
+        commit(self.kit)
+        rc, out = self.sync('pull', self.port, '--layers', 'common,xbox360')
+        self.assertEqual(rc, 0, out)
+        commit(self.port)
+        self.assertFalse(os.path.islink(os.path.join(self.port, 'mac/disc.py')))
+        self.assertEqual(read(self.port, 'mac/disc.py'), 'd1\n')
+        self.assertEqual((self.sync('check', self.port)[0], self.self_check()[0]), (0, 0))
+        write(self.kit, 'shared/xbox/mac/disc.py', 'd2\n')
+        commit(self.kit)
+        self.assertEqual(self.sync('check', self.port)[0], 1)
+        os.remove(link)
+        os.symlink('/etc/hosts', link)
+        commit(self.kit)
+        rc, out = self.sync('pull', self.port)
+        self.assertEqual(rc, 2, out)
+        self.assertIn('a link', out)
+
     def test_changed_file_fails(self):
         self.pulled()
         write(self.port, 'engine/e.c', 'mine\n')
@@ -143,6 +165,23 @@ class KitSync(unittest.TestCase):
         self.assertEqual((self.sync('check', self.port)[0], self.self_check()[0]), (1, 1))
         git(self.port, 'checkout', '-q', '.')
         self.pull(ok=False)                                     # with the xbox layer these files are extra
+
+    def test_pc_layer_beside_the_ports_own_engine(self):
+        """A PC port has the kit's engine/pc/ and tools/recomp/ and its own files next to them."""
+        write(self.kit, 'shared/owned.txt', 'installer/installer.json\n!xbox engine/*\n!xbox tools/*\n')
+        write(self.kit, 'shared/pc/engine/pc/pc.h', 'p1\n')
+        write(self.kit, 'shared/pc/tools/recomp/lift.py', 'l1\n')
+        commit(self.kit)
+        write(self.port, 'tools/own.sh')
+        commit(self.port)
+        rc, out = self.sync('pull', self.port, '--layers', 'common,pc')
+        self.assertEqual(rc, 0, out)
+        commit(self.port)
+        self.assertEqual(read(self.port, 'engine/pc/pc.h') + read(self.port, 'tools/recomp/lift.py'), 'p1\nl1\n')
+        self.assertTrue(os.path.exists(os.path.join(self.port, 'tools/own.sh')))
+        self.assertEqual(self.self_check()[0], 0)
+        write(self.port, 'engine/pc/pc.h', 'edited\n')
+        self.assertEqual((self.sync('check', self.port)[0], self.self_check()[0]), (1, 1))
 
     def test_the_kits_files_in_a_ports_own_folder_stay_the_kits(self):
         """Without the xbox layer tools/ is the port's, but the common layer's files in it are not."""

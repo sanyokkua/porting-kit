@@ -5,9 +5,9 @@
 | Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
 | Engine | Eurocom: [eurocom-hp2](../engines/eurocom-hp2.md) |
 | Region / edition | USA (NTSC), XISO, 2,835 entries, 2.5 GB |
-| Built on | the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree at v0.1.0; controller design from [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) (MIT); reference [MiddleDucky/HP-COS-Xbox-Recomp](https://github.com/MiddleDucky/HP-COS-Xbox-Recomp) `f45cb33` (MIT; its addresses are NTSC = our disc); fork [Barthes-Recompiled/HP2-Recompiled](https://github.com/Barthes-Recompiled/HP2-Recompiled) for fast-forward ideas |
+| Built on | the kit's shared Xbox code since v0.2.2. Version 0.1.x: the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree at v0.1.0; controller design from [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) (MIT); reference [MiddleDucky/HP-COS-Xbox-Recomp](https://github.com/MiddleDucky/HP-COS-Xbox-Recomp) `f45cb33` (MIT; its addresses are NTSC = our disc); fork [Barthes-Recompiled/HP2-Recompiled](https://github.com/Barthes-Recompiled/HP2-Recompiled) for fast-forward ideas |
 | Public repo | github.com/sanyokkua/hpcos-xbox-port |
-| Latest release | v0.2.2, 2026-12-24 (the shared code of the kit). Before: v0.2.1, 2026-12-21. Earlier: 0.2.0 12-20, 0.1.4 11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc), 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
+| Latest release | v0.2.3, 2026-12-27 (picture and sound settings, experimental HDR, the black screen in a movie fixed). Before: v0.2.2, 2026-12-24 (the shared code of the kit). v0.2.1, 2026-12-21. Earlier: 0.2.0 12-20, 0.1.4 11-29 (a skipped cutscene's speech stops with the skip; Rebuild finds the imported disc), 0.1.0 2026-11-24, 0.1.1 11-25, 0.1.2 11-26, 0.1.3 11-28 |
 
 **Status 2026-12-21 (0.2.1, released):** the 0.2.0 engine (kit installer, Picture, step lock) plus the HP1 port's engine
 fixes (lake modes, code audit, stutter fixes). Recordings replay identically; the
@@ -20,7 +20,8 @@ wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause 
 
 - `default.xbe` 2,174,976 B, SHA-1 `dd881f2c...70ce` (truncated), title `0x4541000E`, **XDK 5028**, entry `0x10E698`, `.text` 1,177,120 B.
   Disc check: 13 section digests. The kit's import step carries `UDATA`/`TDATA` into a new import.
-- Saves live under the game folder (the kernel maps `Partition1\` there): `UDATA/4541000e/<id>/POTTER A` (8340 B + 20 B signature).
+- Saves live in `saves/xboxrecomp/UDATA` since 0.2.0. In 0.1.x they lived under the game folder (the kernel maps `Partition1\` there):
+  `UDATA/4541000e/<id>/POTTER A` (8340 B + 20 B signature).
 - Player folder `Harry Potter Chamber of Secrets`.
 - Level numbers: 5 Diagon Alley, 8 Leaky Cauldron, 16 dormitory, 26 Hogwarts Exterior, 29 Grand Staircase.
 - Lift 48 s, link on first try after removing HP1's hooks. Seeds from the reference's 177 indirect-call seeds.
@@ -64,7 +65,7 @@ wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause 
 | Menu music starved | the cache hold | main thread only, released at its next file-cache call |
 | Decal windows z-fight; "mist" and sliding shadows | W-buffer (`SET_CONTROL0` bit 16); AO on W-depth | depth = w/zmax; AO linear mode with w_far 480 |
 | 2D tile seams | screen quads | clamp stage 0 |
-| Cutscene skip only 1.3x | frame loop waits on the GPU | skip render + Swap per pass: about 30x |
+| Cutscene skip only 1.3x | frame loop waits on the GPU | 0.1.x: skip render + Swap per pass, about 30x. Since 0.2.0: an own fast-forward, about 4x |
 | Speech played on 0.8-10.7 s after a skipped cutscene | the skip runs the logic ~30x but the APU 6x (10x+ starves the timer thread); the script does not wait for its lines, so it ends with one-shot voices part-played; muting during the skip only hid their start | voices switched on during a fast-forward carry its number; at its end the one-shots still playing get `voice_off`, as at a buffer's end (streams and loops stay). A/B with `RECOMP_FF_END_VOICES=0`: PCM RMS after the skip 1,400-2,300 for 9 s vs the ambience level from the first second (0.1.4) |
 | Rebuild asked for the disc image again | the installer's "already imported" check (copied from HP1) wants `game/resource/`, which this disc lacks | check `EASound/` plus the XBE check (0.1.4) |
 | LB/RB swapped | all Xbox ports | LB = White, RB = Black; presses latched until the next read |
@@ -73,14 +74,14 @@ wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause 
 | Save, quit and Continue did nothing | scroll handler tail-jumps into the save routine; nothing calls it directly, it follows data | seeded |
 | One-sided Climb/Grab/Pull | heading 90° off along an axis: asin(±1) loads π/2 with an m80 `fld`, lifted as 4 bytes (≈ 0) | lifter fix for every port (19 loads, 4 stores here). Found by differential testing: dumps before/after one call of Harry's update, the original x86 run in Unicorn from the "pre" dump, compared with the lifted "post" |
 | Sliding character shadows | shadow map border colour white on Metal | shader border colour |
-| Crash/freeze after a door (Leaky Cauldron cellar) | a bare-ret stub: `0x72510` is `pop esi; pop ebp; pop edi; ret` | 45 stubs, 33 real: iterate seeds (47 seeds); stub-check tool. Reproduced from a play test's save: level warp + replay of the tester's pad log, clock started when the level is in play, every cutscene auto-skipped: 3/3 froze, 3/3 passed after the fix |
+| Crash/freeze after a door (Leaky Cauldron cellar) | a bare-ret stub: `0x72510` is `pop esi; pop ebp; pop edi; ret` | 45 stubs, 33 real: iterate seeds (47 seeds); stub-check tool. Reproduced from a player's save: level warp + replay of the tester's pad log, clock started when the level is in play, every cutscene auto-skipped: 3/3 froze, 3/3 passed after the fix |
 | Gentle push read as full; rain missing | fixed stick range 0.65; point and line primitives dropped | range learned per direction; points/lines drawn (Whomping Willow rain) (0.1.1) |
 | Fit showed the 4:3 picture stretched to 16:9 | `RECOMP_WIDESCREEN` defaulted to 1 (16:9 TV) | default 0 in `main.c` (found by the 2026-11-28 overlay audit; 0.1.3) |
 | Clean install crash | `SDL_NumJoysticks` abort when the controller slept (pad list rebuilt from two threads) | main-thread rescan; backported to all Xbox ports |
 
 ## Settings overlay rows shipped
 
-As HP1 Xbox (Frame Rate row removed in 0.1.3), **Tweaks:** Skip Logo Movies (restart), Skip Cutscenes (on by default: press Start or
+As HP1 Xbox (Frame Rate row removed in 0.1.3), **Tweaks:** Skip Logo Movies (restart), Skip Cutscenes (off by default: press Start or
 Back in a cutscene and it runs to its end in a few seconds, muted). See [settings overlay](../settings-overlay.md).
 
 ## Verified
@@ -94,7 +95,7 @@ A first `gh release download` came back truncated: compare asset size and downlo
 - The console's timing is a hidden contract: the slow DVD hid the file-cache race on the Xbox.
 - XDK 5028 leaves the transform constants to the chip: do not assume a newer XDK's behaviour.
 - An empty stub is silent and breaks the game far away: run the stub check after every lift and again after seeding.
-- A crash from a play test: reproduce it first (warp + pad replay of the tester's input), then fix and re-run the same
+- A crash from real play: reproduce it first (warp + pad replay of the same input), then fix and re-run the same
   reproduction.
 
 ## 0.2.0 migration to the kit (2026-12-19/20; released 2026-12-20)
@@ -118,10 +119,11 @@ A first `gh release download` came back truncated: compare asset size and downlo
   over a 3D sky, so a wide view shows bright sky beside the darkening; the front end is drawn 4:3 with bars and play
   keeps the Picture setting. The routine drawing the A/B/X/Y action sprites also draws the TO DO check boxes: it counts
   as HUD (moved to the screen edge) only when called from the world view, not from the scroll menus.
-- Owner play test (2026-12-20, 52 min, Burrow to the flying lesson): stable. Exactly 30 steps/s in Mulpeppers (level 7)
+- Played on 2026-12-20 (52 min, Burrow to the flying lesson): stable. Exactly 30 steps/s in Mulpeppers (level 7)
   at every scale. Not the GPU (2-5 ms): the pushbuffer thread's `send_raw` tested 16 attributes on every vertex
   (~640 draws x ~830 vertices a frame) and the off-screen box test called a variable-size `memcpy` per vertex; one
-  mask per batch and constant-size reads gave 60 fps at 1x-5x. A first GPU reading that blamed the W-buffer was taken
+  mask per batch and constant-size reads gave 60 fps at 1x-5x (level 7: 30.5-33.5 to 59.8-59.9 fps at 1x, 29.8-43.9 to 59.1-59.7 at 4x; level 10:
+  31-55 to 58.6-59.9; off-screen test 6.6 to 3.1 us a draw; replay and pictures identical). A first GPU reading that blamed the W-buffer was taken
   beside other game runs and did not repeat on a quiet Mac.
 
 ## Open
@@ -130,5 +132,5 @@ A first `gh release download` came back truncated: compare asset size and downlo
 - "Disc is dirty" once in about 70 boots.
 - One real stub left as is: `sub_000A4BE0`'s null-argument exit.
 - Reference fixes still to take: fade late pass, box animations, music state rules, Whomping Willow flags, room culling, ledge catch.
-- PAL; PulseEvent fix from NFSU1.
+- PAL.
 - Moving dark patches are the game's cloud shadow layer (not a bug).

@@ -38,6 +38,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   SDK library sections).
 - Functions that read kernel objects directly (thread structures) break with host-object handles: hook the game's
   wrapper.
+- **A data word that points into the middle of a function** (behind a jump, no stack frame) can be a virtual function or a `switch` label: do not
+  split there, make an extra entry with its own copy ([PS2](platforms/ps2.md#53-finding-where-functions-start)).
+- **Test a recompiler with random programs against an interpreter.** A wrong value after `lwl` was in none of five games and only this test found
+  it.
+- **x86: bit 21 of EFLAGS** (has CPUID) is lost in lifted flags. **PE: a section without file data stays zero** ([PC](platforms/pc.md#lifting-x86)).
 - **Capstone (5.0) x86 traps.** It drops an `F2` prefix before `movsd` (Watcom emits `F2 A5` for `rep movsd`: 169
   copies in NFS II SE PC moved 4 bytes and a track load ended in a divide error), and it gives wrong operands for
   `fxch st(i)` and the D8/DC/DE register forms of x87 arithmetic (an intro movie decoded to noise). Take repeat prefixes
@@ -69,6 +74,16 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   (the first version of the divide fix was itself wrong in two ways). Many such sites are data decoded as code: say how
   many a replay really ran. Details: [Xbox notes, section 4](platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class).
 
+- **An x87 compare with a NaN sets C3, C2 and C0 together.** `fucompp; fnstsw ax; test ah, 44h; jp` is how that time's C library asks "is this a
+  NaN". A lift that reports "equal" answers no each time, and every float classification takes the wrong branch. The shared Xbox lifter models it
+  (`test_x87_compare_idioms.py`).
+- **Do not catch a divide by zero for the game.** Some games divide by zero on purpose inside `__try` and go another way in `__except`. A runtime that
+  skips the instruction and answers 0 hides that way. A handler of the runtime takes only faults that the runtime itself makes.
+
+- **Compare two lists of functions or tables as sets** (distinct targets), and know what the old list holds: 21 "missing entries" were exception
+  handlers.
+- **A C library function once broken is proven alone** on many cases: `memset` with 9,632 pairs of length and alignment.
+
 ## Concurrency and timing
 
 - I/O completes instantly here but takes milliseconds on the console; guest code racy "only in theory" becomes racy in
@@ -81,7 +96,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **One shared random state is drawn by timers the host decides.** Sound code (on the sound hardware's and the music
   stream's own clocks) and a render-side particle emitter drew from NFSU2's one random state, so a race's sequence
   depended on audio timing. For a determinism proof, give those callers a state of their own (found by wrapping the draw
-  function and printing return addresses); do not change it for players unless the owner decides so.
+  function and printing return addresses); do not change it for players unless that is decided.
 - **A game that floors each step at 1/60 s runs at 2x when asked for 120 steps a second.** Check the floor (and what
   rewrites it) before offering 120.
 - Wake-ups: waking every thread on every release is a CPU cost ([performance.md](performance.md)).
@@ -154,6 +169,24 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   2026-12-21). Sync every completion the game thread observes; prove with a per-read delay switch and with `yes` load.
 - **A scripted pad press counted in pad reads during a load is host-timed.** It can land before the screen that takes it
   (FlatOut 2 countdown, 2026-12-21). Time it from a game event.
+
+- **A condition that is signalled without its mutex** can be lost between the check and the wait. If the signal cannot take the lock, wait with a
+  time limit (the Xbox sound chip looks again every 10 ms).
+- **Read the return address before the lifted body runs.** After its `ret` the stack word is another one; a hook that answers by caller then
+  matches nobody and says nothing (Goblet of Fire).
+- **Interrupt raised from state instead of an event:** derived again at each update, one trap is handled twice (Futurama: a voice freed twice, a
+  crash 5 minutes later).
+- **Skips.** One that calls the teardown releases the player twice, because the movie's owner calls it too: leave only the state of the last frame.
+  A skip question answered "yes" on every ask restarts the fade each time, so the cut runs to its end: answer once per cut. Time a skip from the
+  movie's decoder, not from the start of the cut or the "playing" flag: both can begin before the loading screen.
+- **A translated wait loop sleeps only when it repeats.** A sleep on the first entry halved the menus' rate (Hot Pursuit 2: 30, not 60).
+- **Short calls to a co-processor belong on the calling thread.** Two threads that wake each other cost 0.85 ms a frame, the same work in place 0.14
+  ([PS2](platforms/ps2.md#10-make-it-fast)).
+- **More simulation steps change what counts steps:** counters modulo N, a least value for each step, averages over a fixed number. Drive them by
+  the world's time ([Hot Pursuit 2](games/nfs-hot-pursuit-2-ps2.md#logic-that-counts-steps)).
+- **Every host thread that runs the game's code needs the console's float mode.**
+- **Windows:** callbacks of timers ran to their end, `TerminateThread` ends the thread, a wait on a bad handle fails at once
+  ([PC](platforms/pc.md#threads)).
 
 ## Renderer
 
@@ -269,9 +302,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   baked road light, because the game's drawing was proven equal to the older build. The cause was the port's own
   screen-space ambient occlusion: it predicts the surface from one-pixel depth steps with a guessed near/far, which fails
   on long, flat, grazing road and shades clean road in triangle-shaped patches. Toggle each **added** effect at the
-  reported spot first; the owner found it by switching Bloom + AO to Bloom. AO was removed. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
-  side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye, and still take the
-  owner's eyes seriously: re-check when he disagrees.
+  reported spot first; it was found by switching Bloom + AO to Bloom. AO was removed. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
+  side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye; but
+  check again when a play test disagrees with the numbers.
 - **A title may set a scan-out gamma ramp** (FlatOut 2 Xbox, 2026-12-17): D3D `SetGammaRamp` (the video DAC's palette on
   the Xbox; a gamma ramp or a palette on other consoles) maps every pixel on its way to the TV. A port that shows the
   frame buffer as it is looks brighter and colder, like "HDR" (FlatOut 2's race: about 10 levels darker in green and
@@ -291,8 +324,27 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   console) before trusting it. Also: BUMPENVMAP matrix words are in the order m00, m01, m11, m10, and signed texture
   channels come from `SET_TEXTURE_FILTER` bits 28-31. See [Xbox notes](platforms/xbox.md#6-renderer-nv2a-on-metal).
 - **A cache keyed weakly on a texture does not free it if its value retains the texture.** A view onto a texture retains
-  its parent, so the entry never cleared; stale render-target textures piled up (the figures, up to 16 textures and about
-  78 MB each at 8x, are unverified). Empty such a cache at each flip and watch the process footprint across a replay.
+  its parent, so the entry never cleared; stale render-target textures piled up (their size was never measured). Empty such a cache at each flip and watch the process footprint across a replay.
+
+- **`discard_fragment()` does not end a Metal shader:** `return` after it. With 4x MSAA every line behind it ran four times
+  ([PS2](platforms/ps2.md#10-make-it-fast)).
+- **A texture is ready when its command buffer is committed,** not when it is encoded. Hand it to the presenter after that, and let the presenter
+  hold its own reference: the game's thread may free it when the size changes.
+- **Filters with negative weights:** JINC2 at a texel's exact centre is 0/0. Test each filter with a 1:1 copy.
+- **Effects that count lines** (CRT, integer scale, lens flare) need the console's line count, not the enlarged picture's.
+- **Bloom threshold:** 0.55 lights the whole day sky; 0.8 with a soft knee (0.15) does not. Look at a bright day and a night.
+- **A longer view distance** needs the arrays, the limits and the streaming window too ([PC](platforms/pc.md#wide-screen-and-larger-pictures),
+  [PS2](games/nfs-hot-pursuit-2-ps2.md#memory-past-the-consoles)).
+- **The game's own numbers for 640:** more pixels meet screen limits, tables sized by the width, and rings of sky with too few parts. Fill the
+  picture with a marker colour first, and every pixel nobody drew is seen.
+- **A narrowed 2D page without a clear** shows old frames at its sides in a wide picture. Clear both strips once a frame, a little (2/640) inside
+  the page.
+- **The game's own widescreen byte can gate the HUD code.** A race loaded at 4:3 and switched live kept its HUD in the middle, because the shift
+  function runs only while the byte is set. Keep the byte set and shift by 0 at 4:3 (Underground 2).
+- **A texture format without a decoder** becomes one flat colour, and a bump stage reads it as a constant offset. Log the formats a title uses.
+
+- **More exact than the console can be a fault:** copies that kept finer values than the console's 16 bits let an exposure loop come to rest at
+  another brightness ([Xbox 360](platforms/xbox360.md#7-picture-faults-and-their-causes)).
 
 ## Input
 
@@ -307,7 +359,8 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Scripted input drifts by about 10 s between runs once movies play: let scenes end instead of skipping.
 - A keyboard-script release that lands in a different menu: pin the headless build and settings.
 - Menus that read held keys when a screen opens: a normal press goes through the next screen when screens load
-  instantly. Send Enter/Esc as short taps (NFS SE PC).
+  instantly. Give the game a short tap instead, held until it has read it: a fixed 30 ms was missed at a low picture rate
+  ([lessons learned](lessons-learned.md), 71; NFS SE PC).
 - zsh does not split an unquoted variable into words: `env $ARGS game` passes one argument. List env arguments
   explicitly (or use an array) in test scripts.
 - **DirectInput 5 games may read joysticks only through buffered data** (`GetDeviceData`) and probe axes and buttons
@@ -406,7 +459,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Check the exit status of the command that lists files to publish:** a failing `git ls-files` gave "0 files,
   PASS" (NFSU backport, 2026-12-19).
 - **A busy app can stall a benchmark for hours.** A music player's window held the CPU below the idle gate of the
-  benchmark scripts (NFSU2, 2026-12-16). Check what runs, and tell the owner when a run waits on the gate.
+  benchmark scripts (NFSU2, 2026-12-16). Check what runs, and report when a run waits on the gate.
 - **A quarantined DMG breaks test runs.** Copy it with `cp -c` and clear its extended attributes (`xattr -c`) before
   mounting or running it in tests.
 
@@ -416,10 +469,15 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **A migration marker written before the migration succeeds hides a failure for good.** Write a pending mark before the
   app swap and clear it after success (FlatOut, 2026-12-21).
 
+- **A crash report can name the wrong thread.** While one thread writes the report, others that need the fault handler for normal work die in it. Go
+  on serving them, and look for the handler in the other threads.
+- **macOS's bash 3** misreads a `case` inside `> >( ... )`. A pipe to `tail` hides the exit code of a build: use `pipefail`.
+- **`rsync -a` keeps old times,** so old object files count as new and stay in the build.
+
 ## Git and repo hygiene
 
 - **A worktree cut before a fix runs the old bug.** Parallel agents each work on a branch from the base of their start;
-  when the base gains a renderer fix, their proof runs (with real windows) still show the old picture, and the owner
+  when the base gains a renderer fix, their proof runs (with real windows) still show the old picture, and a play test
   sees it (Chamber of Secrets, 2026-12-19: the flat fog haze after the fog unit had landed). Merge the base into each
   open branch after every shared fix, relift when the lifter or the seeds changed, and treat proofs made before the
   merge as void. Check with `git merge-base --is-ancestor <fix> HEAD` before reporting a picture.
@@ -460,7 +518,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Old release DMGs carry the quarantine attribute, and running an old installer from a mounted DMG can stall while it
   loads its bundled capstone (NFSU2, 2026-12-16): test with the current installer. Clearing the attribute on a
   test copy (`xattr -cr`) is a likely workaround, not verified.
-- Always run with a throwaway `HOME`; the real `~/Library/Application Support/<Game>/` holds the owner's saves.
+- Always run with a throwaway `HOME`; the real `~/Library/Application Support/<Game>/` holds real saves.
 - Frame dump BMP headers can differ in `biSizeImage` (0 or filled by the writer's version): compare pixels with
   `cmp -i 54`, not the whole file.
 
@@ -486,8 +544,8 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 
 ## Game data written back
 
-- A game run from a writable folder may behave differently from the CD: copy-protection traps write into a data folder
-  and punish success (NFS SE PC cripples the player's car). When a runtime redirects writes of game files into a save
+- A game run from a writable folder may behave differently from the CD: a write into a data folder that the CD would
+  refuse now succeeds, and the game plays differently (NFS SE PC: the player's car became slow). When a runtime redirects writes of game files into a save
   folder, keep the folders that are on the disc read-only, and check the race (not only the menus) after any change to
   file handling.
 - A disc image's folder name says nothing about which game or platform is inside: a folder named for NFS III PC held the
@@ -497,6 +555,12 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Two ports of one game (PC and PS1) with the same app name and player folder replace each other on install. Test
   installing both side by side ([project-structure.md](project-structure.md)).
 
+- **Write a save file beside the old one, flush it, then rename.** A full disk or a crash during a rewrite in place loses the only copy (memory card
+  of the PS1 ports; found in a review). When it fails, keep the card marked as changed and try again.
+- **A test of saving uses the game's own menu:** Save, Load and Autosave. The save on quitting took another way and hid that every menu save failed.
+
+- **A sparse or partial copy of the disc fakes faults:** a missing head, an endless loading screen (the loader sleeps without an error), a crash in an
+  allocator after a film of zeros. Check the files first; log failed opens.
 - **Python 3.14 reads ahead 128 KB by default** (2026-12-17): a disc reader opened with plain `open(path, "rb")` served
   bytes it had already buffered after the image file shrank, so a "short read" test passed on 3.13 and failed on 3.14.
   Open disc images with `buffering=0` (reads are large chunks anyway) and keep the shrink test.
@@ -506,3 +570,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   process. Read the log's last kernel call (`HalReturnToFirmware` and its launch page) before looking for a fault, and
   never let a hand-off to a console page the port cannot show close the app: return to the game. Walk every online and
   LAN menu entry of each game with the network reported unplugged.
+
+- **A decoder that gives more than it was asked** (Kung Fu Panda Xbox 360, 2026-12-25). Library code of the console may rely on a buffer that is only
+  missing for a moment while a sound closes; macOS can pause a thread in that moment. A size then turns negative, and one clear wipes a whole heap.
+  When macOS reports show the same clear or copy with a huge size, look for the read before it, and take its buffer away on purpose to prove it.
+- **Name a settings row by what is seen, not by what the code looks like** (same game). A smear from one point was taken for motion blur; it was the sun's
+  rays. Compare both settings in a scene where the effect's strength is not 0.
+- **A comparison of settings is void when the game was paused**: another session's measurement stopped it and all pictures were equal. Wait for the
+  game to take the setting and for new pictures, and let the last picture go back to the first setting: it has to be equal to the first.

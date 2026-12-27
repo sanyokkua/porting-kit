@@ -6,19 +6,19 @@
 | Engine | EA ORIGAMI: [ea-origami-nfs1](../engines/ea-origami-nfs1.md) |
 | Region / edition | USA, SLUS-00204 (Original and Greatest Hits), Redump disc 14125 |
 | Built on | no game-specific upstream; own recompiler and runtime on Beetle PSX hardware and a PCSX-ReARMed-derived HLE BIOS (pins in the port's `docs/upstream-patches/`) |
-| Public repo | `[nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile)` (a multi-game PS1 repo; this is its first game, folder `games/nfs1/`) |
-| Latest release | none; version 0.0.1, release candidate, not published (2026-12-04) |
+| Public repo | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) (a multi-game PS1 repo; this is its first game, folder `games/nfs1/`) |
+| Version | 0.2.0, 2026-12-27 (all five games: Metal renderer, menu and installer of the kit); 0.1.0, 2026-12-09, drew with SwanStation on Vulkan. Notes below that name SwanStation or MoltenVK are about 0.1.0 |
 | Port type | static recompile of the one PS-X EXE (1,837 functions, 0 interpreted); one multi-game installer DMG (5.2 MB) |
 
 ## Disc and executable facts
 
-- Image: 1 data track MODE2/2352, 272,170 sectors, no LibCrypt; SHA-1 and CRC32 match Redump exactly (2026-12-04).
+- Image: 1 data track MODE2/2352, 272,170 sectors; SHA-1 and CRC32 match Redump exactly (2026-12-04).
 - Executable `SLUS_002.04`: PS-X EXE, 839,680 B, load address `0x80010000`, size `0xCC800`, pc0 `0x80097268`, stack
   `0x801FFFF0`. SHA-1 `d8603521392560b763e03c2d1f77c276d14e3640` (the disc check: dumps of this release are bit-identical).
   Other boot names for other regions of the same game: `SLES_002.23`, `SLPS_003.27`, `SLPS_010.24` (not supported).
 - `SYSTEM.CNF`: `BOOT = cdrom:\SLUS_002.04;1`, TCB 4, EVENT 10. 785 files (755 in root, 30 in `/MOVIES`); no overlays.
   Formats and file lists: [engine page](../engines/ea-origami-nfs1.md).
-- Disc check in the port: SHA-1 of the boot executable, listed in `games/nfs1/disc.json`.
+- Disc check in the port: SHA-1 of the boot executable, listed in `games/nfs1/game.json`.
 
 ## Recompile
 
@@ -32,7 +32,7 @@ tail jump, the rest jump tables. Spike (recompiled vs interpreter): 1,373 identi
 
 See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Timing addresses are on the engine page.
 
-## What works (2026-12-04, play-tests by the repo owner and headless runs)
+## What works (2026-12-04, manual play tests and headless runs)
 
 - Boot, menus, loading, races (cockpit view driven by script and by hand), sound, movies' path not separately verified.
   Memory card: Save Records then, in a second boot, Load Records ("RECORDS LOADED"); a blank card says "RECORDS NOT
@@ -52,7 +52,7 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| About 390 audio underruns, game slow at 8x internal resolution | software renderer: 34 fps headless | 8x removed; saved 8 falls back to 2x |
+| About 390 audio underruns, game slow at 8x internal resolution | software renderer: 34 fps headless | the software renderer stops at 4x; the GPU renderer draws up to 8x |
 | Side strips in the picture (350 px lines) | whole scanout line shown | crop to the GP1(06h) display range: race 320x240, menus 512x240 |
 | FPS counter showed 59.9 | counted fields | counts GP1(05h) flips (34 in a race) |
 | 14 s race load | busy-wait on the drive | loader hook: drive at 2x only inside it: 10 s, 0 disc errors |
@@ -62,19 +62,25 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 | Dithering Off ignored at start | row applied only when changed in the menu | apply at start (`NFSC_DITHER`) |
 | `interpreting 80010160` logged dozens of times | branch with `jr ra` in the delay slot | recompiled as an immediate return |
 | Five functions interpreted (`800aac34`, `800aac90`, `800ab0e8`, `800ab850`, `800ab9b8`) | jump-table base loaded through a move | the recompiler follows the base through `addu` |
-| 16:9: cars off the road or in the air at a distance, an oil derrick cut in half, roadside sliding when turning (owner's play-test) | the GTE widescreen hack narrowed only RotTransPers objects; track, terrain and sprites are projected on the CPU | camera-space X x 3/4 in `0x80045cc0`, `0x800458ac`, `0x800453fc` (engine page) |
+| 16:9: cars off the road or in the air at a distance, an oil derrick cut in half, roadside sliding when turning (play-test) | the GTE widescreen hack narrowed only RotTransPers objects; track, terrain and sprites are projected on the CPU | camera-space X x 3/4 in `0x80045cc0`, `0x800458ac`, `0x800453fc` (engine page) |
 | 60 fps: near road and roadside objects jump, "disassemble" when approached | the track slice (car +0x48, camera +0x3C) was not interpolated: old position drawn on the new slice's road | slice from the nearer step; blend test 108 -> 0 geometry mismatches in 300 fields |
 | A tear line in moving pictures | the game flips mid-field (also on hardware); a deferred flip showed half-drawn pictures | the field is read again at its end from the buffer shown last: 1 image per game picture |
-| 60 fps: the player's car blinks, most in the near chase view (owner's recording) | car `+0x3A0` (distance along the slice, places the camera) not interpolated with the slice | blended too; car-less pictures 13/100 -> 0/400 |
+| 60 fps: the player's car blinks, most in the near chase view (play-test recording) | car `+0x3A0` (distance along the slice, places the camera) not interpolated with the slice | blended too; car-less pictures 13/100 -> 0/400 |
 | 9 underruns in 2 min at 4x + 60 fps; FPS counter 41-53 | Beetle's GPU thread compiled out; App Nap | `HAVE_THREADS` + band lanes; latency-critical activity: 0 underruns |
 | 10 audio drops and a black screen at a windowed start | 58 fields end in a burst after the 1 s CD spin-up; pacing by the CPU clock | pace by each field's end: 0 drops |
 | "RECORDS SAVED", but the card file unchanged | HLE BIOS writes did not raise Beetle's card dirty count; the unforced save skipped them | forced save, flush on quit |
 | Texture warp on the road and cars; shaking vertices | integer screen coordinates; the track projected on the CPU, so GTE-only PGXP misses it | PGXP keyed by screen word, fed from the GTE and from hooks on six CPU projectors (engine page): warp gone on road and car |
 | A live texture-filter change crashed (MoltenVK) | renderer settings applied mid-frame | applied at field end |
 | Exit 139 on every quit with the hardware renderer | SwanStation's context freed by static destructors after the instance | explicit `swan_shutdown()` before the instance |
-| Saved Internal Resolution 4x ignored until changed in the menu (owner) | read before `settings.ini` was loaded: every start ran at 1x | read when the game thread starts |
+| At 60 and 120, walls or road stretched over the view for one picture | the counter at `gp+0x15A0` numbers the pieces into which the picture splits near road and wall; it was put back after an extra picture, so a later picture met the same number and took corners of the one before | only the splitter reads it (0x80043414, 0x80040554): let it run on (below) |
+| At 60 and 120, a car beside the camera missing for one picture | a car is drawn only if its track slice is not behind the camera's; it counts for the slice behind while it is less than 2.6 m into its own (0x800517d4) | in extra pictures such a car stays in the camera's slice. Pictures without the car in a slow pass: 10 to 1 at 60, 6 to 1 at 120 (Original 13, the game's own rule). `NFSC_TRACE_CARS=1` lists them |
+| Dashes of the background in the far road, bent guard rails, a line in the mirror's road | several exact points on one screen pixel; corners of split polygons beside the neighbour's edge | [platform page](../platforms/ps1.md#12-picture-faults-and-their-causes) |
+| Saved Internal Resolution 4x ignored until changed in the menu | read before `settings.ini` was loaded: every start ran at 1x | read when the game thread starts |
 
 ## Settings overlay rows (settings audit, 2026-12-04)
+
+Names of 0.1.0. In 0.2.0 Internal Resolution is Resolution Scale (1x to 8x, also 3x, 5x, 6x), Display is Display mode, Color is Picture Look, Skip
+Intro Movies is Skip Logo Movies, and Warmth, Mute, Trigger Dead Zone and Original Look are new.
 
 Only rows proven in this game ship. Keys are in `settings.ini`. Method: same game frame, equal settings give
 byte-identical shots, mean absolute difference per channel (0-255) at menu frame 850 / loading 1600 / race 4700.
@@ -109,8 +115,8 @@ Removed: Internal Resolution 8x for the software renderer.
 The sim stays at its fixed 33.3 Hz step. Hooks on the step (0x80017ff4) snapshot what the render reads (per car:
 position, 24-bit angles, steer, matrix, body roll/pitch, bounce; camera position and angles); the render hook
 (0x80048574) renders once per emulated field until the next step is due, each time writing the blend of the last two
-snapshots (alpha from the step's tick), rendering, and restoring the true values. Render-rate HUD counters are saved
-and restored around extra renders. The game's render does its own buffer swap and flip and never waits for vblank,
+snapshots (alpha from the step's tick), rendering, and restoring the true values. Which of the picture's own counters are put back:
+[below](#60-and-120-fps-counters-and-pause). The game's render does its own buffer swap and flip and never waits for vblank,
 which is what makes extra renders possible. Extra renders need emulated time: at real GPU speed only about 50 of 60
 fields got a picture, so the GPU draws 2x faster (and renders count a quarter of their CPU cycles) while it is on.
 
@@ -125,18 +131,40 @@ fields got a picture, so the GPU draws 2x faster (and renders count a quarter of
 
 ## Open
 
-- Release 0.0.1 built, not published; the installer's dialogs not clicked through by hand.
-- Hardware renderer: split screen not checked; a thin seam on a guard rail with precise vertices.
+- Very faint lines between parts of the sky with Precise Vertices on.
+- Hardware renderer: split screen not checked.
 - 60 fps: split screen, traffic/cops and replays not checked.
-- Widescreen: split screen and other tracks not checked; cockpit, mirror frame, dashboard and HUD stay 2D stretched.
-- The owner's other reports, judged original PS1 behaviour, not changed: objects switching level of detail as they
+- Widescreen: split screen and other tracks not checked. HUD, mirror and dashboard keep their shape since 0.1.0 and 0.2.0.
+- The other reports, judged original PS1 behaviour, not changed: objects switching level of detail as they
   come closer, polygons cut at the near plane. (Texture warp and vertex jitter: precise vertices, above.)
 - Link-cable 2P and movies not verified in this port.
 - The other discs of the family (NFS II, III, High Stakes, Porsche Unleashed) have their own pages and ports in the same repository.
 
-## 60/120 fps and pause (2026-12-09)
+## 60 and 120 fps: counters and pause
 
-- The render holds a view-toggle counter and an accumulator that the sim reads. Extra pictures must see and leave the values of the step one Original render. Mirror in widescreen: GTE narrowing off for its pass and its 2D frame marked narrow.
+The picture function changes words of its own. They need three kinds of treatment:
+
+| Word | Who reads it | After an extra picture |
+|---|---|---|
+| `gp+0x858`, a counter of the view change | the simulation's step | each extra picture starts with the value the step's first picture started with; afterwards the value from before the extra picture is put back. So a step advances it once; else the cars' paths change |
+| eleven words of each car (+0x344 to +0x364, +0x394, +0x398): smoothed values for the wheel and the dash | the picture, which alone writes them | the same, so that the wheel is drawn as in the step's one picture |
+| seven words that count pictures or test the wheel (`gp+0x1578`, `0x1608`, `0x410`, `0x928`, `0x90c`, `0x910`; 0x80105210) | not recorded | the value from before the extra picture is put back |
+| `gp+0x15A0`, numbers of split road and wall pieces | only the splitter inside the picture | **never put back.** The pieces of a picture are stored by this number |
+
+Found by giving each picture one number, how much it differs from the two beside it, and looking at the worst picture of a race:
+
+| | Original | 60, counter put back | 60, now | 120, before | 120, now |
+|---|---|---|---|---|---|
+| one car | 454 | 2331 | 387 | 1213 | 383 |
+| eight cars | 726 | 2560 | 517 | 2248 | 517 |
+
+The race is unchanged: every car's record is equal at 26 steps of a race with eight cars, but for two words that pick the wheels' textures.
+
+**The mirror** is a view of its own with its own centre: 0x8001a484 sets x 160 for the road, 38 for the mirror. Only the road's view is widened, so
+the mirror is right at 16:9.
+
+**Speed on the screen** (M1 Pro, 4x, 16:9, 25 s of a race): 60.0 pictures a second at 60, 1,500 of 1,500 evenly spaced; 119.9 at 120, 2,993 of 2,996
+evenly spaced, the longest gap 29.2 ms. A real 60 from half steps: [engine page](../engines/ea-origami-nfs1.md#a-real-60-from-half-steps).
 
 ## Dashboard vents and the mid-race frame-rate switch (2026-12-09)
 

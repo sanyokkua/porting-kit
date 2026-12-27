@@ -1,7 +1,7 @@
 # Hardware and runtime (GPU, renderer, sound, input, timers, memory, XDK hooks, Mac host)
 
 Part of the [Xbox engine audit](README.md). Read from source and tests; nothing here was built or run for the audit.
-Fact-checked by Codex on 2026-12-21; corrected rows are noted in the README log. Treat every "none" and "not emulated"
+Fact-checked on 2026-12-21; corrected rows are noted in the README log. Treat every "none" and "not emulated"
 as a lead to confirm before working the row.
 
 Scope: the shared engine family in 7 Xbox static-recompilation ports. Everything below was read from source and test files, nothing was built or run, so "tests pass" is **unverified** everywhere. Paths are repo-relative to `engine/` unless noted.
@@ -199,7 +199,7 @@ Docs: XDK headers/libs (D3D8 `D3DDevice_*`, DSOUND, XAPI) are not public; use xe
 | 9.1 | x87 stack modelled as binary64 `double g_fp_stack[8]` with thread-local top, control word, status | `templates/runtime/recomp_types.h` | only `recomp_fist` (`xboxrecomp/tests/fist`, non-Windows, standalone: 4 rounding modes, ties-to-even, out-of-range -> indefinite for 16/32/64 bit) | 80-bit extended precision and precision-control (24/53/64-bit) not modelled; `recomp_fxam`, `recomp_fprem`, `recomp_fscale`, `recomp_frndint`, `recomp_fxtract` have **no test**; FXAM header says empty stack tags not represented. Docs: Intel SDM vol. 1 ch. 8 |
 | 9.2 | MMX helpers | `recomp_types.h` (`RecompMmx`, `MMX_*`) | `xboxrecomp/tests/mmx_integer`, `mmx_rounding` compare against the host CPU's MMX/SSE, **x86 hosts only ("elsewhere reports it did not run")** | **the arm64 implementation of MMX/SSE helpers is therefore not covered by any test**; `MMX_CVT_F2I` / `SSE_CVT_F2I` non-x86 branch (integer-indefinite 0x80000000, nearbyint) untested |
 | 9.3 | Misaligned atomics | `recomp_types.h:recomp_unaligned_rmw32` (aarch64 only, spinlock) | none | needed because AArch64 atomics fault on unaligned addresses (NFSU2 case in comment) |
-| 9.4 | SEH | `RaiseException`/VEH stubs | none | `docs/runtime/seh-handling.md` exists in the engine tree (not read) |
+| 9.4 | SEH | frame pointer handed over in `g_seh_ebp`; the chain at `fs:[0]` starts at -1 and is kept for the stack's layout, never walked; `RaiseException`/VEH stubs | `tools/recomp/test_seh_frame_owner.py` (the frame pointer only) | a title that relies on its own `__except` (a divide by zero on purpose) does not get there; which titles do is not counted ([concept](../../recompiler-and-runtime.md#3-control-flow)) |
 
 ## 10. Top 15 gaps (untested, unchecked, or risky)
 

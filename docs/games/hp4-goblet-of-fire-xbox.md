@@ -5,11 +5,11 @@
 | Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
 | Engine | RenderWare Studio + EA UK libraries: [renderware-studio-hp4](../engines/renderware-studio-hp4.md) |
 | Region / edition | USA, plain XISO |
-| Built on | 0.1.0: the [Prisoner of Azkaban](hp3-prisoner-of-azkaban-xbox.md) tree at `8da71b2` (started 2026-11-25). 0.2.0: the shared tree of the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) port, the game's own layer rewritten from facts. No GoF recomp existed. References: HP-POA-Xbox-Recomp (lifter, KTIMER/SEH), TGP482 007 and BLACK recomps (EA, XDK 5849, Havok), a Burnout 3 recomp (RenderWare root causes) |
+| Built on | the kit's shared Xbox code since v0.2.1. 0.1.0: the [Prisoner of Azkaban](hp3-prisoner-of-azkaban-xbox.md) tree (started 2026-11-25). 0.2.0: the shared tree of the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) port, the game's own layer rewritten from facts. No GoF recomp existed. References: HP-POA-Xbox-Recomp (lifter, KTIMER/SEH), TGP482 007 and BLACK recomps (EA, XDK 5849, Havok), a Burnout 3 recomp (RenderWare root causes) |
 | Public repo | github.com/sanyokkua/hp4-gof-xbox-port |
-| Latest release | v0.2.1, 2026-12-24 (the shared code of the kit). Before: v0.2.0, 2026-12-23 (v0.1.0 2026-11-26) |
+| Latest release | v0.2.2, 2026-12-27 (picture and sound settings, experimental HDR, the black screen in a movie fixed). Before: v0.2.1, 2026-12-24 (the shared code of the kit). v0.2.0, 2026-12-23 (v0.1.0 2026-11-26) |
 
-**Status 2026-12-23:** 0.2.0 released. The owner played the final build that day (the campsite, then lessons at Hogwarts;
+**Status 2026-12-23:** 0.2.0 released. The final build was played that day (the campsite, then lessons at Hogwarts;
 12.8 minutes, 59.4 fps on average, clean quit) and found no issues. Two players with real controllers and the broom flight were not confirmed.
 
 ## Disc and XBE facts
@@ -73,7 +73,7 @@ Where: **hook** = replaced or wrapped in `games/hpgof/hooks.c` (0.2.0); **game**
   over 2 s adds real time, and a replay can then leave the recording.
 - Havok sets MXCSR.FZ around the step: the lifter must translate `stmxcsr`/`ldmxcsr` and honour FZ.
 - Compare runs with the audio LCG and the 100 Hz counters left out: the sound library draws and paces on host time.
-- The owner's recording of 11,235 ticks replays with the same game state at 4:3, 16:9 and Screen. Under ASan one tick
+- The recorded session of 11,235 ticks replays with the same game state at 4:3, 16:9 and Screen. Under ASan one tick
   differed in the second random stream only and matched again on the next.
 - The WB logo movie runs on its own clock, so scripted menu presses can land one tick apart. Skip the logos in proofs.
 - The campsite depends on the tick it starts at. In about 2 of 14 seeded runs it also took another branch at step 2
@@ -111,6 +111,7 @@ Where: **hook** = replaced or wrapped in `games/hpgof/hooks.c` (0.2.0); **game**
 | SSE compare predicates, MXCSR ops, SSE2 word ops, 4-lane sqrt/rsqrt/rcp, MMX `pmulhuw` unimplemented | lifter gaps | lifter additions with tests |
 | Crash in the RWS dispatcher: handler `0xFFFFFFFD` | an audit seed at a loop head split a function; its `jcc` became a `ret 16` stub that skipped four pops | alias entries for a `jcc` into a body; 118 of 123 audit seeds removed; stub check counts `ret N` stubs |
 | A trusted seed stayed a stub (`0x1B2F0`, after a switch byte table) | rejected as "mid-instruction" | disassembler keeps trusted seeds; claimed dispatch tables are data |
+| Step lock ran, but the ticks stayed on host time and the pad was ignored | the `GetTickCount` wrapper read `[esp]` after the lifted body's `ret`, so no caller matched | read the return address first: 20.0 ticks/s, 59.8 timed presents/s |
 | Clock stuck, logos wait for timeout | `NtSetTimerEx` empty stub | periodic waitable timer |
 | Movie-player crash (`this` = a vtable) | callback after `ret 4` missed; a skipped indirect call left esp 8 high | seeds; verified caller-pop list |
 | A script function skipped in play, then two null calls; other pointer-only functions | scans missed pointers in operands, after jump tables and after tail `jmp`s | every code pointer reviewed; 18 seeds; immscan accepts `ret N` and nop padding |
@@ -149,8 +150,10 @@ At 1x the colour surface is 640x480 (pitch 2560). GPU ms average / worst / fps, 
 
 - 5x at Screen: 59-60 fps in the recording; two players by the fire had one frame of 17.5 ms. Default stops at 4x. 4x at
   Screen and other chips were not timed; 6x and up not timed with this renderer.
-- Before the shader change 4x gave about 52 fps: the cost is blended overdraw (menu 55 screens a frame, fire 37).
-- Per-buffer GPU times overlap once the GPU is the limit: a logged ms above the frame period is inflated.
+- Before the shader change 3x took 12.6 ms (menu) and 17.3 ms (fire), 4x gave 51-52 fps and 5x 41-44: the cost is blended overdraw (menu 55
+  screens a frame, fire 37). How it was cut: [Make it fast](../platforms/xbox.md#make-it-fast), step 6.
+- Per-buffer GPU times overlap once the GPU is the limit: a sum of them tripled from 3x to 4x for 1.8 times the pixels. Counted from the later of a
+  buffer's start and the previous end, the cost followed the pixels: about 1.3 ms per 640x480.
 
 ## Installer and upgrade
 
@@ -166,12 +169,13 @@ At 1x the colour surface is 640x480 (pitch 2560). GPU ms average / worst / fps, 
   memory flat after 40 minutes. Sanitizers over the whole recording: no memory error; `leaks` found none.
 - Installer, headless in a throwaway HOME: clean install, Rebuild, Remove, upgrade including a forced save-move failure.
   Loading a save after upgrade used a substitute save written by 0.2.0, not one written by 0.1.0.
-- Owner: 0.1.0 from the start through the campsite into the first lessons; 0.2.0 builds in the campsite, a class, the
-  forest; the play test of 2026-12-23.
+- Played: 0.1.0 from the start through the campsite into the first lessons; 0.2.0 builds in the campsite, a class, the
+  forest; the final build on 2026-12-23.
 
 ## Open
 
-- Release of 0.2.0: owner's approval. Installed-app check of the final DMG.
+- A disc whose `.text` differs from the known one passes the installer's check, but the translator wants the exact checksum
+  (`icall_caller_pop.json`), so it would fail late (found by reading, not tried).
 - Later levels (Triwizard tasks, broom, maze, graveyard), two real controllers, in-engine cutscene skip (not offered).
 - Campsite branch and fire/smoke noise between runs: causes not proven (compare crops, not pixel counts).
 - 4x at Screen timing; other chips; views drawn into their own texture at wide shapes (no screen showed one).

@@ -49,10 +49,11 @@ Xenia's kernel, PCSX2's instruction semantics): read their source for each missi
 | Tail call / jump to another function | A call followed by return |
 | Delay slot (MIPS) | Duplicate the slot's instruction on both paths (N64Recomp) or move it before the branch where safe |
 | Jump table (`switch`) | A C `switch`; the table's bounds come from the analyser or the config |
+| Return address | Push the console's real one: `ret` never reads it, but guest code does (`__SEH_prolog`, `_alloca`, "who called me") |
 | Indirect call (`jalr`, `bctrl`, `call reg`) | A lookup of guest address to host function: a sorted table, a **perfect hash** (XenonRecomp indexes by address*2 in the base mapping), or a runtime section table (N64Recomp `LOOKUP_FUNC`) |
 | Unresolved target | A loud log with ring buffer and counter ([reverse-engineering.md](reverse-engineering.md) section 7); never silent |
 | `setjmp` / `longjmp` | Redirect to native `setjmp`/`longjmp` or a runtime model; find the helpers by pattern and list them in the config |
-| SEH / C++ exceptions | Per-title: detect the prolog/epilog helpers (x86 `__SEH_prolog`) and bridge the frame pointer; C++/SEH exceptions (unsupported in XenonRecomp) |
+| SEH / C++ exceptions | Per-title: detect the prolog/epilog helpers (x86 `__SEH_prolog`) and bridge the frame pointer: `ebp` is a local of each lifted function, so the helper hands its value over in a shared variable (`g_seh_ebp`). The chain at `fs:[0]` is kept only so that the stack looks right; nothing walks it. Leave faults alone that the game catches itself ([pitfalls.md](pitfalls.md#code-coverage-recompilers-miss-code)); C++/SEH exceptions (unsupported in XenonRecomp) |
 | Callbacks from the runtime into guest code (APCs, DPCs, threads) | Save and restore the caller's registers around the guest call |
 | Self-modifying code, overlays | Overlays: a loaded-section table and relocations (N64Recomp). Self-modifying code is out of scope |
 
@@ -66,13 +67,17 @@ The most common source of "the maths goes wrong" bugs:
 - **x87 (original Xbox):** 80-bit extended loads and stores must keep 80 bits (a lift that treated `fld tbyte` as a
   4-byte float broke `asin(±1)`). Transcendentals need a pinned model tested against real Intel results. Games set the x87
   control word to `0x23F`: precision control (bits 8-9) = 10b = 53-bit double precision, all exceptions masked,
-  round to nearest; model it, do not assume single precision. Compares must set ZF/PF/CF for `lahf`.
+  round to nearest; model it, do not assume single precision. Compares must set ZF/PF/CF for `lahf`, and C3, C2 and C0 together for a NaN.
 - **Denormals:** the PowerPC FPU keeps them, VMX flushes them to zero. XenonRecomp toggles the flush per instruction
   class. ARM64 host: set the FP control register accordingly.
 - **Saturating and rounding:** VMX saturating ops (`vaddsws`...), rounding modes, `NaN` and `inf` handling differ per CPU.
 - **VMX128 / SSE / VU:** XenonRecomp maps VMX to x86 intrinsics, and to ARM64 through SIMDe; whole 16-byte registers are
   stored reversed on a little-endian host. PS2 VU0 macro mode and VU1 microcode are separate programs (generic PS2
   recompilers also emulate them).
+- **Flags of the translated C++:** `-fwrapv`, `-ffp-contract=off`, `-fno-strict-aliasing`, on every console: the console's integers wrap and its results are
+  rounded after each operation.
+- **Fast enough and exact:** find the common case that needs no special rule before you give up exactness
+  ([lessons learned](lessons-learned.md#measuring-performance-and-stutter)).
 - **Test every instruction with an independent model** ([testing-and-debugging.md](testing-and-debugging.md)). Edge
   values: zero, -0, denormal, NaN, inf, max.
 
@@ -95,7 +100,7 @@ our Xbox stack), not in the recompiler:
 ## 6. Never hand-edit generated code
 
 Never hand-edit generated output: it is regenerated every install. Last resort: a scripted post-lift patch kept in the
-repo and re-run on every lift (the Chamber of Secrets port does this). Normal fixes live outside the output:
+repo and re-run on every lift (Chamber of Secrets 0.1.x did; the shared lifter made it needless). Normal fixes live outside the output:
 
 - **Hooks by weak symbol:** each recompiled function is a weak symbol with an `__imp__` alias, so a strong definition
   overrides it and can still call the original (XenonRecomp). On Mach-O an undefined weak reference cannot link: give
@@ -112,31 +117,31 @@ Start with the literal translation. Later optimisations assume things (ABI compl
 non-volatile registers as locals) that break on odd code; XenonRecomp's Unleashed port saw about 20 MB smaller output
 and several ms faster with them. Enable after the game works, and keep a switch to turn them off when hunting a bug.
 Compile time on the player's Mac decides whether install-time compile is practical: measure
-([platforms/xbox360.md](platforms/xbox360.md) section 9).
+([platforms/xbox360.md](platforms/xbox360.md#9-compile-time)).
 
 ## 8. Runtime pieces
 
 | Piece | Notes |
 |---|---|
-| **Kernel / OS HLE** | Re-implement the imports the game uses: threads, events, semaphores, timers, files, virtual memory, saves. Boot with stubs and fix one crash or log line at a time. Log every unimplemented import loudly |
+| **Kernel / OS HLE** | Re-implement the imports the game uses: threads, events, semaphores, timers, files, virtual memory, saves. Boot with stubs and fix one crash or log line at a time. Weak stand-ins for every imported call let a program link on the first day; each logs its name once |
 | **Threads** | One host thread per guest thread. The console may have run several on one hardware thread: ordering assumptions break ([macos.md](macos.md), [pitfalls.md](pitfalls.md)) |
 | **Timing and vsync** | Drive the game's frame clock from the host display; keep game time and wall time consistent; a forced frame rate can change physics ([performance.md](performance.md)) |
 | **GPU** | See below |
-| **Audio** | A software model or a ported emulator core feeding an SDL audio stream; compare PCM against the reference |
+| **Audio** | A software model or a ported emulator core feeding an SDL audio stream; compare PCM against the reference. For games that hand over packets: hold about 50 ms, at most 120, and correct the rate by at most 2 %. Pauses are no gaps |
 | **Input** | SDL3 mapped to the console's pad report |
 | **Disc and saves** | Files extracted from the user's image into the player folder; saves in the player folder |
 
 ### GPU strategies
 
-| | Register-level GPU emulation on Metal/Vulkan | Shader recompilation + translation layer (XenosRecomp, RT64) | Engine-level renderer |
+| | Register-level GPU emulation on Metal | Shader recompilation + translation layer (XenosRecomp, RT64) | Engine-level renderer |
 |---|---|---|---|
-| What | Execute the console's command stream and state; generate host shaders from the console's shader state | Translate shaders ahead of time and map the game's draw calls onto a modern API | Draw the engine's own display lists on Vulkan/Metal, no GPU register emulation |
+| What | Execute the console's command stream and state; generate host shaders from the console's shader state | Translate shaders ahead of time and map the game's draw calls onto a modern API | Draw the engine's own display lists on Metal, no GPU register emulation |
 | Strength | Exact behaviour for odd state (NV2A combiners, Xenos resolves, render-to-texture tricks); one runtime covers many games on that GPU | Fast, simple host code; cleaner for a single game | No GS or VU emulation needed; simplest host code for one game |
 | Weakness | Large per-GPU effort; many small state bugs | Per-game modification; unimplemented cases (dynamic register indexing, loop control flow, INF/NaN corner cases, vertex-data swaps) | Tied to one engine's display-list format; no reuse for other games |
 | Used by | Our Xbox, Xbox 360 and HP1 PS2 ports | UnleashedRecomp (Xbox 360), Zelda64Recomp (N64, RT64) | Our NFS Hot Pursuit 2 (PS2) port ([platforms/ps2.md](platforms/ps2.md) section 1) |
 
-Pick by what is proven for your GPU. Host API on macOS: Metal directly or Vulkan through MoltenVK
-([macos.md](macos.md)).
+Pick by what is proven for your GPU. Host API on macOS: Metal directly. Hot Pursuit 2 (PS2) went from 21.8 to 90.8 pictures a second at maximum settings when it
+left MoltenVK, all changes of that step together ([PS2](platforms/ps2.md#10-make-it-fast)).
 
 ## 9. Starting a recompiler for a new CPU
 
@@ -153,6 +158,10 @@ Rarely needed. Check [preparation.md](preparation.md) section 5 first. If you mu
    then the indirect call table, then jump tables.
 7. **Bring up the runtime incrementally** with stubs. Boot first, then fix.
 8. **Optimise last.**
+   Two designs that were looked at for the Xbox lifter and not taken: **one C function for each basic block** with a dispatcher loop (right by
+   construction, but an indirect call for every 10 to 20 instructions), and **entry points at every block** (of 25 unresolved indirect targets in one title
+   only 1 lay in a known function, at its first address; the rest were functions never found). Finding functions is the problem, not entering them in
+   the middle.
 9. Keep a **dynamic fallback in mind**: hybrid designs fall back to an interpreter or a JIT for code the static pass
    cannot resolve (BinRec; Macaw reports jump tables as a common pain). None of our ports has such a fallback; misses are
    found by the runtime log and seeded.

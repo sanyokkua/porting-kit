@@ -21,14 +21,14 @@ A recompiled game is still a guest program. Everything the console provided has 
 |---|---|
 | CPU | The recompiled C/C++ (big-endian guest memory for PowerPC, plain little-endian for x86 and MIPS) |
 | Kernel / OS / system library | High-level re-implementation of the calls the game imports: threads, events, timers, files, memory, saves |
-| GPU | A renderer that executes the console's command stream or display lists on Metal, or on Vulkan through MoltenVK |
+| GPU | A renderer that executes the console's command stream or display lists on Metal |
 | Audio chip | A software model (or a ported emulator core) feeding an SDL audio stream |
 | Pads | SDL3 gamepads and keyboard mapped to the console's report format |
 | Disc | Files extracted from the player's own disc image into the player folder |
 | Dashboard / menus | A settings overlay and a player folder, see [settings-overlay.md](settings-overlay.md) |
 
-Platform detail: [platforms/ps2.md](platforms/ps2.md), [platforms/xbox.md](platforms/xbox.md),
-[platforms/xbox360.md](platforms/xbox360.md).
+Platform detail: [platforms/ps1.md](platforms/ps1.md), [platforms/ps2.md](platforms/ps2.md), [platforms/xbox.md](platforms/xbox.md),
+[platforms/xbox360.md](platforms/xbox360.md), [platforms/pc.md](platforms/pc.md).
 
 ## How this compares with other public recomp projects
 
@@ -54,34 +54,31 @@ Research method before choosing: [preparation.md](preparation.md).
 
 ## Picking a base (phase 0)
 
-Rank what exists, best first:
+**The base is this kit:** the shared code of the platform ([shared-code.md](shared-code.md)), plus raw tools and maintained libraries. No port starts from
+another person's port ([principles.md](principles.md#3-our-own-code)). The ports of November 2026 did; their borrowed code was replaced later, part by part
+([migration.md](migration.md#removing-other-ports-code-the-clean-room-rewrite)).
 
-1. **A recompilation of this exact game**, on any platform (for example a Windows recomp of the same title). The game
-   logic, hooks and addresses already work. The job is porting a Windows program to macOS.
-2. **A port of the same upstream** to another POSIX target or to the web. It often supplies the window, input,
-   headless build and compatibility headers you would otherwise write.
-3. **A platform recompiler** (generic, for the console). You build most of the runtime yourself. Choose this only when
-   nothing above exists.
+What phase 0 ranks are the **references**, for facts and ideas, never for code. Best first:
 
-A game-specific upstream is far better than a generic recompiler: generic PS2 recompilers also emulate the GS and VU and
-none of the generic ones surveyed targeted macOS (as of 2026-11; two game-specific ones do), whereas a game-specific recomp
-only needs a host.
+1. **A recompilation of this exact game**, on any platform (for example a Windows recomp of the same title). It names the
+   addresses, the hooks and the known faults.
+2. **A port of the same game or engine** to another target. It shows what the window, input and a headless run need.
+3. **A platform recompiler** (generic, for the console), only when the kit has no layer for it. You build most of the runtime
+   yourself. Generic PS2 recompilers also emulate the GS and VU, and none of those surveyed targeted macOS (as of 2026-11).
 
 Also rank **the same game on another console**: Harry Potter 1 was first ported from PS2 on a generic recompiler, then
 from its Xbox version on the already proven Xbox stack in about two days, and the Xbox port became the main one. When no
 recomp of the game exists at all (Goblet of Fire, 2026-11), recomps of other games on the same SDK or engine family are the
-next references. For a choice of renderer upstream (Vulkan through MoltenVK or a Metal host already proven on the Mac),
-the Xbox ports took the proven Metal one. Search for public recomps
+next references. The renderer is Metal in every port ([macos.md](macos.md#renderer-metal-directly)). Search for public recomps
 with address lists (note PAL versus NTSC), runtime projects for the same engine family, and emulator source for the
 console's behaviour. Do the reading with parallel read-only agents using `gh api`; do not clone what you only read (see
 [agent-workflow.md](agent-workflow.md)).
 
 ## Reuse the nearest finished port
 
-- **Same platform stack:** copy that tree (same console, ideally the same SDK/XDK era), remove the other game's hooks,
-  retarget names. Do not rewrite.
-- **Else the same host:** a PS2 port took another PS2 port's SDL3 host, Vulkan present, overlay and dependency build
-  with almost no change; the replaced third-party window/input/sound layer had been its weak part.
+- **Same platform:** `new_port.sh` brings the shared code ([start-a-new-port.md](start-a-new-port.md)). From the nearest port (same console, ideally the
+  same SDK/XDK era) take what is in `games/<id>/`: hooks to find again, the settings table, tests. Do not copy its tree.
+- **A platform without a layer:** take the overlay, the installer and the host ideas of the nearest port, then put what knows no game into `shared/`.
 - Mach-O cannot link an undefined weak reference, so give optional game hooks weak no-op *definitions*.
 
 ## Verify the engine claim before forking
@@ -101,8 +98,8 @@ with its own audio middleware. Only the platform stack carried over, and the old
 fork. The reverse also happens: a later game of the same engine on a newer SDK re-found every hook by fingerprinting
 the previous port's functions.
 
-A clean port from an upstream that changed the game's assets: take its engine patches minus the asset ones (NFS
-Underground 2: 26 patches, HD textures and translation dropped, `git am --3way --exclude=<path>` applied the other 24).
+Taking patches from a project whose code may be used (a recompiler, a library) without its assets: `git am --3way --exclude=<path>`. The first version
+of NFS Underground 2 took 24 of 26 patches so.
 
 **Fork the platform stack, not the game hooks.** Platform code (kernel, renderer, input, host, installer) transfers
 between engines. Game hooks (addresses, per-title tweaks) do not. Find hooks again by fingerprint: constants, call

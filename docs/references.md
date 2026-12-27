@@ -6,16 +6,20 @@ Public projects only. Each line says what the project gives. Dates and versions 
 
 Game status lives in [games/README.md](games/README.md).
 
-- [nfs-hp2-ps2-port](https://github.com/sanyokkua/nfs-hp2-ps2-port): NFS Hot Pursuit 2 (PS2), a game-specific recomp moved to macOS.
+- [nfs-hp2-ps2-port](https://github.com/sanyokkua/nfs-hp2-ps2-port): NFS Hot Pursuit 2 (PS2), on the kit's own code since 0.3.0.
 - [nfsu-xbox-port](https://github.com/sanyokkua/nfsu-xbox-port): NFS Underground (Xbox).
-- [nfsu2-xbox-port](https://github.com/sanyokkua/nfsu2-xbox-port): NFS Underground 2 (Xbox); the engine tree the other Xbox ports copy.
+- [nfsu2-xbox-port](https://github.com/sanyokkua/nfsu2-xbox-port): NFS Underground 2 (Xbox).
 - [hp1-xbox-port](https://github.com/sanyokkua/hp1-xbox-port): Harry Potter and the Sorcerer's Stone (Xbox).
 - [hpcos-xbox-port](https://github.com/sanyokkua/hpcos-xbox-port): Chamber of Secrets (Xbox).
 - [hp3-poa-xbox-port](https://github.com/sanyokkua/hp3-poa-xbox-port): Prisoner of Azkaban (Xbox).
 - [hp4-gof-xbox-port](https://github.com/sanyokkua/hp4-gof-xbox-port): Goblet of Fire (Xbox).
-- [speedbreaker-prostreet](https://github.com/sanyokkua/speedbreaker-prostreet): NFS ProStreet (Xbox 360).
-- [speedbreaker-undercover](https://github.com/sanyokkua/speedbreaker-undercover): NFS Undercover (Xbox 360).
-- [hp5-ootp-x360-port](https://github.com/sanyokkua/hp5-ootp-x360-port): Order of the Phoenix (Xbox 360); the first X360 installer kit.
+- [flatout-xbox-port](https://github.com/sanyokkua/flatout-xbox-port): FlatOut and FlatOut 2 (Xbox).
+- [futurama-xbox-port](https://github.com/sanyokkua/futurama-xbox-port): Futurama (Xbox).
+- [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile): five Need for Speed games of 1996 to 2000 (Windows PC).
+- [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile): five Need for Speed games (PS1).
+- [speedbreaker-prostreet](https://github.com/sanyokkua/speedbreaker-prostreet): the first version of NFS ProStreet (Xbox 360), replaced by a new port.
+- [speedbreaker-undercover](https://github.com/sanyokkua/speedbreaker-undercover): the first version of NFS Undercover (Xbox 360), replaced by a new port.
+- [hp5-ootp-x360-port](https://github.com/sanyokkua/hp5-ootp-x360-port): Order of the Phoenix (Xbox 360).
 - [hp6-hbp-x360-port](https://github.com/sanyokkua/hp6-hbp-x360-port): Half-Blood Prince (Xbox 360).
 - [hp7-dh-part1-x360-port](https://github.com/sanyokkua/hp7-dh-part1-x360-port): Deathly Hallows Part 1 (Xbox 360).
 - [hp7-dh-part2-x360-port](https://github.com/sanyokkua/hp7-dh-part2-x360-port): Deathly Hallows Part 2 (Xbox 360).
@@ -23,10 +27,9 @@ Game status lives in [games/README.md](games/README.md).
 ## Original Xbox: recompilation and upstream ports
 
 - [sp00nznet/xboxrecomp](https://github.com/sp00nznet/xboxrecomp): the x86 lifter and runtime under every Xbox port here.
-- [antoxa2584x/nfsu1-sw](https://github.com/antoxa2584x/nfsu1-sw): base of the NFSU1 port.
-- [antoxa2584x/nfsu2-sw](https://github.com/antoxa2584x/nfsu2-sw): base of nfsu2-ios.
-- [myUdav4iik/nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios): Apple host and Metal renderer; base of the NFSU2 engine tree.
-- [LeoDeadware/NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware): engine patches and the build-on-the-player's-Mac installer model.
+- [antoxa2584x/nfsu1-sw](https://github.com/antoxa2584x/nfsu1-sw): base of the NFSU1 port until 2026-12.
+- [antoxa2584x/nfsu2-sw](https://github.com/antoxa2584x/nfsu2-sw): base of nfsu2-ios; Linux and Switch.
+- [myUdav4iik/nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios): Apple host and Metal renderer; base of the Xbox engine tree until 2026-12.
 - [bystritskiy/reUndr-ps5](https://github.com/bystritskiy/reUndr-ps5), [reUndr2-ps5](https://github.com/bystritskiy/reUndr2-ps5): the same lifts aimed at PS5; the idea of a disc check by section digests.
 - [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp): HP1 on Windows; game fixes and addresses (PAL).
 - [MiddleDucky/HP-COS-Xbox-Recomp](https://github.com/MiddleDucky/HP-COS-Xbox-Recomp): Chamber of Secrets on Windows (NTSC addresses).
@@ -54,7 +57,7 @@ Game status lives in [games/README.md](games/README.md).
 
 ## Xbox 360
 
-- [SpeedBreakerProject/speedbreaker](https://github.com/SpeedBreakerProject/speedbreaker): NFS Most Wanted recomp; the runtime all X360 ports here descend from.
+- [SpeedBreakerProject/speedbreaker](https://github.com/SpeedBreakerProject/speedbreaker): NFS Most Wanted recomp; the runtime of the Xbox 360 ports up to 0.1.x. Today's ports hold none of its code.
 - [SpeedBreakerProject/speedbreaker-carbon](https://github.com/SpeedBreakerProject/speedbreaker-carbon): NFS Carbon; adds an offline network stack, APCs and 7e3 float HDR.
 - [hedge-dev/XenonRecomp](https://github.com/hedge-dev/XenonRecomp): the PowerPC to C++ recompiler (pin plus patches).
 - [hedge-dev/UnleashedRecomp](https://github.com/hedge-dev/UnleashedRecomp): a large XenonRecomp user; a source for kernel/XAM behaviour such as `ExGetXConfigSetting`.

@@ -29,7 +29,7 @@ All facts measured or read on that disc on 2026-12-04; addresses are for that ex
 | Movies | `/MOVIES/*.XA` (30): really interleaved STR, Form-1 MDEC video and about 20 % Form-2 XA audio; the only files with Form-2 sectors |
 | Padding | two `.PAD` files (11 and 21 MB) for seek time |
 
-Byte-level format notes exist in public work on this game (AndyGura/tailslab `TNFS_PSX.md`; marcos2250/tnfs-1995 for
+Byte-level format notes exist in public work on this game (`TNFS_PSX.md` of the tailslab project; the tnfs-1995 project for
 physics, AI and camera, with PSX addresses that are unverified on this executable).
 
 ## Timing model (measured 2026-12-04)
@@ -58,18 +58,35 @@ The race is a **fixed-step simulation on a timer**. It is not uncapped and its s
   GPU speed.
 - Profile (200 vblanks of a race): render 46 M cycles, sim step 2.1 M; about 40 % of the CPU in use.
 - On a 60 Hz display the 33.3 fps shows as an uneven 2,2,2,2,1-vblank pattern.
-- **Consequences:** a 30 fps lock slows the game 10 %. 60 fps is done by rendering blended car and camera state once per
-  field between sim steps (see the game page). The render reads each car's and the camera's track slice (car +0x48,
-  camera +0x3C) to pick the road pieces round it: a blend must take the slice from the nearer step, or the near road
-  and roadside jump.
+- **Consequences:** a 30 fps lock slows the game 10 %. A real 60 is possible in part ([below](#a-real-60-from-half-steps)); the port's 60 fps is done
+  by rendering blended car and camera state once per field between sim steps (see the game page). The render reads each car's and the camera's track
+  slice (car +0x48, camera +0x3C) to pick the road pieces round it: a blend must take the slice from the nearer step, or the near road and roadside
+  jump.
 - Input facts for scripts: Square (`0x8000`) accelerates, Triangle (`0x1000`) changes the view, R1 (`0x0800`) shifts up
   from neutral. The game answers a press in 2 fields (headless); screen changes are its own 25-field animation.
+
+## A real 60 from half steps
+
+Tried 2026-12-25, not in the port. The player's physics keeps the length of its step as data in the car's record: `car+0x514` = 1/30 s and `car+0x518`
+= 30 steps a second, written by `0x800319dc` in every call. One hook (after `0x8002f8dc`) can halve the first and double the second. Compared by step
+with the same race at the game's own rate:
+
+| | Speed | Way driven | Turns and gears |
+|---|---|---|---|
+| both words changed | -0.8 % at the start, -0.4 % at 35 m/s, -0.2 % at 50 m/s | 1.4 m behind after 280 m, 2.7 m after 716 m | the same |
+| only the length halved | - | 5.8 m behind at the stop | touches a wall 10 steps earlier |
+
+What stands against it: 15 places of the player's car do not use the two words and the opponents have fixed numbers (45 places in all); the result can
+never be bit for bit the same; and the game's step runs at 33.3 Hz, so with an even 60 pictures the race is 10 % slower. A car that is wrong by one
+unit of input is the same after a few steps, so the noise of the comparison is zero.
+
+**For other games:** look for a step length stored per object before you decide that only pictures between steps are possible.
 
 ## Loading
 
 - A race load is 14 s of static loading screen at real drive speed; 65 % of it is a busy-wait in `0x800142a8`: it starts
   one file read and spins on a flag (`0x800dbea8`) set by a callback (`0x8001427c`). That is the hook point for a faster
-  drive (2x only, see [../platforms/ps1.md](../platforms/ps1.md) section 8).
+  drive (2x only: from 3x on the game sees disc errors; [PS1 notes](../platforms/ps1.md#loading)).
 
 ## Projection and widescreen (measured 2026-12-04)
 
@@ -88,7 +105,11 @@ The race is a **fixed-step simulation on a timer**. It is not uncapped and its s
   (matrix X row and X translation for `0x80045cc0`, the point for `0x800458ac`, the slope after `0x800453fc`) matches the
   GTE hack; the game's own clipping then draws the wider view.
 - Menus, loading screens and the car showroom are 4:3 layouts; the race function (`0x8001819c`) bounds the 3D view.
-  The cockpit frame, mirror frame, dashboard and HUD are 2D and stay stretched.
+  The cockpit frame, mirror frame, dashboard and HUD are 2D: the port marks them in the graphics list and keeps their shape
+  ([PS1 notes](../platforms/ps1.md), 4c).
+- **The mirror is a second view** with its own projection centre (0x8001a484 sets x 160 for the road, 38 for the mirror). Widen only the first.
+- **The picture picks cars by track slice.** A car is drawn if its slice is not behind the camera's; while it is less than 2.6 m into its slice it
+  still counts for the one before (0x800517d4). A car beside the camera can so be missing for a picture, on the console too.
 - **Display flips:** the race render flips (GP1(05h)) as soon as a picture is done, without waiting for vblank, and at
   once starts the next picture in the other buffer. On hardware this tears; deferring the flip to vblank shows a
   half-drawn picture instead.

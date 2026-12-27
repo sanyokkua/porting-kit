@@ -54,8 +54,13 @@ Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
   step 3179); a hidden pass during a file read or a busy loader lasts one console frame with the guest lock released.
   Result: state identical through 4,500 steps with and without the skip, the Burrow's opening cut 15 s instead of 62-66 s
   (about 4x). In a cut means camera mode 7, or the player held by the scene once the cut has begun; never on a choice
-  prompt, the pause, a save, a level change, the front end. 0.1.4 skipped render and Swap (about 30x) and cut the
-  speech; it changed the game.
+  prompt, the pause, a save, a level change, the front end.
+  **Tried before and not good:** a faster vblank alone gives 1.3x, because each pass waits for the GPU (`sample`: 93 % of the game thread in
+  the world render, waiting for push-buffer and vertex space); a picture only every 250 ms 2.4x; leaving out render and Swap about 30x, but
+  it changed the game and cut the speech; vblank or sound chip at 10x and more starve the timer thread.
+- **Wide view:** the front end stacks full-screen 4:3 layers over a 3D sky: draw it 4:3 with bars. One routine draws both the HUD's button
+  signs and the check boxes of the in-play scroll menu: decide "HUD or menu" by the caller's return address, not by the routine. The title's
+  picture is made of tiles that need the quad clamp (`nv2a_mtl_quad_clamp`), or thin lines show between them.
 - Level warp for dev: set the level and start point; a warp without a start point can drop the player outside every room.
 
 ## Lessons for the next port on this engine
@@ -81,7 +86,13 @@ Platform: [Xbox](../platforms/xbox.md). See also [top issues](../top-issues.md),
    `InsertCallback` passes callback and argument through two clear-value registers that must be latched (see
    [Xbox renderer](../platforms/xbox.md#6-renderer-nv2a-on-metal)).
 10. **An empty stub is silent:** run the stub check after every lift and again after seeding.
-11. A crash seen only in a play test was reproduced from that save by level warp plus pad-replay alignment (3/3 runs).
+11. A crash seen only in real play was reproduced from that save by level warp plus pad-replay alignment (3/3 runs).
+12. **Many small vertices, not pixels, made it slow:** levels 7 and 10 send about 640 batches of about 830 vertices a frame; the cost was in the
+    push-buffer executor ([Make it fast](../platforms/xbox.md#make-it-fast), step 5).
+13. **A replay that splits only on a busy Mac** was the sound chip on the wall clock: a sound ended some passes earlier and the next one was drawn
+    from the random numbers at another step. A log of every random draw with step, caller and thread showed four extra draws from the sound
+    emitters. CPU load on purpose (12 busy processes, or two replays and 8) did not bring it back; a forced stall at a step did, every time.
+    In proof runs the APU follows the game's passes (off while a movie plays).
 
 ## Games on this engine
 

@@ -3,41 +3,29 @@
 | | |
 |---|---|
 | Platform | Xbox 360, see [Xbox 360 notes](../platforms/xbox360.md) |
-| Engine | EA Bright Light (not the OotP/HBP engine): [ea-bright-light-hp7](../engines/ea-bright-light-hp7.md) |
+| Engine | EA Bright Light (not the engine of films 5 and 6): [ea-bright-light-hp7](../engines/ea-bright-light-hp7.md) |
 | Region / edition | USA (En/Fr/De/Es/It), XGD2 |
-| Built on | the [HBP](hp6-half-blood-prince-x360.md) tree (platform stack only; forked 2026-11-27), `SB_GAME=hp7`, program `hpdh1`. HBP's hooks were removed at the fork |
+| Built on | the kit's own Xbox 360 runtime (`shared/xbox360`, Metal) since 0.2.0; [before that](#the-old-port) on SpeedBreaker |
 | Public repo | github.com/sanyokkua/hp7-dh-part1-x360-port |
-| Latest release | v0.1.1, 2026-11-28 (Part 2 backports, help-text fix). v0.1.0, 2026-11-28 |
+| Status, 2026-12-27 | the first minutes of the story played; 17 later chapters started and watched; 60 at 2x; 0.2.0 released |
 
 ## Disc and XEX facts
 
-- ISO: 242 files, 6,856,739,857 bytes, XGD2 (game partition at 0xFD90000). Extract with `extract-xiso -x <iso> -d <dir>`
-  (options before the image name), then rename the folder to `files`.
-- `default.xex`: 4,923,392 bytes, SHA-256 `6501874d...b335471e` (truncated), title **454108F9**, media 17BE1865, version 4,
-  encrypted, **basic** compression. Compiler VS2010 (16.0.10224), XDK 2.0.11775.
-- Image 0x82000000-0x825B0000, entry 0x82279740; `.rdata` 0x82000400-0x820A38AC, `.pdata` 0x820A3A00-0x820B5008, `.text`
-  0x820C0000-0x823B4244, `.data` 0x823C0000-0x82500138.
-- Audio: `Deathly_Hallows.pck`, `DH1_Streamed.pck`, `DH1_<Language>.pck`. Kinect: `kinect.xex`, `kinect/` (not ported, but in
-  the install manifest so the disc check covers the whole disc). PIRS packages: `AvatarAssetPack`, `database.xmplr`,
-  `nuiidentity.bin.be`, `nxeart`.
-- 174 imports (43 XAM), none new; 9 stubbed: `KeInitializeDpc` (now implemented), `KeInsertQueueDpc`, `MmMapIoSpace` (never
-  called), `NtReadFileScatter`, `ObCreateSymbolicLink`, `ObDeleteSymbolicLink`, `RtlFreeAnsiString`,
-  `RtlUnicodeStringToAnsiString`, `XexGetProcedureAddress`.
+- ISO: 242 files, 6,856,739,857 bytes, XGD2 (game partition at 0xFD90000). Extract with `extract-xiso -x <iso> -d <dir>` (options before the image
+  name), then rename the folder to `files`.
+- `default.xex`: 4,923,392 bytes, SHA-256 `6501874d...b335471e` (truncated), title **454108F9**, media 17BE1865, version 4, encrypted, **basic**
+  compression. Compiler VS2010 (16.0.10224), XDK 2.0.11775.
+- Image 0x82000000-0x825B0000, entry 0x82279740; `.rdata` 0x82000400-0x820A38AC, `.pdata` 0x820A3A00-0x820B5008, `.text` 0x820C0000-0x823B4244,
+  `.data` 0x823C0000-0x82500138.
+- Audio: `Deathly_Hallows.pck`, `DH1_Streamed.pck`, `DH1_<Language>.pck`. Kinect: `kinect.xex`, `kinect/` (not ported, but in the install manifest so
+  the disc check covers the whole disc). PIRS packages: `AvatarAssetPack`, `database.xmplr`, `nuiidentity.bin.be`, `nxeart`.
+- 174 imports. The later ones that this XDK needs (deferred calls, `MmMapIoSpace`, symbolic links) are in the runtime. `MmMapIoSpace` is used: it
+  gives the physical window for XMA contexts.
 - Install manifest: 240 files, 6,845,974,125 bytes (`$SystemUpdate` left out).
-- CRT helpers: savegprlr 0x82355860, restgprlr 0x823558B0, savefpr 0x82355EE0, restfpr 0x82355F2C, savevmx 0x8235AD40/0x8235ADD4,
-  restvmx 0x8235AFD8/0x8235B06C.
+- CRT helpers: savegprlr 0x82355860, restgprlr 0x823558B0, savefpr 0x82355EE0, restfpr 0x82355F2C, savevmx 0x8235AD40/0x8235ADD4, restvmx
+  0x8235AFD8/0x8235B06C.
 
-## Recompile (XenonRecomp patches 0016-0020)
-
-VS2010 jump-table forms (60 found; the rest added by a missing-tables script), 18 new opcodes (first recompile: 966 FATALs),
-CTR branches out of a function as conditional tail calls, `bdzlr`/`bdnzlr` not ending a function (CRT `memset` `sub_82355E40`),
-and speed patches (`cache_registers`, `tso_exempt`, inlined save/restore). 11 leaf functions with jump tables found by a
-leaf-bounds script. Result: 0 FATAL, 57 files, 69 MB after the speed patch 0020 (re-measured 2026-11-28; an earlier 102 MB reading was
-wrong); full build 32 s wall on 10 cores;
-`ctest` 95 of 95. `tso_exempt` has 12 functions (matrix multiplies, CRT `memcpy`, dequantize, mesh interpolation, CRT math,
-box corners, min/max, compare/clamp): each pure math or copy, no spin loop, no integer flag store.
-
-## Hooks and addresses (in `runtime/game/hp7/`)
+## Places in the program (USA)
 
 | What | Address |
 |---|---|
@@ -59,100 +47,66 @@ box corners, min/max, compare/clamp): each pure math or copy, no spin loop, no i
 | XInput pad read / SetState <- vibrator vtable 0x8207F7FC slot 0 | `sub_82278998` / `sub_822789A8` <- `sub_823510C8` <- `SetVibration` `sub_82350BE8` <- pattern player `sub_82350F48` |
 | XAudio XMA: kick / read-back / clear / context array / `0x606` reader | `sub_8236D8B0` / `sub_8236D740` / `sub_8236CF18` / `sub_8236CEB8` / `sub_823AE370` |
 | Render worker / scene pass | `sub_82144DA8` (main waits `sub_82144CC8`, 0x8226B138) / `sub_820C2010` |
-| Core-spinning thread `g21` | entry 0x8227B2F8 (`g19` in menus) |
+| Start of every thread | 0x8227B2F8 |
 | Dynamic vertex ring | three 1 MB buffers 0x0AC20780 / 0x0AE30880 / 0x0B040980, written by `sub_82355910` (memcpy) from render worker `g13` |
 | Shadow cascades | 3 x 1024x1024 in one D24S8, resolved to a 3072x1024 `k_24_8` texture at 09B27000 (+0x20000 per cascade); EDRAM base 0x4C0, 1x, pitch 1040 |
 | Lens-flare occlusion | 17 one-point draws a frame, reports at 0x076B3xxx; flare sprites `vs_8ecf0dd8bfef6e10`, test draws `vs_12047e14007765e9` |
 | Strings | audio event `Skip_Cutscene` 0x82027998; debug flag `SkipSelectStart` 0x82028438 |
+| World camera's projection, status display, shadow coverage | by comparison with [Part 2](hp7-deathly-hallows-2-x360.md#places-in-the-program-usa) |
+| Film state; the game's own "stop film and sound" | 0x8226BBB0; 0x8225CEC8 |
+| The program's own shaders: table of 62 pointers | 0x823C8950 |
 
-## How the bugs were found
+## Speed on an M1 Pro (60 chosen)
 
-- **Boot** (no game hooks needed; the 3 stops were generic kernel bugs): temporary `PPC_FUNC` probes (never committed), a
-  helper that gives the `.pdata` function holding an address and its `bl` callers, a probe generator that hooks every
-  direct callee of a function and logs those returning anything other than 1, and `NFSMW_TRACE=1`.
-- **Combat crash after 3-4 min** (the `memset` bug): ruled out first: same-core concurrency (a per-processor lock),
-  `SB_GUEST_TSO`, the XMA software path, LL/SC ABA, GPU-thread stores into Wwise's heap.
-- **Glitch reports** ("(A) Talk" prompt, tunnel bands, wedding overexposure): compared with Xenia Canary and PS3
-  reference shots, by luma percentiles (median 42 vs 48, p99 248 vs 254): all the game's own.
+| Place | 3x | 2x |
+|---|---|---|
+| The wedding | 46.9 to 47.7 pictures a second | 60 |
+| The café in London | 47.7 to 48.0 | 60 |
+| Grimmauld Place | 56.7 to 57.1 | 60 |
 
-## Frame pacing and 60 fps
-
-30 fps is the present interval TWO set once at device creation, not a 1/30 timestep. Hook (`frame_time.cpp`, rule in
-`frame_time_rule.h`): in `sub_822853B0` swap TWO for ONE while Gameplay Frame Rate is 60 and no VP6 frame came in the last
-250 ms. At Frame Rate 30, ONE is always used (TWO there gave 15 fps). The movie player has one frame per game frame (a 77.5 s
-movie took 40.2 s at 60 before the movie rule). Frame Rate row hidden.
+- The graphics chip is the limit. A picture of the wedding at 3x, 21.6 ms: scene 13.7 (8 passes), 20 colour copies 3.0, full-screen passes 2.6, shadow
+  maps 1.7, depth copies 1.65, showing the picture 0.4.
+- In use: shadow maps at most 2x (`shadow_pitch`), no writing of full-size copies (`large_copies_unread`). Not known: why the colour copies take the
+  slow way and what breaks the scene into 8 passes.
+- Joining the nine lens-flare pairs (55 to 37 passes) gave at most 0.3 ms: not done.
+- 4,590 pipelines in 206 s on a busy Mac. Making every state of the first six level files gave 11,952; by what each technique draws 3,693.
 
 ## Problems found and fixes
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Bus error at guest 0x4C on Game_Load, 1.8 s in | `NtResumeThread` never wrote the previous suspend count; garbage (-1) made the wrapper close Wwise's worker; a loader used its freed singleton | write the previous count |
-| No frame; main waits in the sound engine | Wwise wait-any on an XNotify listener that was not waitable | waitable `XamListener` |
-| "Out of Memory ... heap 0" halt while loading | heap 0 sized from `MmQueryStatistics`; the runtime's 64 MB heap counted as the title's | available = 512 MB less kernel and title pages, runtime heap left out |
-| Crash or hang after 3-4 min of combat (10 of 10 runs) | recompiled `memset` left the last 1-2 bytes unset; Wwise random-container bit arrays kept stale bits; bits past the block overwrote TLSF headers in pool 4 | XenonRecomp 0019: 2 of 2 runs of 490 s clean (unpatched: crash at 243.9 s) |
-| "Load Failed. The save file appears to be damaged" | `XamContentGetCreator` ignored its XOVERLAPPED; the loader takes anything but 997 as failure | complete the overlapped, return 997 |
-| 8-14 fps for 10 s entering the road chase | full waits for each new pipeline after a loading screen; cold MoltenVK 100-600 ms each | wait budget 50 ms a frame, 100 ms in all (worst wait 1521 to 51 ms) |
-| XMA voices silent | XAudio drives XMA through MMIO registers (kick 0x650 at 0x7FEA1940 + 4*(index/32), lock 0x690, clear 0x6A0, context array 0x600) that were plain memory | MMIO hooks; 108,865 and 121,629 frames decoded in two 490 s runs (0 before) |
-| Picture 10% too narrow | 1152x720 front buffer, scaler source 0x048002D0 to output 0x050002D0 | show a buffer of the scaler's source size at the output's shape |
-| British English text on a USA disc | `XGetGameRegion` answered 0x03FF | USA answers 0xFF |
-| Pop-in at the Burrow, 300 "draws skipped" for 40 s | draws wait for pipelines; cold compiles median 763 ms, p90 2.6 s | warm-up list: 0 draws skipped on a warm cache |
-| Black screen 12-22 s at boot, 4 of 17 boots | `vkCreatePipelineCache` compiled every Metal library on the command processor's thread | cache loaded on its own thread: 0 of 40 boots |
-| 60 fps reached only 44-52 | dispatcher woke every guest thread on every release (main thread 48% in `psynch`) | per-wait condition variable: dispatcher sync 9 of 19.2 ms to under 0.5; 1x 60 fps |
-| Star-shaped lens flares through walls (60 fps, 2x) | game reads each light query once, two frames after Issue, and ignores the return value; `GetData` turns a pending query into 1 sample; at 2x the END report landed 30-40 ms late | provisional END report (last count, overwritten when the real one lands) |
-| Hard-edged shapes sliding with the camera at night | cascades kept each other's depths: the split clear (4x rectangle at pitch 520 + 1x rectangle) was refused because alpha test was on, though a depth-only draw runs no pixel shader | `Draw::pixelShaderRuns` (GPU 12.7 to 13.4 ms at 1x) |
-| Tent spot lights and coat shadows slid | `param_gen` unimplemented | `gpu/param_gen.h` (did not fix the night shadows above) |
+| Bus error at guest 0x4C, 1.8 s in | `NtResumeThread` did not write the previous count, so a wrapper closed Wwise's worker | runtime |
+| No picture; the main thread waits in the sound engine | Wwise waits on a notification listener | a listener can be waited on |
+| "Out of Memory ... heap 0" while loading | heap 0 is sized from `MmQueryStatistics` | the runtime's own memory is not counted |
+| Crash after 3 to 4 minutes of fighting | the CRT's `memset` (0x82355E40) left 1 or 2 bytes unset; Wwise wrote behind its block | [recompiler](../platforms/xbox360.md#8-recompiler) |
+| "Load Failed. The save file appears to be damaged" | the loader takes any answer but 997 (pending) as failure | 997 |
+| Speech and music of XMA silent | XAudio drives the XMA registers itself | runtime |
+| Picture 10 % too narrow | a buffer of 1152x720 that the console's scaler stretches to 1280x720 | shown at that shape |
+| British text on a USA disc | `XGetGameRegion` answered "all" | 0xFF |
+| Glows of lamps through walls and people, at 60 and a high scale | each lamp is asked once, two pictures later; "not ready" counts as visible | `gpu_options.last_counts_first`, in this port's copy of the runtime ([why](../platforms/xbox360.md#73-occlusion-queries-read-too-early)). It came back with the change of runtime |
+| Hard-edged shapes slide with the camera at night | shadow cascades kept each other's depth: a clear in two parts was refused because the alpha test was on | a depth-only rectangle is a clear |
+| Films at double speed at 60 | the player shows one film picture for each picture of the game | the game's interval and the window's pace change together while a film plays, its first picture included |
+| The settings menu let the game run on | no pause was asked for | the console's own message ([how](../platforms/xbox360.md#10-kernel-xam-and-input)) |
 
-## Performance (M1 Pro, wedding save, Gameplay Frame Rate 60)
+**The game's own looks:** the "(A) Talk" note in the chase, yellow bands in the tunnel's walls, the bright wedding.
 
-Method: per-frame CPU / GPU / sync, fix the first bottleneck, repeat. `sample` slows the game (30-45 fps) and made the main
-thread look 99% busy.
+## Testing without a person
 
-| Internal resolution | fps |
-|---|---|
-| 1x | 60 |
-| 1.5x | about 60 |
-| Auto (2x) | 38-50, GPU-bound in heavy scenes |
-
-1. Dispatcher fix: main thread 52 to 60.0 fps at 1x.
-2. Repeated resolves skip their copy (0.75 ms at 2x); a resolve covering a page or texture whole needs no refill (2.6 ms at 2x).
-3. Recompiled code: main thread 9.1 to **5.2 ms** a frame. The `ldapr` loads under `SB_GUEST_TSO` cost about 3.5 ns each; the
-   4x4 multiply took 245 ns a call (66 without TSO). `tso_exempt`, hidden symbol visibility (stubs 112 KB to 7.7 KB) and
-   inlined save/restore did the rest.
-4. The guard stall at 1.5x/2x is back-pressure (`g13` stores into the vertex ring while the GPU reads it), not a bug.
-
-GPU at 2x: scene passes about 8.5 ms, scaled colour resolves about 0.3 ms each, draw clears about 0.9 ms. A blit cannot copy
-the target into the scaled texture: DH1's colour resolves swap red and blue.
-
-## Settings overlay rows shipped
-
-As the other Xbox 360 HP ports ([OotP page](hp5-order-of-the-phoenix-x360.md), [settings overlay](../settings-overlay.md)),
-except: no Frame Rate row; **Gameplay Frame Rate** (30 original / 60; levels and menus; cutscenes and movies stay at 30). Skip: **Start or Back
-skips a cutscene** (the file layer answers the player's next read with EOF, so the movie ends its normal way; not for the
-`E3_logo` nor the title's `01_`-`06_` movies; a press in the first second or from before the movie opened is ignored). The game has no skip of its own; there are no in-engine cutscenes.
-
-## Verified
-
-Scripted: logos, autosave notice, title, New Game, difficulty, loading, the Malfoy Manor cutscene and Seven Potters sky chase,
-menu music, voices, effects, VP6 movies, autosave, a PS4 pad, Continue from the road-chase save. DMG 12.4 MB;
-`dmg_no_game_code` passes (717 files, 261 known hashes, 1024 code windows); clean install 31 s. A 35-minute play at 2x/60 (sky
-chase, road and tunnel, the Burrow, wedding, London, the cafe, Grimmauld Place, the Forest of Dean substation): no rendering
-issues, 38-50 fps GPU-bound, long hitches were loads. The SDR tone matches Xenia Canary's; "(A) Talk" in the chase, yellow
-bands in the tunnel walls and the wedding's white overexposure are the game's own.
+- **Any chapter from a copy of a save:** the mission's name is at 0x18 and 0x218, the level file at 0x118, no checksum. Mission and level must fit:
+  with the wrong level the game shows an empty plain, which was 4 of the first 17 tries and no fault of the port.
+- Test switches use the developers' variables `ForceMissionComplete` and `DeGodMode`: eight missions in a row, 383 pipelines drawn, none compiled.
+  Some goals want an action, so this does not play them.
+- The look lesson wants right, left, up and down **held** for seconds; short pulses cancel out.
 
 ## Open
 
-- Auto (2x) stays under 60 fps in heavy scenes (GPU). Ideas not done: a colour version of the deferred shadow resolve, draw
-  clears as `DONT_CARE` loads, shader cost of the 111-draw pass, one value for the 6 depth blits a frame.
-- Thread `g21` spins a whole core in every state; `nfsmw-cp` uses 30%: looks like a polling wait.
-- Vibration: the game's rumble reaches the pad (audit after the DH2 backports: 803 times); a real pad's motors are
-  untried. No Language row (the game reads only config 3/0x000A and 3/0x0009; a French answer loaded
-  `DH1_French.pck`). Kinect not ported.
-- Tunnel texture sharpness versus console unconfirmed (suspects: per-axis gradient exponent, 16x anisotropy default).
-- One frame of block corruption at a story movie start after a loading screen, seen once in a tester's recording, not
-  reproduced.
-- XMA: Xenia puts `loop_subframe_end` at dword 1 bits 12-13, this runtime reads bits 14-16 (no hardware loop used so
-  far); register 0x606 (CurrentContextIndex) stays 0; not checked by ear.
-- `MmMapIoSpace` is still a stub (called only when a voice-header flag is set; never seen).
-- Back+Start opened during a cutscene can let Start reach the game first and skip the cutscene.
-- Not checked: whether the game counts frames instead of time anywhere at 60; the other 45 movies' skip; chapters beyond the
-  Forest of Dean. **Check that the cutscene's sound stops on skip** (DH2 found its Start/Back skip left the sound playing).
+- 60 at 3x.
+- Fine dark stripes now and then on coats and sleeves ([engine page](../engines/ea-bright-light-hp7.md#open-picture-faults)).
+- Chapters played to their end. Kinect is not ported. No Language row: the game reads only the console's setting.
+- XMA: the bits of a loop's end differ between two descriptions of the format; no sound that loops in hardware was met.
+
+## The old port
+
+Reference only. The first releases (0.1.x) ran on SpeedBreaker and Vulkan; their hooks, settings rows and speeds do not apply any more. What its speed
+work taught (ordered loads in leaf functions) is in the [platform page](../platforms/xbox360.md#13-the-old-stack-speedbreaker-vulkan). Before the
+`memset` was found, these were ruled out: threads on one core, memory order, the XMA path, GPU writes into the sound's memory.

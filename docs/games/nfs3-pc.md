@@ -1,11 +1,10 @@
 # Need for Speed III: Hot Pursuit (PC, Windows, 1998)
 
-Port: the 3Dfx path (`NFS3.EXE` with EA's THRASH renderer `VOODOO2A.DLL` over Glide 2.x) by static recompilation with an own
-x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE PC ports), Glide drawn on the CPU. Repo:
-[nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) (branch feat/nfs3, not merged, not published). Facts measured 2026-12-06/07 on a PC disc image
-(volume label `07_06_2022`, a rebuilt image, not a Redump dump); addresses are for `NFS3.EXE` SHA-1
-`87872783b8d09a27ae5a1b2a7de4f69b7fbb4a39` only. The PS1 game is another executable: [nfs3-ps1.md](nfs3-ps1.md),
-[engine page](../engines/ea-seattle-nfs2.md).
+Port: the 3Dfx path (`NFS3.EXE` with EA's THRASH renderer `VOODOO2A.DLL` over Glide 2.x), translated to C, on the kit's x86 translator and Windows
+layer ([PC notes](../platforms/pc.md)); Glide is drawn with Metal since 0.2.0 (2026-12-27). Repo:
+[nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile). Facts measured from 2026-12-06 on, on a PC disc image (volume
+label `07_06_2022`, a rebuilt image, not a Redump dump); addresses are for `NFS3.EXE` SHA-1 `87872783b8d09a27ae5a1b2a7de4f69b7fbb4a39` only. The PS1
+game is another executable: [nfs3-ps1.md](nfs3-ps1.md), [engine page](../engines/ea-seattle-nfs2.md).
 
 ## Disc and builds
 
@@ -14,11 +13,9 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
   `GetProcAddress`. On this disc: `VOODOO2A.DLL` (Glide 2.4x, imports `glide2x.dll`), `VOODOOA.DLL`, `D3DA.DLL`,
   `SOFTTRIA.DLL`. The port lifts `VOODOO2A.DLL` as a module (0x10a00000) and gives it the runtime's Glide layer.
 - `EACSND.DLL` (sound over DirectSound) is lifted as a module at 0x10800000, as in NFS II SE.
-- No copy protection beyond a CD check. `install.win` (the installer's output, read from the current folder at start,
-  0x4a6e10; lines counted from 0) holds the language (line 0), the install type (line 1), a writable folder (line 2)
-  and the data folders (lines 3-24; line 10 the speech folder of the language, `audio\speech\english\`). Type "remote"
-  skips the CD check but also the title movie (0x6fbb54, checked at 0x47312b); any other type ("local") looks for
-  `NFS3.EXE` on a CD drive, which the runtime's `D:` (the game folder) passes.
+- `install.win` (the installer's output, read from the current folder at start, 0x4a6e10; lines counted from 0) holds the language (line 0), the
+  install type (line 1), a writable folder (line 2) and the data folders (lines 3-24; line 10 the speech folder of the language,
+  `audio\speech\english\`). The port writes it. Line 1 must be "local": with "remote" there is no title movie.
 - The game reads its own `FileVersion` resource (`GetFileVersionInfoA`/`VerQueryValueA`) and stops with "files are
   corrupted" without it.
 - The x87 code runs in double precision (Watcom); MMX, `rdtsc` and `cpuid` exist in the executable but are never reached
@@ -60,9 +57,12 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
 
 ## What is specific to this game
 
-- **64 steps a second, one per picture.** Over 600 race pictures at 1x every picture showed the next step, 15.6 ms
-  apart on average. 60 fps needs no blending (unlike NFS SE and NFS II SE at 30 and 32.5 Hz), so the port has no Race
-  frame rate row. At 4x the CPU rasterizer presents about a fifth of the pictures; the game keeps its speed.
+- **64 steps a second, one per picture.** Over 600 race pictures at 1x every picture showed the next step, 15.6 ms apart on average. Measured again on
+  2026-12-27 at 3x 16:10 on the GPU: 64.0 a second over 70 s, none of 4,467 steps without a picture. Cars and view move with every step: in eight
+  frozen steps 27 to 48 % of the pixels change. So the port has no Frame Rate row (0.1.x had one). At 4x the CPU drawing shows about a fifth of the
+  pictures; the game keeps its speed.
+- **Loading was a music fade.** From the race key to the race clock 1.58 s passed; 1.25 s of them wait for the menu's music to fade over 100 audio
+  ticks, the files take 0.1 s. Fast Loading shortens that one fade (caller 0x4109f7) to 8 ticks: 0.70 s, car log equal.
 - **The car log needs the random shake left out.** The C library's `rand()` (0x4eb1fc) is shared: a car effect
   (0x4295a0) writes a random shake into the car at +0x8c4..+0x8d3, and 0x42a7d0 adds it into +0x920/+0x924. Two runs at
   the same setting differ there and nowhere else in the car; the opponents' places also differ from run to run. With
@@ -71,11 +71,11 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
 - **Screen-space drawing inside the 3D pass.** 16:9 by moving the projection centre (as in NFS II SE) also moved the
   HUD, the map route and the sky, which are drawn with perspective vertices while the main view is set. They were found
   with a Glide trace that groups triangles by the game's return addresses on the guest stack, and are drawn unshifted.
-- **The game's own Wide Screen option letterboxes.** Graphics > Wide Screen (flag 0x6fbc4c, saved in `config.dat` at
-  offset 0x10c) narrows the race view to 640x320 (0x4be5e0) and skips the sky (0x489240). With the port's 16:9 on top,
-  the owner saw light-blue bars at the sides and black bars above and below. The port makes this option the 16:9
-  switch: the view-rectangle and sky functions run with the flag read as 0, the overlay's Aspect row reads and writes
-  the game's flag (and the saved file), so there is one switch, not two.
+- **The game's own Wide Screen option letterboxes.** Graphics > Wide Screen (flag 0x6fbc4c, saved in `config.dat` at offset 0x10c) narrows the race
+  view to 640x320 (0x4be5e0) and skips the sky (0x489240). With the port's 16:9 on top, there were light-blue bars at the sides and black bars above
+  and below. The port makes this option the 16:9 switch: the view-rectangle and sky functions run with the flag read as 0, the overlay's Aspect row
+  reads and writes the game's flag (and the saved file), so there is one switch, not two. The game's larger modes are left out of its list (0x448210):
+  the wide view is made for 640 x 480.
 - **The 2D wrappers nest.** 0x49bf60 (map route), 0x4c1e20 (2D shapes) and 0x489240 (in-car picture) call 0x431900;
   each is drawn with the 16:9 shift off. A wrapper that put the shift back on return turned it on again inside the outer
   call: the route sat left of its box and the dashboard ended EXT short of the right edge, its last column a vertical
@@ -94,14 +94,12 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
 
 ## Status
 
-Movies, menus and races play (keyboard, pad, sound); Resolution 1x-4x in the overlay, 16:9 through the game's own Wide
-Screen option (also the overlay's Aspect row); every settings row
-proven in a race (the port's `docs/settings-audit-nfs3.md`); DMG with no game code (test passes against the NFS III game
-folder), clean install from the PC disc image in a throwaway HOME. Not checked: Hot Pursuit mode, split screen, tracks
-and cameras other than Hometown with the cockpit view, network play, force feedback, the D3D and software renderers.
-Played by hand once (a screen recording): every display glitch in it fixed or explained. 3x and 4x run below 60 fps
-on the CPU rasterizer (about 20 and 10 drawn fps on a busy M1 Pro).
+Movies, menus and races play (keyboard, pad, sound); Resolution 1x-4x in the overlay, 16:9 through the game's own Wide Screen option (also the
+overlay's Aspect row). 2,496 of 2,496 steps of a scripted race equal the version before. Not checked: Hot Pursuit mode, split screen, tracks and
+cameras other than Hometown with the cockpit view, network play, force feedback, the D3D and software renderers. Open: a scene with a police fine once
+showed 35 to 49 pictures a second (4x, full screen), not reproduced; what View Distance Full costs is not measured.
 
-## 60/120 fps and pause (2026-12-09)
+## Pause at 60 and 120 (0.1.x, the setting is gone since 0.2.0)
 
-- At 60 and 120 fps the pause menu does not show and Esc does not resume (both retail and Modern Patch; Original is fine). Cause: `fps60_frame` returns at once on "same step again" and never lets the game draw its own picture while paused. Fix is as in NFS II SE: after about 2 step lengths without a new step let the game draw. Fixed 2026-12-09: pause shows the menu and Esc resumes at 60 and 120 on both builds, car logs equal Original (headless; not checked in a window). 60/120 stay off by default.
+At 60 and 120 the pause menu did not show and Esc did not resume: "same step again" returned without the game's own picture. A blended mode must let
+the game draw when no new step comes for about two step lengths ([lessons learned](../lessons-learned.md), 97).

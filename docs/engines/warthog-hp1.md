@@ -30,19 +30,22 @@ shell, AppleScript or JavaScript strings.
 
 - Skip logo movies: the movie player returns at once for the splash and EA logo files; the boot state machine reads one
   flag that stays 1.
-- Skip cutscenes: override the game's own skip question ("pressed" once per cut; the boats/sorting/Great Hall cut asks
-  twice per update, so both calls must answer "pressed"); for in-level scenes, run the tick 8x; stop speech.
+- Skip cutscenes: override the game's own skip question; for in-level scenes, run the tick 8x; stop speech.
+  - **Answer "pressed" once per cut, not on every ask.** Each yes starts the cut's 0.5 s fade-out again, so with a constant yes the cut ran to
+    its end anyway: New Game to play took about 4.5 min, with one yes about 30 s. The boats/sorting/Great Hall cut asks twice per update:
+    both calls of that update must say "pressed".
+  - **Repeat the tick only while the game is in play mode.** Repeats that went on into a cut left a black world.
 - Skip save messages: make the stopwatch-elapsed function return a huge value at the exact call sites (17 loops), matched by
   bytes.
 
 ## Lessons for the next port on this engine
 
 1. **Do not widen a time hack to "everything per frame".** An 8x global frame step for the whole frame (Peeves scene)
-   broke a later part of the game. Test the scene a hack is meant for.
+   sent the game back to the title at the end of a level and was taken out. Test the scene a hack is meant for.
 2. **Put timestamps on both events before calling them related** (the 2 s pause was after the movie, not in it).
 3. **A black-menu bug:** first check the frame's draws are all there (a draw-list capture). If they are, the renderer lost
    them (a surface rebuilt and cleared mid-frame; stale surfaces at reused addresses).
-4. **A reference port's addresses may be another region's.** MiddleDucky's HP1 Xbox addresses are PAL: library sections
+4. **A reference's addresses may be another region's.** The public HP1 Xbox addresses are PAL: library sections
    after `.text` are NTSC = PAL + 0x20; `.text` functions shift by -0x5E0..+0x8E0 (match bytes).
 5. A scan of every `.data`/`.rdata` dword that points into `.text` finds callback tables the lifter misses.
 6. PS2 side: `SQRT.S` and `CVT.W.S` translation bugs and the DualShock pressure-byte order showed up only with a real
@@ -54,6 +57,11 @@ shell, AppleScript or JavaScript strings.
     close or enumerate pads (a sleeping controller crashed a clean install).
 11. Frame dumps at 4x are 11-20 MB each: dump sparsely, or the disk fills and later dumps come out black.
 12. The DMG no-game-code test's 64-byte windows must skip runs of zero bytes (they gave false positives).
+13. **The lake needs three things** of the renderer: PROJECT3D divided by q, bump stages, and a decoder for texture format 0x3A (the ripples).
+    All are in the shared code ([Xbox renderer](../platforms/xbox.md#6-renderer-nv2a-on-metal)).
+14. **The resource loader waits again on the same event at once**, which made a wake hand-off spin its whole time; and one "is it loaded?" poll
+    comes while the game thread holds an engine lock, so a proof run must not wait there
+    ([threads](../platforms/xbox.md#threads-locks-and-events)).
 
 ## Games on this engine
 

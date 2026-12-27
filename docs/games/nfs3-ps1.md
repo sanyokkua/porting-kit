@@ -6,8 +6,8 @@
 | Engine | EA Seattle NFS II engine, one generation on: [ea-seattle-nfs2](../engines/ea-seattle-nfs2.md) |
 | Region / edition | USA, SLUS-00620 (image SHA-1 not cross-checked with Redump) |
 | Built on | the NFS1/NFS II port's recompiler and runtime ([nfs1-ps1.md](nfs1-ps1.md), [nfs2-ps1.md](nfs2-ps1.md)) |
-| Public repo | `[nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile)` (third game, folder `games/nfs3/`; repo private on 2026-12-06) |
-| Latest release | none; version 0.0.7 (all five PS1 games) built 2026-12-06, not published |
+| Public repo | [nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile) (third game, folder `games/nfs3/`) |
+| Version | 0.2.0, 2026-12-27 (all five games: Metal renderer, menu and installer of the kit); 0.1.0, 2026-12-09, drew with SwanStation on Vulkan. Notes below that name SwanStation or MoltenVK are about 0.1.0 |
 | Port type | static recompile of the PS-X EXE plus its front-end overlay (2,434 functions, 46 jump tables, 0 problems); the shared multi-game installer |
 
 ## Disc and executable facts
@@ -55,4 +55,15 @@
 
 ## 60/120 fps and pause (2026-12-09)
 
-- NFS III still uses its own copy of the frame-rate plan, so its picture order is not labelled in the trace (open). Its pause menu redraws about 7.5 times a field, so an FPS readout must count shown pictures. Late hosts repeat the last picture; one lag per frame-rate row.
+- The shared plan for late fields (`hw_field_plan`) steps from 120 to 60 to Original and back: with forced late fields 0 pictures back and 0 ahead of
+  both neighbours. Its pause menu redraws about 7.5 times a field, so an FPS readout must count shown pictures. Late hosts repeat the last picture;
+  one lag per frame-rate row.
+
+## Since 0.2.0
+
+- **Fences and walls near the car were badly bent** (Precise Vertices). Two causes. The game cuts near polygons in space enlarged four times and
+  projects the new corners from there, so their depth was four times too large: measured as the depth ratio by calling function, 4.0 in two functions
+  and 1.0 in all others. The hooks on both divide it (`hw_precise_enlarged`). And some corners are worked out by the game itself, never projected; a
+  far point on the same pixel gave them its depth (11,619 beside 225). Such a polygon is now drawn without depth.
+- **Faster loading:** 705 fields at 1x, 568 at 2x, 508 at 4x, 478 at 8x; the 837 reads of the race give the same bytes, no disc errors.
+- **Speed:** 120 at 120 fps (3x, 16:9, full screen; also 6x with Nearest); with xBR at 6x it falls to 60.

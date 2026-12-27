@@ -1,17 +1,14 @@
 # Need for Speed: Porsche Unleashed (PC, Windows, 2000)
 
-Port: the 3Dfx path (EA's THRASH renderer `voodoo2z.dll` over Glide 3) by static recompilation with the own x86-to-C
-lifter and Win32 runtime of the NFS SE-High Stakes PC ports, Glide drawn on the GPU (Vulkan) or the CPU (headless).
-Repo: [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) (merged 2026-12-09 into the integration branch, not published). Facts measured 2026-12-09 on the USA PC
-CD-ROM and an installed game with EA's 3.5 patch. Draft: not reviewed. The PS1 game is another program:
-[nfs5-ps1.md](nfs5-ps1.md).
+Port: the 3Dfx path (EA's THRASH renderer `voodoo2z.dll` over Glide 3), translated to C, on the kit's x86 translator and Windows layer
+([PC notes](../platforms/pc.md)); Glide is drawn with Metal since 0.2.0 (2026-12-27). Repo:
+[nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile). Facts measured from 2026-12-09 on, on the USA PC CD-ROM and an
+installed game with EA's 3.5 patch. The PS1 game is another program: [nfs5-ps1.md](nfs5-ps1.md).
 
 ## Builds
 
-- **Supported (owner decision 2026-12-09):** executables without copy protection: EA's 3.5 `Porsche.exe`
-  (SHA-1 `2dc8a38aae19bf485deeb93ff72682466c655464`), lifted as it is (the reference).
-- The CD's copy-protected executables (the 1.0 CD build and the 3.5 build with protection) are not supported; the
-  installer refuses them with a message. A public port does not ship protection removal.
+- **Supported:** EA's 3.5 `Porsche.exe` with SHA-1 `2dc8a38aae19bf485deeb93ff72682466c655464`, translated as it is. The installer knows it by its
+  SHA-1 and refuses others with a message.
 
 The renderer is `voodoo2z.dll` (SHA-1 `1d318694185b7b8eec6bec1741268a2b8678f7bc`): `Drivers\` in an
 installed game, `SETUP\THRASH\` on the disc. The disc has 8.3 names in its ISO 9660 tree (620 truncated with `~1`);
@@ -19,7 +16,7 @@ the Joliet tree has the real names.
 
 ## Engine facts (3.5 addresses)
 
-- Race loop body 0x414ff0 (per frame), world tick 0x4a45d0 (64 a second), 128 Hz `timeSetEvent` clock (0x564eb0).
+- Race loop 0x41540e, one step 0x414ff0, world tick 0x4a45d0: 128 a second (2,560 in 20 s), on the game's timer thread (0x565270); clocks at 0x6559e8.
 - Randomness: `srand(time)` at 0x418100 (`GetLocalTime`); `GetTickCount` read for the opponents at 0x4ae723,
   0x4ae746, 0x48fd97. Fixing both makes two scripted races give the same opponents and picture (89 pixels apart).
 - Camera perspective 0x5391b0 (thiscall: fov degrees, aspect, near, far): projection to -1..1 (x scale at +0x148,
@@ -37,10 +34,11 @@ the Joliet tree has the real names.
   every open fails and the game goes on: no intro movies, a black movie ring, no music, empty Chronicle tiles, races
   drive. The installer lists them (`cd_data`) and takes only those from a disc image of the same game (any build); the
   folder's build stays the installed one. A player's folder may hold the game one level down (`NFS_5/Game Files`).
-- Timing: each race frame runs steps up to a target set by control samples (every 4th world tick); the world tick runs on
-  the game's timer thread (64 Hz multimedia timer). The step counter 0x606ac4 changes about 64 times a second in a race
-  (measured 2026-12-09 by logging it with every picture; an earlier note said 32); the frame loop redraws the same step
-  until the next.
+- **Timing:** every 4th world tick samples the controls (32 a second). Each race frame runs the steps up to twice the samples (target 0x606a9c, count
+  0x606ac4), then draws; until the next step it draws the same one again. The count changes about 64 times a second in a race (logged with every
+  picture). **Open:** the target follows the samples, which would give two steps at once, 32 times a second; the log showed single steps about 16 ms
+  apart. The place of a car was never logged for each picture, so whether cars and camera move 32 or 64 times a second is not known. The picture rate
+  is not capped: median 86 a second in a scripted race at 4x.
 - Car table 0x628cdc (5 cars in a quick race, records 0x1244 bytes; position +0x330, orientation +0x364). Main view
   [[0x628140] + 4] (position +0x34, rotation +0x40); the picture (0x4689c0) sets it from its camera at 0x4611a0. Camera
   mode word 0x627e80 + 0xbc (the C key). The C library's `rand` is 0x5a17c9 (per thread).
@@ -55,21 +53,27 @@ given): not a state check; a data range 0x614000-0x618000 was not repeatable eve
 one pair on another 3.5 build equal too, with the same hash (2026-12-09). Runs at load average 100-116 lost menu clicks and
 were re-run alone.
 
-## Race frame rate 60/120 (2026-12-09)
+## Race frame rate 60/120 (0.1.x, removed in 0.2.0)
 
-- The step's own picture is drawn hidden (the picture swaps at its end, so hiding is per call), then 2 or 4 pictures with
-  the transforms between the last two steps (one step, 31 ms, of delay): car rotations slerped and positions within 8
-  units of the car lerped, records saved and put back whole; the main view blended where the picture sets it (a blend
-  written before the picture call was overwritten).
-- Cuts (the step's own picture shown): a camera-mode change, a camera move over 20 units or 60 degrees, a change over 3
-  units in its offset from the player's car. Pause: steps standing over 3 step lengths give the game's own pictures.
-- Not used: NFS4's write-back of every changed page after each picture. The pool allocator (0x59eeb0) takes 0x1000-byte
-  heap pages during a picture; the write-back broke its lists and gave a divide by zero at 0x59ef60 in 3 of 4 runs.
-- Checked headless (CPU raster), scripted quick race with a pause and resume, 3.5 at 60 and 120: per
-  100 steps 87-95 (60) and 77-80 (120) blended, no car record left changed after a picture, the pause menu drawn and
-  blending restarted after it.
+The game draws the race between two steps as often as it can, so extra pictures gave nothing: they were capped, cost more and came one step late
+(highest details: median 43 at 60, 67 at Original, with 4 MB of texture memory). A saved 60 or 120 is ignored; the race is the same without the code
+(3,200 steps equal). Kept from it, for a blended mode in another game:
 
-## Sound, input and pacing (2026-12-09, owner's play-test)
+- The picture (0x4689c0) sets its view from the camera itself (0x4611a0): a blend written before the call is overwritten; write it there.
+- Put back what you changed, not every page a picture touched: the pool allocator (0x59eeb0) takes memory during a picture, and writing all pages back
+  broke its lists (a divide by zero at 0x59ef60 in 3 of 4 runs).
+
+## Speed and details
+
+- **Texture memory.** At the highest details the picture rate fell under 60 at some places: the game loaded 7,000 to 13,000 textures in 2 s there,
+  because it was told of 4 MB. With 16 MB: 27, and the worst picture's CPU time 3.84 to 0.15 ms. That the picture rate rose is not proven.
+- **New players had the shortest view and the coarsest textures.** The game looks for CPUID by a processor flag that the translated code drops, then
+  times a loop. Hooks answer the five questions for the "best setting" (0x44e370, 0x44e410, 0x44e480, 0x44e5f0, 0x44e670). It costs: median 74.7 to
+  69.1 pictures a second along the coast (4x 16:10, full screen, all effects high).
+- **Drawing settings made ahead:** 108. Drives named 38 and more with each track; a new career locks tracks, so each textured setting was added with
+  all four ways to clamp a texture.
+
+## Sound, input and pacing (2026-12-09, play-test)
 
 - Sound: the game's own mixer thread (0x58f880) streams into one looping DirectSound buffer (51200 bytes, 32 kHz
   stereo 16-bit, 400 ms), woken by one-shot `timeSetEvent` (6-9 ms, callback 0x564eb0) and events. Each wake writes
@@ -86,7 +90,7 @@ were re-run alone.
   (10-49), the same before and after the sound fix (probe on the camera mode word, 14 presses each). The reported
   input delay was most likely the echo (400 ms old sound replayed); not proven. The registry key "PerfStats\StatData" is opened about 50 times a second
   in a race (harmless).
-- Pacing (Original, 120 Hz screen): about 61 of 64 steps a second reach the screen, 16-17 ms apart (sd 6-7 ms), 3-11
+- Pacing (0.1.2, 120 Hz screen; not measured again): about 61 of 64 steps a second reach the screen, 16-17 ms apart (sd 6-7 ms), 3-11
   steps every 2 s never shown, gaps of 40-53 ms a few times a minute; the game draws about 100 pictures a second. Not
   fixed: the beat between steps, pictures and refreshes.
 
@@ -117,12 +121,12 @@ were re-run alone.
 - Intro movies (EA MAD, 15 pictures a second: frame time 0x42aaab/65536 ms) write each picture into the front buffer
   as two `grLfbLock` writes (even rows, then odd rows), each followed by a read lock, and never swap. The movie loop and
   the sound thread share critical section 0x6b1800.
-- The race's pause menu is a pointer menu; the race step counter 0x606ac4 stops while paused (2026-12-10).
+- Saved players were missing from the game's list until `FindFirstFileA` listed the save folder and the game folder together.
+- The race's pause menu is a pointer menu; the race step counter 0x606ac4 stops while paused. The pad moves the pointer there when the counter has
+  stood still for 250 ms.
 
 ## Not verified
 
-- Saved profiles loaded back in a later start; the advanced graphics settings; windowed GPU pacing (Original only was
-  measured in a window: about 60 pictures a second, 22 % late, at load 21-49); a whole career.
-- 60/120: not seen on a 60/120 Hz screen (GPU path), not compared with Original at equal steps (the gate ran at
-  Original), split screen and camera modes beyond one cut per race start not checked; a test feature, off by default.
+- Split screen, a whole career, screen sizes wider than 1024 with Metal.
+- Two runs of one build can differ in 5 to 18 pixels by 1 of 255; the cause is not known, the race's steps are equal.
 - Creating a player in a copy of an installed folder ends in an error (cause not found; continuing its players works).

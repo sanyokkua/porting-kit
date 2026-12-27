@@ -110,12 +110,13 @@ clang++ $TESTFLAGS "$HERE/tests/example_table_test.cpp" "$HERE/example_options.c
   "$HERE/core/overlay_draw.cpp" "$HERE/core/resolution_scale.cpp" "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" \
   -o "$BUILD/example_table_test"
 clang++ $TESTFLAGS "$HERE/tests/resolution_scale_test.cpp" "$HERE/core/resolution_scale.cpp" -o "$BUILD/resolution_scale_test"
+clang++ $TESTFLAGS "$HERE/tests/fps_meter_test.cpp" -o "$BUILD/fps_meter_test"
 if [ $HAVE_SDL2 = 1 ]; then      # keys are scancodes: needs the SDL2 adapter itself
   clang++ $TESTFLAGS -I$SDL2_INCLUDE "$HERE/tests/sdl2_key_test.cpp" "$HERE/sdl/overlay_sdl2.cpp" "$HERE/core/overlay_core.cpp" \
     "$HERE/core/overlay_draw.cpp" "$HERE/input/input_map.cpp" "$HERE/input/consoles.cpp" -L$SDL2_LIB -lSDL2 -o "$BUILD/sdl2_key_test"
   KEY_TEST=sdl2_key_test
 else step "skipped: no SDL2 (tests/sdl2_key_test.cpp)"; KEY_TEST=; fi
-for t in input_map_test overlay_core_test example_table_test resolution_scale_test $KEY_TEST; do
+for t in input_map_test overlay_core_test example_table_test resolution_scale_test fps_meter_test $KEY_TEST; do
   step "run $t"
   "$BUILD/$t"
 done

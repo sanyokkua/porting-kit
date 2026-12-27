@@ -10,7 +10,8 @@
 shared/<layer>/<path> becomes <path> in the port. pull changes nothing when it cannot do all of it: with uncommitted
 shared files in the kit or the port, a foreign file or a link in the way, or files in the port's shared folders that the kit
 does not know (they belong into games/<id>/ or into the kit; --remove-extra deletes them). shared/owned.txt lists what a port
-owns inside the shared folders; those files are never touched."""
+owns inside the shared folders; those files are never touched. A link in one layer to a file of another (shared/xbox360/mac/xdvdfs.py)
+stands for that file: the port gets the file."""
 import argparse, json, os, shutil, sys
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +19,7 @@ sys.path.insert(0, os.path.join(KIT, 'shared', 'common', 'tools'))
 from kit_check import LOCK, ROOTS, differences, git, is_owned, split0, tracked  # noqa: E402
 
 
-LAYERS = ('common', 'vulkan', 'ps2', 'xbox')
+LAYERS = ('common', 'vulkan', 'pc', 'ps1', 'ps2', 'xbox', 'xbox360')
 
 
 class Refused(Exception):
@@ -30,6 +31,17 @@ def owned_patterns(layers):
     with open(os.path.join(KIT, 'shared', 'owned.txt'), encoding='utf-8') as f:
         lines = [line.split('#', 1)[0].split() for line in f]
     return [words[-1] for words in lines if words and (len(words) == 1 or words[0][1:] not in layers)]
+
+
+def linked(path, entry):
+    """(path, entry) of the kit's file behind `path`: itself, or what its link names in another layer."""
+    if entry[0] != '120000':
+        return path, entry
+    target = os.path.normpath(os.path.join(os.path.dirname(path), os.readlink(os.path.join(KIT, path))))
+    entry = tracked(KIT, target).get(target) if target.startswith('shared/') else None
+    if not entry:
+        raise Refused('a link to no file of shared/: ' + path)
+    return target, entry
 
 
 def kit_files(layers):
@@ -51,6 +63,7 @@ def kit_files(layers):
                 raise Refused('outside the shared folders: ' + path)
             if is_owned(p, never):
                 raise Refused('owned.txt gives this file to the port: ' + path)
+            path, entry = linked(path, entry)
             if entry[0] not in ('100644', '100755'):
                 raise Refused('not a plain file: ' + path)
             files[p], source[p] = entry, os.path.join(KIT, path)

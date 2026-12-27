@@ -18,6 +18,15 @@ are in the game pages and differ per XBE. Both use XDK 5849, so the XDK hooks of
 - **Physics:** a fixed 10 ms solver step; the race loop runs whole steps per frame from a stopwatch over the CPU counter
   and every present asks for 2 vblanks (30 fps). Frames over 40 ms are cut to 40; slow-motion and 5 ms step events
   change the step size. At 60 fps the steps stay 10 ms.
+- **Step lock:** let each read by the race loop's own frame clocks add one present interval. Counting at the GPU trap or at Swap failed: a
+  host-dependent number of presents falls between two stopwatch reads (4x ran 10 ms ahead at batch 23)
+  ([Game clock](../platforms/xbox.md#game-clock-and-presentation)).
+- **Lua uses setjmp for every protected call:** the runtime must forget the buffers of frames that have returned, or the first script error
+  jumps into the middle of a function (shared `jmp_slots.h`).
+- **Whole-session replays:** menus and loads follow host time and read the pad as fast as the host runs, so key menu presses by the time since the
+  last change (FlatOut) or by read count (FlatOut 2) and race presses by race step. Restart the lock's clock and the seed at the first race
+  frame, or the load time leaks into the race (clock -2970 against -2960, random index 354 against 267). Replays then held to ticks 926 and 1,221
+  (3 of 3); longer recordings still left at menu timing.
 - **One random stream:** an MT19937 twister for the simulation, AI, damage, particles, sound and Lua. The games draw
   random numbers once a picture, so 60 fps changes races (crashes, debris, the other cars); a seeded race is identical
   at every Resolution Scale and with every picture row that does not change what is drawn from the stream.

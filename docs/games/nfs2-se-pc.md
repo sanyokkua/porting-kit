@@ -1,10 +1,9 @@
 # Need for Speed II: Special Edition (PC, Windows, 1997)
 
-Port: the 3Dfx build `NFS2SEA.EXE` by static recompilation with an own x86-to-C lifter and an own Win32 runtime (shared with
-the NFS SE PC port), Glide 2.x drawn on the CPU. Repo: [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile) (branch work, not published). Facts measured
-2026-12-06/07 on the disc image (volume `NFSIISE`); addresses are for `NFS2SEA.EXE` SHA-1
-`b71687d01966171bcdd5d653a9beaaf028fc1e2d` only. The PS1 game is another executable on a shared code base:
-[nfs2-ps1.md](nfs2-ps1.md), [engine page](../engines/ea-seattle-nfs2.md).
+Port: the 3Dfx build `NFS2SEA.EXE`, translated to C, on the kit's x86 translator and Windows layer ([PC notes](../platforms/pc.md)); Glide 2.x is
+drawn with Metal since 0.2.0 (2026-12-27). Repo: [nfs-classics-pc-recompile](https://github.com/sanyokkua/nfs-classics-pc-recompile). Facts measured
+from 2026-12-06 on, on the disc image (volume `NFSIISE`); addresses are for `NFS2SEA.EXE` SHA-1 `b71687d01966171bcdd5d653a9beaaf028fc1e2d`. The PS1
+game is another executable on a shared code base: [nfs2-ps1.md](nfs2-ps1.md), [engine page](../engines/ea-seattle-nfs2.md).
 
 ## Disc and builds
 
@@ -14,10 +13,9 @@ the NFS SE PC port), Glide 2.x drawn on the CPU. Repo: [nfs-classics-pc-recompil
 - `EACSND.DLL` (9,216 B): the sound driver, six Watcom register-call exports over DirectSound. Its preferred base equals the
   executable's (0x400000), so it is lifted as a second module at 0x10800000 with its base relocations applied.
 - The disc's `CONFIG.DAT` (676 B) is an older layout the game refuses; the game writes its own `config.dat` (684 B).
-- **Supported:** executables without copy protection: the `NFS2SEA.EXE` builds listed in the port's `game.json` (picked by
-  SHA-1 at install; checked 2026-12-08). The CD's copy-protected executable, if a copy has one, is not supported; the
-  installer says so. Same addresses and hooks in the supported builds. Windows compatibility databases and dgVoodoo are
-  not used. If a build has no intro movie, test scripts must not send the Esc taps that skip it, or they hit the menu.
+- **Supported:** the disc's `NFS2SEA.EXE` (above) and a known variant without the intro movie (SHA-1 `e7e03d8a945607fe825dff3a4571d91100ac3247`; same
+  addresses and hooks). The installer picks the build by SHA-1 and refuses others with a message. Test scripts for the second one must not send the
+  Esc taps that skip the intro, or they hit the menu.
 
 ## Hook points
 
@@ -39,27 +37,28 @@ the NFS SE PC port), Glide 2.x drawn on the CPU. Repo: [nfs-classics-pc-recompil
   (27 and 13 fps) the player's car took a different path from step 277; the game's loop stays at full speed when the picture
   is drawn on a worker thread and frames that start with a full clear are dropped while it is busy. Then every resolution
   and aspect gives the same car position at every 100th step.
-- The simulation runs at 32.5 steps a second (race tick [0x51080c]: a winmm one-shot timer at about 128 callbacks a
-  second wakes a timer thread, 0x481cf4, through an auto-reset event; its handler 0x45a060 samples the controls and
-  advances the tick). The race loop (0x470070) draws each step about twice (a 65 Hz count, [0x50fc28]), so 60 and 120 fps
-  need pictures blended between steps (hook on the race picture function 0x46dc90; the NFS SE design). Differences from
-  NFS SE: no "drawn words" restore (it caught the loader threads' job pointers, 0x5a62d0, and a loader thread called a
-  null pointer), and no other guest thread or callback may run during a blended picture (loader threads read structures
-  that hold blended counters). Measured 2026-12-07: 60.2-60.3 fps at 1x and 2x, 120.3 at 1x; the player's car identical
-  to Original at every 100th step at 1x-4x, 4:3 and 16:9.
-- Races ran 6-7 % slow at 60 fps until the runtime's SetEvent released a waiting thread at once (see lessons 58).
+- **32.5 steps a second, about 65 different pictures.** The race tick [0x51080c] is a winmm one-shot timer at about 128 callbacks a second that wakes
+  a timer thread (0x481cf4) through an auto-reset event; its handler 0x45a060 samples the controls and advances the tick. The loop takes each step in
+  two halves (a 65 Hz count, [0x50fc28]) and **every half is a new picture**: median 63.9 pictures a second. So the port has no Frame Rate setting
+  (0.1.x blended pictures; removed in 0.2.0, 1,500 steps and 9 pictures equal before and after). On a 60 or 120 Hz screen 65 pictures beat a little.
+- **The camera of the pause turns 2.1 degrees a picture** and nothing limited the rate: 106 pictures and 224 degrees a second. A picture whose
+  half-step did not change now waits for the screen: 58.6 to 59.9 pictures, 124 degrees a second.
+- Races ran 6-7 % slow until the runtime's SetEvent released a waiting thread at once (see lessons 58).
 - Controls are read only through DirectInput 5 buffered data (`GetDeviceData`); joystick objects are probed with
   `GetObjectInfo`. A pad works from the first run by filling the control block in memory before the game writes its file.
 - Random numbers: Watcom `rand()` (0x499e1f) without `srand`; rivals differ between runs, probably because menus call
   it a time-dependent number of times (unverified). The player's car log of a scripted race was the same in repeated runs.
-- **Frames are drawn on the GPU (Vulkan through MoltenVK).** The CPU rasterizer gave 27.8 fps at 3x 16:9 and 15.9 at 4x;
-  the Glide display list replayed as Vulkan draws on the host's main thread (RGBA8 + D32 target, depth stored as
-  1/(1+w), one pipeline per blend/mask/depth key, LFB writes as textured quads, a readback only for `grLfbLock`) holds
-  60 fps at 1x-3x in 4:3 and 16:9 (3x 16:9 median 60.0, worst 56 on a loaded machine) and 57.6-59 at 4x 16:9. The car
-  log is unchanged. Defaults are now 3x, 16:9, 60 fps.
+- **Frames are drawn on the GPU** (figures of 0.1.x, Vulkan through MoltenVK; Metal since 0.2.0). The CPU rasterizer gave 27.8 fps at 3x 16:9 and 15.9
+  at 4x; the Glide display list replayed as Vulkan draws on the host's main thread (RGBA8 + D32 target, depth stored as 1/(1+w), one pipeline per
+  blend/mask/depth key, LFB writes as textured quads, a readback only for `grLfbLock`) holds 60 fps at 1x-3x in 4:3 and 16:9 (3x 16:9 median 60.0,
+  worst 56 on a loaded machine) and 57.6-59 at 4x 16:9. The car log is unchanged. Defaults are 3x and 16:9.
 - **Menus are paced to the display.** Menus have no frame limit: unpaced they swapped 4198 times in 14 s. A switch
   (`glide_pace`) makes `grBufferSwap` wait for the presenter to take the previous frame (50 ms at most); the game turns
   it on in menus and off in races, whose timing the game keeps itself.
+- **Pause menu texts and tyre smoke gone with Cut-out Edges on Smooth** (0.1.x): the smoothing dropped everything half transparent
+  ([PC notes](../platforms/pc.md#picture-faults-and-their-causes)).
+- **Metal against the CPU drawing** of the same frozen step: 0.014 to 0.040 % of the pixels differ. Compare with rain off: two runs of one build
+  differ by 4.2 to 4.6 % in rain.
 - **D-pad acted as Enter in menus.** The pad was exposed as plain buttons; the menu code reads directions from the POV
   hat. Exposing the d-pad as a POV hat (and 10 buttons) fixed the root cause.
 - The game's own display options: brightness is Glide gamma (applied in the resolve pass on the GPU path); car detail
@@ -67,7 +66,5 @@ the NFS SE PC port), Glide 2.x drawn on the CPU. Repo: [nfs-classics-pc-recompil
 
 ## Status
 
-Races play (keyboard, pad, sound), Resolution 1x-4x, 16:9 and Race frame rate (Original, 60, 120) in the overlay, every
-settings row proven in a race (the port's `docs/settings-audit-nfs2.md`), DMG install tested in a throwaway HOME, installer option (`game.json` with a
-`modules` list for the DLL). GPU drawing, menu pacing and the d-pad fix are on branch `feature/nfs2-video-fixes` (not merged; 120 fps
-reaches only 90-110 above 2x). Network/serial/modem play, force feedback and the PowerVR path are not ported.
+Races play (keyboard, pad, sound), Resolution Scale 1x to 4x, 16:9 and 16:10; 1,500 of 1,500 steps of a scripted race equal the version before. Not
+checked: records and tournaments, a whole championship. Network/serial/modem play, force feedback and the PowerVR path are not ported.

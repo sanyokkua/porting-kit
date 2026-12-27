@@ -5,9 +5,9 @@
 | Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
 | Engine | EA Black Box: [nfs-blackbox](../engines/nfs-blackbox.md) |
 | Region / edition | USA, title id `0x45410047` |
-| Built on | antoxa2584x/nfsu1-sw `d597e08f` (v0.4.0; Linux/Switch; a fork of nfsu2-sw with the same `NFSU2_*` glue names), plus the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) |
+| Built on | the kit's shared Xbox code since v0.2.5. Version 0.1.x: antoxa2584x/nfsu1-sw `d597e08f` (v0.4.0; Linux/Switch; a fork of nfsu2-sw with the same `NFSU2_*` glue names), plus the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) |
 | Public repo | github.com/sanyokkua/nfsu-xbox-port |
-| Latest release | v0.2.5, 2026-12-24 (the shared code of the kit). Before: v0.2.4, 2026-12-21 (HP1 engine and overlay/installer sync). v0.2.3 2026-12-20 (CoS speed fix). v0.2.2 2026-12-19 (FlatOut backport: lifter, kernel, renderer, sound, the three-zone menu). v0.2.1 2026-12-17 (NFSU2 backport), v0.2.0 2026-12-15 (the kit migration). Earlier: 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-28 |
+| Latest release | v0.2.6, 2026-12-27 (picture and sound settings, experimental HDR, the black screen in a movie fixed). Before: v0.2.5, 2026-12-24 (the shared code of the kit). v0.2.4, 2026-12-21 (HP1 engine and overlay/installer sync). v0.2.3 2026-12-20 (CoS speed fix). v0.2.2 2026-12-19 (FlatOut backport: lifter, kernel, renderer, sound, the three-zone menu). v0.2.1 2026-12-17 (NFSU2 backport), v0.2.0 2026-12-15 (the kit migration). Earlier: 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-28 |
 | Migration to the kit's installer, overlay and own code | done, released as v0.2.0 on 2026-12-15 (the pilot); method in [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), summary below |
 
 ## The migration to the kit, in short (v0.2.0, 2026-12-14 to 2026-12-15)
@@ -23,18 +23,42 @@ The pilot for the kit's principles. What changed, in the order it was done, and 
    race. Template fixes: rows hidden under the help panel, a pad exit from the controller test, folder feedback, a see-through
    FPS counter with corner and size ([settings-overlay.md](../settings-overlay.md), [pitfalls.md](../pitfalls.md)).
 3. **Own code:** the Metal renderer and effects, the Mac host, the guest kernel and timing, the pushbuffer executor, USB and
-   the game hooks were written again clean-room (fact sheet by one agent, code by another, a structure review); the other
+   the game hooks were written again clean-room (fact sheet first, code from it alone, then a structure review); the other
    ports' code and credits left. The recompiler (xboxrecomp, MIT) and the audio chip (xemu, LGPL) stayed.
 4. **Game clock:** the Xbox step lock: 30 Hz races exactly as the Xbox, the step clock (the game's counters follow steps, so
    a race replays the same), 60 fps as a tweak (1-3 % physics change). Proof tools: seeded races, pad input by race step,
    step logs (see "Game clock" below).
 5. **Picture:** 4:3, 16:9 or the screen's shape, never cut (Fill was removed); Detail Distance (the game's LOD moved out);
    every setting live; Resolution Scale up to 8x.
-6. **Play tests by the owner** (four rounds, with recordings) found the renderer's clip-range bug, the overlay layout issues,
+6. **Real play** (four rounds, with recordings) found the renderer's clip-range bug, the overlay layout issues,
    the installer's silent steps, the Fill crop and the LOD swaps; each was fixed and re-tested before the next round.
 
 Measured on the M1 Pro: install 133-135 s; races at a steady 30 fps (p99 34 ms, no stutters) at 4x with every effect; the
 scale ladder in "Every setting live" below.
+
+## How it got its speed
+
+All on an M1 Pro with a 120 Hz screen, in the order the steps were made. The method for every Xbox port: [Make it
+fast](../platforms/xbox.md#make-it-fast).
+
+1. **Step lock.** One game step for each picture: 600 of 600 frames two vblanks apart at 30 fps, one apart with the 60 fps tweak; 29.99 and 60.0
+   steps a second. Before it, the step followed the Mac's wall time, and nothing else could be measured.
+2. **Even pictures.** At 30 fps a picture stood for 3, 4 or 5 refreshes (654, 4,244 and 396 of them); after the new pacing for 4 in 5,365 of 5,366.
+   p95 37.5 to 33.3 ms, longest 79.2 to 33.3. At 60 fps 2 refreshes in 10,903 of 10,905 (before 485 / 10,176 / 242 at 1 / 2 / 3). The price: a picture
+   comes 24.8 instead of 15.4 ms after its vblank (60 fps: 32.7 instead of 24.0).
+3. **No skipped draws, no shader stalls.** Draws wait for their shader in a budget of 200 ms a frame. A 95 s route with an empty record: 0 draws
+   skipped, 71 waits, longest 152 ms; later runs 100 and 1 ms. A warm start prepares 25 programs and 52 pipelines first.
+4. **Less work per draw and vertex.** Equal draws are merged: 2,507-2,630 draws become 1,379-1,498 calls a frame, with about 1,130 instances. The
+   vertex loop of the shared executor came from Chamber of Secrets. No time gain of either was measured here.
+5. **Scale caps, measured** with ambient occlusion and Detail 8x (GPU p50 / memory): 1x 6.0 ms / 375 MB, 4x 9.7 / 517, 6x 20.4 / 707, 8x 37.8 /
+   969 (28 fps). At 30 fps 7x holds (p99 33.5 and 33.7 ms), 8x does not. At 60 fps 2x is the best measured, but not a clean pass.
+
+**No gain here:** the stutter fixes from HP1 (5 to 15 flips of 50 ms or more before, 5 to 6 after, five of them the test's own pictures; p99
+33.5-33.9 ms both); culling (4 to 8 batches a frame, no time measured). **Not measured:** a 60 Hz or external display.
+
+**Traps of the measurements:** a pad script that is not applied on the game's own thread splits two equal runs (applied there: 5,365 and 10,362 steps
+identical, also with stalls of 150 to 300 ms). Once draws wait for shaders, a pad script by real time meets other frames, so pictures of
+two such runs do not compare. An idle Mac kept a load average of 3 to 4: start a timed run at 75 % idle CPU or more instead.
 
 ## Disc facts
 
@@ -60,9 +84,9 @@ scale ladder in "Every setting live" below.
 
 ## Hooks and addresses
 
-Not portable from NFSU2 without new reverse engineering (NFSU2 addresses): 120 fps clock, step lock, draw distance, car LOD,
-cube schedule, hold-A skip, HUD widening, button glyph hashes. NFSU1 needs its own addresses for: 120 fps (title vblank
-counter + step floor). Draw distance and car LOD were found on 2026-12-15 ("Detail distance" below). (The 16:10 picture no longer needs a HUD mover: see "Picture shape" below.)
+Not portable from NFSU2 without new reverse engineering (NFSU2 addresses): 120 fps clock, step lock, draw distance, car LOD, cube schedule,
+hold-A skip, HUD widening, button glyph hashes. NFSU1 needs its own addresses for: 120 fps (title vblank counter + step floor). Draw distance and
+car LOD were found on 2026-12-15 ("Detail distance" below). (The 16:10 picture no longer needs a HUD mover: see "Picture shape" below.)
 
 ## Problems found and fixes
 
@@ -71,15 +95,16 @@ counter + step floor). Draw distance and car LOD were found on 2026-12-15 ("Deta
 | 12 x87 loads wrong | lifter did not handle 80-bit (m80) loads | lifter fix (0.1.1) |
 | Engine fixes from Chamber of Secrets missing | backport round | border colour, LB/RB, press latch, handle lock, read-after-close EOF, wake hand-off, feedback copy; stub check (79 seeds); pad hotplug abort fix (0.1.2) |
 | Movie frames look held | sampled hash can miss swizzled texture changes | **checked 2026-11-26, no change:** NFSU1's `.mad` movies are *swizzled* 512x256 A8R8G8B8 textures, so the linear-texture full hash does not apply. A probe found 5 of 1301 frame changes missed, all on the `na_boot` logo (~0.2 s). A fix needs a new rule (full hash for often-changing swizzled textures) |
-| (not a bug found here) | | nfsu1-sw already had the `ev_waiters` PulseEvent fix, which the other Xbox ports lack |
 | (no visible change on the menu-to-race route) | PoA backports | MSL 3.0 shaders; round-5 renderer fixes (depth clamp per pixel, clip-range cull, stencil op 0 = ZERO, rounded alpha test, no fixed-function normal flip); data-call prune (13,009 functions before and after); `immscan` (331 exception-handler thunk hits, none seeded); `XC_FACTORY_AV_REGION` = NTSC-M (0.1.3) |
 | Link fails ("Undefined symbols") | NFSU2 code declares two hooks weak; Mach-O needs a definition | weak no-op definitions in the runtime |
 | Two Settings… items, Cmd+, goes to SDL's | SDL's menu already has a Settings… item that does nothing | take SDL's item over |
+| Boot hangs with extended memory on | the Mac's memory query answers "free, size 0" for regions it does not know; the scan for a free run never moved on | size 0 = unknown; the fixed-address reservation decides |
+| After full screen the window stays 3456x2104 instead of 2560x1440 | SDL does not know that AppKit gave the window the whole panel, so its resize finds nothing to change | set content size and centre through AppKit (shared Mac host) |
 | Motion Blur row did nothing | blur skip uses NFSU2's surface addresses, which NFSU1 never draws | row hidden (0.1.4) |
 
 ## Settings overlay rows shipped
 
-As [NFSU2](nfs-underground-2-xbox.md), plus **Picture** (4:3, 16:9 default, Screen; restart) and **Detail Distance**
+As [NFSU2](nfs-underground-2-xbox.md), plus **Picture** (4:3, 16:9 default, Screen; works at once) and **Detail Distance**
 (Original, 2x, 4x default); no Vibration row, no Motion Blur; 60 fps is a Tweaks row (off; races run at the Xbox's 30).
 See [settings overlay](../settings-overlay.md).
 
@@ -99,6 +124,8 @@ See [settings overlay](../settings-overlay.md).
 - Renaming `NFSU2_` names to `NFSU1_` also broke CMake's `-DNFSU2_GEN_DIR`: only regen's and the installer's names are
   `NFSU1_*`; the shared glue keeps `NFSU2_*`.
 
+- **Stop in a logo movie (2026-12-27, 0.2.6; rare, old):** a stale idle report of the shared sound code (top issue 115); fixed in the kit.
+
 ## Game clock: the Xbox step lock (2026-12-15)
 
 Facts of the Underground 1 title (addresses are for this XBE; the Underground 2 addresses differ):
@@ -112,7 +139,7 @@ Facts of the Underground 1 title (addresses are for this XBE; the Underground 2 
   carries `[0x2CA430]`, `[0x2CA42C]` are zeroed before a race's first step so every race starts in the same phase.
 - **Tweak "60 fps"** (off, "changes game"): constant `dt` 0.01672076 s (float `0x3C88F9FC`), flipped every vblank. `dt x
   1.0167` is 68/4000 s, the carry stays 0, every step is 61 ticks. Physics differ **about 1-3 %** from the Xbox's
-  122-tick steps. The owner accepted this as an experimental tweak (2026-12-15). No Frame Rate row; old `fps` settings
+  122-tick steps. It was accepted as an experimental tweak (2026-12-15). No Frame Rate row; old `fps` settings
   lines are dropped on update so an old 60 cannot switch the tweak on.
 - **Step clock (allow-list):** in a race, on the step thread only, the 11 counter reads that feed game state (an
   effect-element seed, frame deltas, timer stamps) read a counter driven by the steps; every other read (profiling,
@@ -146,8 +173,8 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 - In the last 2 s of a drag race ended by a blown engine the clock runs but the game ignores Start; the menu does not
   pause there. Not run: a circuit or sprint finish, real pad play. With the menu never opened, step logs are identical
   before and after the change.
-- 0.2.0 (2026-12-15): the owner played Quick Race in several modes and Career at 30 and 60 fps with a PS4 pad, vibration
-  included; physics felt unchanged at both rates. The play test found the clip-range cull bug (road and garage floor
+- 0.2.0 (2026-12-15): Quick Race played in several modes and Career at 30 and 60 fps with a PS4 pad, vibration
+  included; physics felt unchanged at both rates. Play found the clip-range cull bug (road and garage floor
   missing near the camera, see [pitfalls](../pitfalls.md#renderer)), overlay rows out of view in Controls, no pad exit from
   the controller test, an opaque FPS box, and an installer that looked frozen while translating (2 min with no progress).
   All fixed before release.
@@ -155,7 +182,7 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 ## Open
 
 - 120 fps (needs new addresses).
-- One loading screen showed a flat yellow rectangle instead of its picture once (0.2.0 play test); not reproduced on the
+- One loading screen showed a flat yellow rectangle instead of its picture once (0.2.0); not reproduced on the
   test route or in the recording; unexplained. Soft, smeared light glares are the game's own halo and speed blur (also
   with Effects Off); not compared with a real Xbox.
 - The menu pause before the green light: the title takes Start in the race intro and the countdown (see below), but no
@@ -176,10 +203,10 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
   so it cannot tell a pause; a RAM diff (paused vs running at the same race steps) found no anchored flag.
 - Not needed here: NFSU2's HUD fixes (this port's per-draw HUD shift follows a Picture change and already sits at the
   edges: lap panel 3.3 % from the left at 16:9), the About and help text fixes (they fit at 960x720).
-- New proof tools: `NFSU1_PAD_RECORD` / `NFSU1_PAD_REPLAY`, `NFSU1_SHOTS`, `NFSU1_FREEZE` / `NFSU1_DEBUG_CTL`.
-- Owner's play test (2026-12-17, M1 Pro, pad, recorded): no glitches. With the 60 fps tweak 3x holds 60 fps; 4x dips to
-  about 50 fps with many lights or particles (the step lock slows the game with it). At 30 fps 6x holds (bench); the owner
-  expects 8x to be fine too (bench: 28 fps). Same pattern as NFSU2 (3x steady at 60, 4x drops in heavy smoke).
+- New proof tools: `NFSU1_PAD_RECORD` / `NFSU1_PAD_REPLAY`, `NFSU1_SHOTS`.
+- Played (2026-12-17, M1 Pro, pad, recorded): no glitches. With the 60 fps tweak 3x holds 60 fps; 4x dips to
+  about 50 fps with many lights or particles (the step lock slows the game with it). At 30 fps 7x holds; 8x
+  does not (28 fps). Same pattern as NFSU2 (3x steady at 60, 4x drops in heavy smoke).
 
 ## Picture shape (2026-12-15)
 
@@ -217,7 +244,7 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 
 ## Resolution Scale
 
-Base 640×480 (4:3 picture; 16:9 with Picture Fill), from the 2026-12-15 scale runs (8x = 5120×3840); not re-measured
+Base 640×480 (the 4:3 picture), from the 2026-12-15 scale runs (8x = 5120×3840); not re-measured
 at 1x on its own. How the steps are explained: [settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17).
 
 | Scale | Size | Tier | M1 Pro race GPU p50 (with AO) |
@@ -228,12 +255,14 @@ at 1x on its own. How the steps are explained: [settings-overlay.md](../settings
 | 4x | 2560×1920 | QHD 1440p | 9.7 ms |
 | 5x | 3200×2400 | 4K UHD 2160p | not measured |
 | 6x | 3840×2880 | 4K UHD 2160p | 20.4 ms |
-| 7x | 4480×3360 | 4K UHD 2160p | not measured |
+| 7x (highest default) | 4480×3360 | 4K UHD 2160p | not measured; frame p99 33.5-33.7 ms at 30 fps |
 | 8x | 5120×3840 | 4K UHD 2160p | 37.8 ms (28 fps) |
 
-Best step: MacBook Air 13" (2560×1664) 4x, 1440p monitor 3x, 4K TV 5x. Above that only edges get smoother; 6x and up
-miss 60 fps on an M1 Pro (16.7 ms per frame). The overlay help of 0.2.1 does not yet show these sizes.
+Best step at 16:9: MacBook Air 13" (2560×1664) 3x, 1440p monitor 3x, 4K TV 5x. Above that only edges get smoother; 6x and up
+miss 60 fps on an M1 Pro (16.7 ms per frame). The menu's help shows the sizes since 0.2.4.
 
 ## Controls (official manual, page 5)
 
-Right trigger throttle; left trigger brake/reverse; left stick and D-pad steer; A e-brake (handbrake); B nitrous; X shift up; Y shift down; Black look back; White change camera; Back reset car; Start pause. Menus: up/down highlight, left/right change, A select, B back, Y help. The right stick is not used. Source: the 2003 Xbox manual, checked 2026-12-14. NFSU2's loading-screen pad picture (PS2) is a different game and differs.
+Right trigger throttle; left trigger brake/reverse; left stick and D-pad steer; A e-brake (handbrake); B nitrous; X shift up; Y shift down; Black
+look back; White change camera; Back reset car; Start pause. Menus: up/down highlight, left/right change, A select, B back, Y help. The right
+stick is not used. Source: the 2003 Xbox manual, checked 2026-12-14. NFSU2's loading-screen pad picture (PS2) is a different game and differs.

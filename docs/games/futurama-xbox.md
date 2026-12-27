@@ -6,16 +6,16 @@
 | Engine | NetImmerse 4.2.1.0 with the developer's extensions: [netimmerse-futurama](../engines/netimmerse-futurama.md) |
 | Developer / publisher | Unique Development Studios / Vivendi Universal Games, 2003 |
 | Region / edition | USA (NTSC), title id `0x56550008` |
-| Built on | the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree (`6291b56`) plus later shared packages; the inherited unlicensed engine code written again |
+| Built on | the kit's shared Xbox code since v0.1.1. v0.1.0: the [HP1 Xbox](hp1-sorcerers-stone-xbox.md) tree plus later shared packages; the inherited unlicensed engine code written again |
 | Public repo | github.com/sanyokkua/futurama-xbox-port |
-| Latest release | v0.1.1, 2026-12-24 (the shared code of the kit). Before: v0.1.0, 2026-12-23 (first release) |
+| Latest release | v0.1.2, 2026-12-27 (picture and sound settings, experimental HDR). Before: v0.1.1, 2026-12-24 (the shared code of the kit). v0.1.0, 2026-12-23 (first release) |
 
-**Status 2026-12-23:** installs from a DMG and plays. The owner's play test that day (about 10 minutes): level 1
-finished, level 2 started, saved between levels; rated good, 59.9 fps on average, clean quit. Two minor faults on wide
-screens were fixed after it (see Problems); the owner then played the final build in the Sewers and found no issues.
+**Status 2026-12-23:** installs from a DMG and plays. Played that day for about 10 minutes: level 1
+finished, level 2 started, saved between levels; 59.9 fps on average, clean quit. Two minor faults on wide
+screens were fixed after it (see Problems); the final build was then played in the Sewers with no issues.
 Levels after the Sewers have not been played.
 
-Public leads: hiburn8's decompilation of this game (CC0). Each fact used was checked in our own copy; no code was taken.
+Public leads: a decompilation of this game (CC0). Each fact used was checked in our own copy; no code was taken.
 
 ## Disc and executable facts
 
@@ -35,6 +35,9 @@ Public leads: hiburn8's decompilation of this game (CC0). Each fact used was che
 - Needed: seeds for functions named only by data or by a `mov` immediate; one forced seed inside bytes read as data;
   switch tables longer than 256 slots (a script opcode switch has 391); data-table aliases that end at their own body
   (about 10,000 static initialisers in one gap otherwise made 2.4 GB of bodies); XAPI fibers on their own C stacks.
+- **First boot without frames:** the GPU interrupt routine, its DPC and a D3D initialiser are named only inside the D3D section, which the
+  lifter does not read for addresses: `irq 3 -> ISR not connected`, GPU trap `still pending`. Seeds
+  ([Xbox page, section 3](../platforms/xbox.md#3-missing-and-broken-functions-seeds-and-stubs-the-most-common-bug-class)).
 - XDK 5233 matches 5028 (Chamber of Secrets) in every hooked library function after address masking.
 
 ## Clock, step lock and random state
@@ -61,7 +64,8 @@ Public leads: hiburn8's decompilation of this game (CC0). Each fact used was che
 - A or Start ends logo movies and the intro. It ends a cut through the game's own skip gate after the first 2.5 s,
   **except the two opening movies** of level 1-1 (179 s and 99 s) on their first view since power-on. That view count is
   not saved.
-- Row **Skip Cutscenes** (off by default) lifts only that first-view rule, once the movie's decoder has run 150 steps.
+- Row **Skip Cutscenes** (off by default) lifts only that first-view rule, once the movie's decoder has run 150 steps. Counting from the cut or from
+  the "playing" flag is wrong: both begin before the loading screen, and the press that chose New Game would have ended the movie 7 steps in.
   The press and the end stay the game's own. The progress save and `Unlock.dat` were byte-identical after a skipped and
   a watched movie, for both movies (throwaway build that ends the level early), and both saves loaded.
 - Row **Skip Logos** (off by default) stops fox, vug, uds and the intro through the game's own stop call. The legal
@@ -107,15 +111,15 @@ Public leads: hiburn8's decompilation of this game (CC0). Each fact used was che
 |---|---|---|
 | Crash in DirectSound soon after boot | the game switches XAPI fibers; lifted frames stay on one C stack | each guest fiber on its own C stack |
 | Black frames, ICALL misses | a 391-slot script switch cut at 256 by the lifter | read the table up to its range check |
-| Crash about 5 min into level 1-1 | the APU raised the front-end trap interrupt again on the ISR's own acknowledge; the ISR freed voice 0 twice | raise it once per trap (shared, unit test) |
+| Crash about 5 min into level 1-1 | the APU raised the front-end trap interrupt again on the ISR's own acknowledge; the ISR freed voice 0 twice | raise it once per trap (shared, unit test); 2 of 3 long runs crashed before, 0 of 3 after. Log lines hid it, an event ring in memory found it |
 | Game at 3x speed under the step lock | a game without a frame site counted every timer read as a frame | site 0 means none (shared) |
-| Black, silent screen after New Game | the lifter left out `in al, dx` (TV encoder port `0x80C0`); the field stayed odd, so the movie never started. Unforced runs 8 of 8 black | lift the instruction; bit 5 of the port from the vblank count. 6 of 6 play |
+| Black, silent screen after New Game | the lifter left out `in al, dx` (TV encoder port `0x80C0`); the field stayed odd, so the movie never started. Unforced runs 8 of 8 black | lift the instruction; bit 5 of the port from the vblank count. 6 of 6 play. At a steady 30 fps every read could fall on an odd vblank, so an even one between two reads counts too (by reading, not seen) |
 | Movie in slow motion with broken sound after a slowdown, never recovering | the host drops late vblanks, the console never does; pictures fell behind the sound's real-time clock for good | the decoder's count is real time at 59.94 Hz, the field turns with it (game hook). 15 s at 50-55 fps: 32 sound gaps (43 s) before, one of 0.07 s after |
-| Replays stalled 0.5 s per voice stop (65 times) | the APU advanced only at presents, the game polled for the stop | proof runs give a polled voice APU time |
+| Replays stalled 0.5 s per voice stop (65 times) | the APU advanced only at presents, the game polled for the stop | proof runs give a polled voice APU time: longest wait 507 to 1.9 ms |
 | Installed app fell to 35-47 fps when its window could not be seen | macOS App Nap | activity held while the game runs; scripted runs pass `-NSAppSleepDisabled YES` |
 | Exit Game waited 11.8 s on the end-of-level screen | that screen was taken for the dialog manager | only the two saving screens or a file open for writing hold the exit; 18 ms |
 | Wide screens: sides beside 4:3 movies blink between the old 3D scene and black | the game clears nothing under a full-screen page, so the sides kept older frames | the first page of a frame clears both side strips black; the right strip starts 2/640 early, because the game cuts the page's left edge and width to whole pixels. 522 blinking frames before, 0 after (first 100 s, 16:9 and Screen) |
-| Wide screens: the tool icon at the right stands outside its ring | the icon is held one level deeper than the HUD element's own pictures and was not moved with them | the HUD anchoring follows an element's sub-objects too (weapon element: `+0x58`, `+0x5C`, then `+8`). Seen inside the ring at 16:9 and Screen, and by the owner in play |
+| Wide screens: the tool icon at the right stands outside its ring | the icon is held one level deeper than the HUD element's own pictures and was not moved with them | the HUD anchoring follows an element's sub-objects too (weapon element: `+0x58`, `+0x5C`, then `+8`). Seen inside the ring at 16:9 and Screen, and in play |
 | Wide screens: the title's fade covered only the middle | the wrong field of a screen polygon was read (texture `+0x14`, colours `+0x18`) | read `+0x14` |
 | The installer's Remove deleted the app under a running game | Remove did not check for a running game | shared installer fix (2026-12-23), see [release and installer](../release-and-installer.md) |
 
@@ -132,7 +136,8 @@ press shots and xemu at native resolution show the same.
 | Tweaks | Skip Logos **Off**; Skip Cutscenes **Off** | see Movies and cutscenes |
 | Other | Folders, About, Reset, Exit Game | |
 
-- Opening the menu in play also opens the game's own pause menu; in a movie or cut it waits until play goes on.
+- Opening the menu in play also opens the game's own pause menu; in a movie or cut it waits until play goes on. The level step asks "is Start
+  held" twice, and only the second question (the one that opens the pause) is answered yes, once per opening. No pad state changes.
   Never in seeded runs.
 - Not offered: Faster saves (the save screen's 3.0 s minimum includes the write), Detail Distance (a different LOD
   child changes which nodes the game counts as seen), LFE/centre (no sound is routed there), Reverb (the game's own),
@@ -159,7 +164,8 @@ Cost, 2026-12-22, M1 Pro, 2560×1440 window, level 1-1 (about 22 s per run), pic
 | Runs passed | 1 of 1 | 1 of 2 | 1 of 1 | 1 of 2 | 1 of 1 | 1 of 1 |
 | Peak memory MB | 280 | 309-313 | 323 | 372-377 | 430 | 654 |
 
-The failures were single frames (217 ms of shader compiling at 2x; 100 ms, cause unknown, at 4x). The cap is 8x,
+The failures were single frames (217 ms at 2x, 187 of it compiling 17 shaders on the first run; 100 ms, cause unknown, at 4x). Repeat a failed
+step, and pick the time window with one clock only: the step log's clock runs while the Mac sleeps, the frame file's does not. The cap is 8x,
 **provisional**. 6x, 7x, the half steps, 4:3, other Macs and battery are not measured. The game starts at 5x on a
 3456×2234 panel; best steps for other displays are not recorded.
 
@@ -178,6 +184,9 @@ The failures were single frames (217 ms of shader compiling at 2x; 100 ms, cause
 
 ## Verified
 
+- Proof replays under load needed four rules: never follow real time after the origin, 1 s limits for the interrupt work, wake the timer thread at
+  each present and wait for two of its passes, move the APU with the presents. Before, a 4.8 s load became 286 vblanks of game time. Load was
+  made with `taskpolicy -b` and one busy process per core; under `taskpolicy -b` the 1 s limit was still missed twice.
 - Seeded replays of the 12,555-step recording identical: unloaded, under CPU load, with a stall, at 1x-8x, at 16:9 and
   Screen (single runs for most rows), and at 4:3 and 16:9 with AddressSanitizer and UBSan (lifted code not
   instrumented): no memory error.
@@ -186,12 +195,12 @@ The failures were single frames (217 ms of shader compiling at 2x; 100 ms, cause
 - Installed app: sessions of 65 and 30.5 minutes (scripted, level 1-1), 59.9 fps, 531-542 MB; `leaks` found none at
   46 s and 111 s.
 - Save and load after skipped movies, Exit Game during a progress save (held about 1 s, files complete): scripted runs.
-- The owner's play tests: 2026-12-22 (13 minutes, level 1-1, small stutters, no picture faults) and 2026-12-23 (above).
+- Played with a controller: 2026-12-22 (13 minutes, level 1-1, small stutters, no picture faults) and 2026-12-23 (above).
 
 ## Open
 
 - Levels after the Sewers: not played (the Subway was only started, from a test save). 16:9 and Screen outside the first level: unchecked.
-- A long owner recording (44,457 ticks) has replayed whole, but leaves it in some runs:
+- A long recording of real play (44,457 ticks) has replayed whole, but leaves it in some runs:
   - tick 16473 (and once 11271 in the short recording): the uninitialised counter above. Cause shown for 16473 only;
   - tick 15995 (perhaps 16425): not explained. It goes with a run-to-run difference in guest heap layout at boot in the
     shared runtime (two runtime threads race the game for heap blocks); the link is a count of runs, not a proven cause.

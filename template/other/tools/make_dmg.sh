@@ -1,5 +1,7 @@
 #!/bin/bash
-# The players' DMG: "@GAME_TITLE@ Installer.app" with its kit (the recompiler, the runtime as compiled objects, the app's
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
+# The players' DMG: "@GAME_TITLE@ - Installer <version>.app" with its kit (the recompiler, the runtime as compiled objects, the app's
 # libraries for macOS 15+). No game code and no game data: the installer recompiles and builds the game on the player's Mac
 # from their own disc image. Checked by tests/dmg_no_game_code.sh before it is called done.
 #   tools/make_dmg.sh [<disc>...] -> build/dmg/@REPO@-<version>.dmg (+ .sha256), and, if the kit has LGPL parts, the source
@@ -7,13 +9,13 @@
 # <disc>: an extracted disc folder per game in the DMG, for tests/dmg_no_game_code.sh (none: its DISC_DIR default).
 #
 # Every game has games/<id>/game.json. One with "ready": true is built and gets its part of the kit at kit/games/<id>/
-# (tools/kit.py <id>); every game.json goes in, ready or not, so the probe can name a game that is not ready yet.
-# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_dmg.sh (GPL-3.0-or-later; the Xbox 360 stack).
+# (tools/pack_kit.sh); every game.json goes in, ready or not, so the probe can name a game that is not ready yet.
+# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_dmg.sh (the Xbox 360 stack).
 #
 # TODO(port): the blocks marked TODO(port) are the real port's build steps; replace them with this port's. What must stay:
 #   - refuse to build from uncommitted kit sources (the DMG's SOURCE.txt names a commit),
 #   - the release build is made with Apple's clang from the Command Line Tools (the player's compiler),
-#   - the kit (tools/kit.py), the installer, the licences and notices go in; no game file, no recompiled code, no icon,
+#   - the kit (tools/pack_kit.sh), the installer, the licences and notices go in; no game file, no recompiled code, no icon,
 #   - tests/dmg_no_game_code.sh runs on the finished DMG.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
@@ -21,7 +23,7 @@ export PATH="/opt/homebrew/bin:$PATH"
 VERSION="$(cat VERSION)"
 NAME="@GAME_TITLE@"
 SLUG="@REPO@"
-OUT=build/dmg; STAGE="$OUT/stage"; KIT="$OUT/kit"; APP="$STAGE/$NAME Installer.app"
+OUT=build/dmg; STAGE="$OUT/stage"; KIT="$OUT/kit"
 DMG="$OUT/$SLUG-$VERSION.dmg"
 DEPS="$ROOT/build/deps"
 # TODO(port): the folders and files the kit is built from.
@@ -47,21 +49,8 @@ RECOMP_BIN="${RECOMP_BIN:-build/kit-recompiler/recompiler}"
 #   for each id in "${GAMES[@]}", with $CC/$CXX (Release):
 #   cmake -S . -B build/kit/<id> -G Ninja -DCMAKE_BUILD_TYPE=Release -DGAME=<id> ...; ninja -C build/kit/<id> <id>_recomp
 
-rm -rf "$OUT" && mkdir -p "$STAGE" "$KIT"
-# the kit: the recompiler, its config, the runtime's objects, the app without its program (tools/kit.py); our scripts
-for id in "${GAMES[@]}"; do python3 -IB tools/kit.py "$id" "build/kit/$id" "$RECOMP_BIN" "$KIT"; done
-mkdir -p "$KIT/mac" "$KIT/bin" "$KIT/licenses"
-# every game's description, ready or not: the probe reads them all
-for f in games/*/game.json; do
-  id="$(basename "$(dirname "$f")")"; mkdir -p "$KIT/games/$id"; cp "$f" "$KIT/games/$id/game.json"
-done
-# TODO(port): the mac/ scripts the install steps run (see mac/README.md): disc copy, build, icon, app assembly (+ helpers).
-cp mac/import_disc.py mac/build_game.sh mac/assemble_app.sh mac/make_icon.sh "$KIT/mac/"
-# the probe and the install steps the installer app runs (installer.json names them under kit/bin/)
-# TODO(port): fill in installer/probe.py, and write installer/install_steps.sh from installer/install_steps.example.sh
-cp installer/probe.py "$KIT/bin/probe" && cp installer/install_steps.sh "$KIT/bin/install_steps.sh"
-chmod 755 "$KIT/bin/probe" "$KIT/bin/install_steps.sh"
-echo "$VERSION" > "$KIT/VERSION"
+rm -rf "$OUT" && mkdir -p "$STAGE"
+RECOMP_BIN="$RECOMP_BIN" tools/pack_kit.sh "$KIT"        # our scripts, the games' descriptions, licences; TODO(port): the rest
 # licences and notices
 cp -R LICENSES/. "$KIT/licenses/"
 [ -d "$DEPS/share/licenses" ] && cp -R "$DEPS/share/licenses/." "$KIT/licenses/"
@@ -72,13 +61,7 @@ IVER="$(/usr/bin/python3 -IB -c 'import json,sys; print(json.load(open(sys.argv[
 [ "$IVER" = "$VERSION" ] || { echo "installer/installer.json says version $IVER, VERSION says $VERSION: make them the same"; exit 1; }
 # the installer app (the kit's own SwiftUI app; it copies the kit into its Resources and signs ad hoc)
 installer/build_installer.sh "$STAGE" --config installer/installer.json --changelog CHANGELOG.md --kit "$KIT"
-[ -d "$APP" ] || { echo "the installer app was not built: $APP"; exit 1; }
-# the DMG's other files
-cp docs/dmg/read-me-first.txt "$STAGE/Read me first.txt"    # TODO(port): write docs/dmg/read-me-first.txt (see the real ports')
-cp THIRD_PARTY_NOTICES.md "$STAGE/Third-party notices.md"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DMG"
-(cd "$OUT" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
+installer/dmg/pack_dmg.sh "$STAGE" "$DMG"      # adds the read-me, the news and the credits, then packs
 tests/dmg_no_game_code.sh "$DMG" "$@"
 echo "dmg: $DMG ($(du -h "$DMG" | cut -f1))"
 # the LGPL source archive published next to it (does nothing when the kit has no LGPL part)

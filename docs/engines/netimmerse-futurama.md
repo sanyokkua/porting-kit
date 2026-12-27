@@ -40,25 +40,34 @@ One game so far: [Futurama (Xbox)](../games/futurama-xbox.md). Facts as of 2026-
 - An element holds some pictures in its own fields and others one level deeper (an icon inside a ring, a flash effect).
   A wide-screen mod must move both.
 - Menus are 3D NIF scenes. Movies are a texture on a `NiScreenTexture` polygon.
-- A full-screen 2D page is drawn without a clear; narrowing it leaves old frame contents at the sides.
+- A full-screen 2D page is drawn without a clear; narrowing it leaves old frame contents at the sides. Clear both strips at the first such page of
+  a frame, the right one 2/640 early (the game cuts the page to whole pixels).
+- HUD and menus are drawn **with** depth test, so an effect that waits for the first draw without it (the shared bloom) never starts.
 
 ## Outlines
 
 - `NiOutline` builds screen-space ribbons on the CPU every frame from silhouette edges: alpha blended, depth test on,
   depth write off, about 2.5 px wide at 640×480, fading at the ends of each run.
 - Being CPU-projected, they must follow a widened projection.
+- Their absence on characters is the game's look: a console video, 2003 press pictures and an emulator show the same, and the x87 compares in
+  the builder lift correctly. The ribbon's corners are centred on the edge by design.
 - In level 1-1 only the HUD head uses one; characters' `QDOutline` LOD nodes switch to a nearer model, not an outline.
 
 ## Sound and input
 
 - DirectSound with a DSP image, I3DL2 reverb presets and 3D buffers; no mix-bin or speaker setup of its own.
-- A streaming worker on an XAPI fiber: a static recompilation needs one C stack per guest fiber.
+- A streaming worker on an XAPI fiber: a static recompilation needs one C stack per guest fiber
+  ([Xbox page](../platforms/xbox.md#threads-locks-and-events)). The worker's routine is only an immediate to `CreateFiber`: seed it.
 - Pad: analog buttons as byte/256 with a press threshold of 30/256; sticks /32768 with a 0.4 dead zone, halved when the
   other axis is past 0.4, then rescaled by 1.3. The game has its own vibration option.
 
 ## For the next NetImmerse game
 
-- Look for virtual functions named only by data or `mov` immediates, and for long script switches.
+- Look for virtual functions named only by data or `mov` immediates (also `mov [mem], imm32`; 34 seeds here), for virtual functions longer than 64
+  instructions, and for long script switches. About 10,000 static initialisers sit in one gap
+  ([seeds](../platforms/xbox.md#3-missing-and-broken-functions-seeds-and-stubs-the-most-common-bug-class)).
+- Pause: the level step asks "is Start held" twice; answer only the second question, the one that opens the pause menu. No other use of Start
+  sees it, and pad recordings stay untouched.
 - Check what reads the cull results before touching frustum or LOD.
 - Check for uninitialised node fields when a replay differs by a few random draws.
 - Survey the disc first; do not assume the version or the developer's changes match.

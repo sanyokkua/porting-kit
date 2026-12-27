@@ -16,9 +16,8 @@ The player has only the Command Line Tools. The installer therefore uses:
 ## Dependencies: build from source for a minimum macOS
 
 Homebrew bottles only run on the macOS version of the build Mac. A release must run on the minimum macOS you promise
-(15 here), so build SDL3, FFmpeg, the Vulkan loader and shader tools from source with a deployment target
-(`tools/build_deps.sh`). The finished ports ship Homebrew's MoltenVK 1.4.2, whose own build targets an older macOS
-(check `minos` with `otool -l`). Check the finished app (`check_app.py`-style: every dylib's minimum version and linkage).
+(15 here), so build SDL3, FFmpeg and what else you link from source with a deployment target (`tools/build_deps.sh`).
+The minimum of any library: `minos` in `otool -l`. Check the finished app (`check_app.py`-style: every dylib's minimum version and linkage).
 
 Copied dylibs lose a valid signature. **Re-sign ad hoc:** `codesign -f -s - <dylib>`. A broken signature shows up as a
 dyld SIGKILL. The installer also re-signs the linked program it drops into the app bundle.
@@ -45,30 +44,25 @@ and from threads the console kept on one hardware thread now running in parallel
   queue).
 - For an unknown glitch in busy scenes, compile the recompiled code with acquire loads and release stores for guest
   memory (a TSO mode) and A/B. It is the cheapest discriminator.
-- TSO has a cost (acquire loads serialise loads, about 3.5 ns each). Keep it on globally and exempt short leaf math and
-  `memcpy` functions that touch no locks, barriers, MMIO or polled flags ([performance.md](performance.md)).
+- TSO has a cost (acquire loads serialise loads, about 3.5 ns each). Keep it on globally. The old Xbox 360 stack exempted short leaf
+  math and `memcpy` functions that touch no locks, barriers, MMIO or polled flags; the shared runtime has no such list, only its stack accesses are plain
+  ([performance.md](performance.md#processor-and-waits)).
 
-## Renderer: Metal direct versus Vulkan on MoltenVK
+## Renderer: Metal directly
 
-| Path | Used by | Why |
-|---|---|---|
-| **Metal directly** | Original Xbox ports (the NV2A command stream is executed into a Metal backend; shaders generated as MSL per vertex program or combiner) | Fine control of Metal features (depth clip clamp, per-pixel tricks) |
-| **Vulkan through MoltenVK** | PS2 ports and Xbox 360 ports (Xenos command stream and shader translation to SPIR-V; the upstream used Vulkan) | The upstream or reference renderer already targeted Vulkan |
+Every port draws with Apple's Metal, on all five platforms. The console's commands are executed into a Metal renderer, and its shaders become
+Metal shaders made for each kind of draw. This gives control of what the translation layer hides: depth clip clamp, reading the picture that is
+being drawn, when a picture is shown, and which pipelines are ready before play ([principles.md](principles.md)). What the change gave Hot Pursuit 2
+is on the [PS2 page](platforms/ps2.md#10-make-it-fast).
 
-MoltenVK notes: load `libMoltenVK.dylib` from `@executable_path/../Frameworks` first; enable
-`VK_KHR_portability_enumeration` on the instance and `VK_KHR_portability_subset` on the device; create the surface with
-`VK_EXT_metal_surface` from SDL's Metal view on the main thread; `VK_EXT_full_screen_exclusive` is Win32-only.
-MoltenVK has no real framebuffer fetch, so self-reading draws are split with barriers. Compile Metal shaders at an
-older MSL version if the OS default compiles far slower.
+Compile Metal shaders at an older language version if the system's default compiles far slower. In the Xbox ports a pixel shader took about
+540 ms with the newest version and about 43 ms with 3.0 ([Xbox](platforms/xbox.md#6-renderer-nv2a-on-metal)).
 
-### MoltenVK status (checked 2026-11-29)
-
-Khronos has deprecated MoltenVK; it is now community best effort. The MoltenVK README recommends **KosmicKrisp** on
-Apple Silicon, and KosmicKrisp ships in the macOS Vulkan SDK. This is a risk for every port on the Vulkan path (PS2 and
-Xbox 360 ports here). MoltenVK remains recommended for Intel Macs and iOS. Mitigations: **pin the MoltenVK version** (a release ships the exact dylib it was tested with; do
-not take whatever the Mac has), record it in the port's README and notices, and plan a **migration check** before each
-release: run the smoke gate and the known-problem scenes with the current KosmicKrisp driver and compare against the pinned
-MoltenVK. The Metal-direct Xbox ports are not affected. Not verified: how well our ports run on KosmicKrisp.
+**Only if a borrowed renderer still needs Vulkan** (older ports did, through MoltenVK): load `libMoltenVK.dylib` from
+`@executable_path/../Frameworks` first; enable `VK_KHR_portability_enumeration` on the instance and `VK_KHR_portability_subset` on the device;
+create the surface with `VK_EXT_metal_surface` from SDL's Metal view on the main thread. MoltenVK has no real framebuffer fetch, so draws that read
+their own target are split with barriers. Khronos has deprecated MoltenVK (checked 2026-11-29) and its README recommends KosmicKrisp on Apple
+Silicon: ship the exact library you tested, and plan the move to Metal.
 
 ## Retina and display size
 
@@ -78,6 +72,15 @@ MoltenVK. The Metal-direct Xbox ports are not affected. Not verified: how well o
 - Lay out in the size of the drawable texture you actually got (after `nextDrawable`), not a size read earlier: SDL
   resizes the layer on the main thread when going full screen.
 - With the display asleep no drawable is returned; compose into an offscreen texture when a screenshot switch is on.
+
+- **Leaving full screen:** if the port gave the window the whole panel through AppKit, SDL does not know and its resize finds nothing to change; the
+  window stayed 3456x2104 instead of 2560x1440. Set the content size and centre through AppKit too.
+- **HDR on a CAMetalLayer:** first set the extended colour space on the main thread, then change the pixel format to RGBA16Float. Keep highlights below the
+  screen's headroom (7 % below; 3 % cut them) and read the headroom again all the time, it follows the brightness. Without an extended space nothing
+  above white. Build the menu's shaders for both formats at start ([Xbox renderer](platforms/xbox.md#6-renderer-nv2a-on-metal)). Not judged by eye on
+  an HDR screen.
+- A variable called `link` clashes with the system's `link()` when a file that uses `CADisplayLink` is compiled.
+- A page printed to PDF can miss a picture that is still being decoded: wait for `decode()` of every picture.
 
 ## Shell and paths
 
@@ -113,7 +116,8 @@ older layout once. Test upgrades by copying a real folder into a throwaway `HOME
 
 Releases are not notarised in this model (marked unverified for any later change). On macOS 15 and later, right-click >
 Open no longer bypasses Gatekeeper: tell players to use **System Settings > Privacy & Security > Open Anyway**. Put this
-in the README and the DMG's read-me file.
+in the README and the DMG's read-me file. The steps with three pictures are in the template's `docs/troubleshooting.md`; the
+pictures (`docs/screenshots/macos/`) are the same files in every port.
 
 ## Free disk space
 

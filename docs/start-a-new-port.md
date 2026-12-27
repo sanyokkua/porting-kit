@@ -1,6 +1,6 @@
 # Start a new port
 
-The commands in order, for the original Xbox. Method: [process.md](process.md); platform facts:
+The commands in order, for the original Xbox; [the other platforms](#the-other-platforms-what-the-shared-code-gives) are below. Method: [process.md](process.md); platform facts:
 [platforms/xbox.md](platforms/xbox.md). Do the research and disc facts first ([preparation.md](preparation.md)).
 
 ```sh
@@ -48,16 +48,17 @@ installer/test.sh && overlay/tests/compile_check.sh
 tools/kit_check.py && tools/publish_check.sh
 ```
 
-## PS2 and Xbox 360: what the shared code gives
+## The other platforms: what the shared code gives
 
-`new_port.sh ... ps2|xbox360` pulls `common` and `vulkan`, and adds starter tools to adapt
-([../template/README.md](../template/README.md)).
+Steps 1 and 2 are the same everywhere. `new_port.sh` prints the next commands of its platform; the starter tools are listed in
+[../template/README.md](../template/README.md).
 
-| Reusable | From | Missing: the port brings it |
+| Platform | Shared code | The port brings |
 |---|---|---|
-| Overlay: core, input map, font, Dear ImGui; Vulkan backend and SDL3 adapter | `shared/common/overlay`, `shared/vulkan` | the options table and the host hooks |
-| Installer app, `install_steps.example.sh` | `shared/common/installer` | `installer/probe.py`, `install_steps.sh`, disc reader and copy step |
-| `assemble_app.sh`, icon shape | `shared/common/mac` | the build on the player's Mac, the icon from the disc; `assemble_app.sh` needs `libSDL2`, so an SDL3-only port cannot use it as is |
-| `build_deps.sh` (SDL3, sdl2-compat) | `shared/common/tools` | it installs no SDL3 headers; other libraries |
-| Publish check, `kit_check.py`, `hitch_report.py`, their tests | `shared/common/tools`, `tests` | kit and DMG scripts (starters in `template/other/tools/`, weaker checks than Xbox's) |
-| nothing | | recompiler, runtime, kernel, renderer, sound, saves, step lock, engine tests |
+| **Xbox 360** (`xbox360`) | everything but the game: `common` and `xbox360` (runtime, Metal renderer, recompiler, disc tools, installer steps, tests) | `games/<id>/`: `game.json`, `recomp.toml`, `game.cpp`, hooks, the shader recipe. Order of work: [Xbox 360, section 1](platforms/xbox360.md#1-start-here-the-order-of-work) |
+| **PS2** (`ps2`) | the overlay and installer of `common`, and `shared/ps2` (translators, EE, IOP, SPU2, disc, memory card, Metal renderer). `new_port.sh` still pulls `common,vulkan`: commit, then pull again with `--layers common,ps2`, and set `OVERLAY_BACKEND` to `metal` before the include of `overlay.cmake` | `games/<id>/program.txt`, the reader of the game's display lists, the window, disc check, build and kit scripts ([its README](../shared/ps2/engine/ps2/README.md), [PS2](platforms/ps2.md)) |
+| **Windows PC, PS1** (`other`) | `common`; the engines are the layers `pc` and `ps1` ([where they are](shared-code.md#layers)) | the game's folder, disc check, build and kit scripts; on the PS1 the runtime too ([PC](platforms/pc.md), [PS1](platforms/ps1.md)) |
+| **another console** (`other`) | `common`: overlay on Metal, installer app, `assemble_app.sh`, publish check, `kit_check.py` | recompiler, runtime, kernel, renderer, sound, saves, step lock, engine tests |
+
+For an SDL3-only port: `tools/build_deps.sh --sdl3-only` brings SDL3 with its headers, and `"frameworks": ["libSDL3.0.dylib"]` in
+`game.json` tells `mac/assemble_app.sh` to put only that into the app. The starter DMG and kit scripts of `ps2` and `other` check less than those of the Xbox layers.

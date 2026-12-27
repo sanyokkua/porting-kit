@@ -1,8 +1,35 @@
 # Engine: EA Seattle NFS II engine (Need for Speed II, PlayStation, 1997)
 
-One game ported on it: Need for Speed II (PS1, SLUS-00276). Game page: [../games/nfs2-ps1.md](../games/nfs2-ps1.md).
-Platform: [../platforms/ps1.md](../platforms/ps1.md). Facts read on that disc 2026-12-05; addresses are for that
-executable only.
+Three generations of it are ported on two platforms:
+
+| | PlayStation | PC |
+|---|---|---|
+| Need for Speed II | [nfs2-ps1](../games/nfs2-ps1.md) | [II SE](../games/nfs2-se-pc.md) |
+| Need for Speed III | [nfs3-ps1](../games/nfs3-ps1.md) | [nfs3-pc](../games/nfs3-pc.md) |
+| High Stakes | [nfs4-ps1](../games/nfs4-ps1.md) | [nfs4-pc](../games/nfs4-pc.md) |
+
+Porsche Unleashed is another program on each platform ([PS1](../games/nfs5-ps1.md), [PC](../games/nfs5-pc.md)). Platforms: [PS1](../platforms/ps1.md),
+[PC](../platforms/pc.md). Except for the next section, all facts are of Need for Speed II (PS1, SLUS-00276), read on that disc 2026-12-05; addresses
+are for that executable only.
+
+## What the generations have in common, and where they differ
+
+- **The race runs steps of 1/64 s from a timer and draws between them.** So the picture rate can rise without changing the race. How often a step
+  brings new motion differs, and that decides whether pictures between steps help:
+
+  | Game | Steps a second | What moves how often |
+  |---|---|---|
+  | NFS II (PS1) | 63.8 | every step |
+  | NFS II SE (PC) | 32.5, each taken in two halves | every half: about 65 new pictures |
+  | NFS III (PS1, PC) | 64 | every step |
+  | High Stakes (PS1) | 64 | every step |
+  | High Stakes (PC) | 64, in pairs on a 32 Hz tick | cars and camera only 32 times a second |
+
+- **16:9 is done at the camera's own matrix,** before the game chooses sections and objects: NFS II `0x800bc324`, NFS III `0x800f7ab4` (row X). In
+  High Stakes scaling the stored matrix does nothing for the chase view: scale the output of the function that builds the view (`0x80085a2c`).
+- **Near polygons are cut in space enlarged four times** in NFS III and High Stakes (PS1): depths taken there are four times too large
+  ([NFS III](../games/nfs3-ps1.md#since-020)).
+- The PC versions swap pictures as fast as they can in menus, and count menu time in passes in some places: pace them ([PC notes](../platforms/pc.md)).
 
 ## Identity and how to recognise it
 

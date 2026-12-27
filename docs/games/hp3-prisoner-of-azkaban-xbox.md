@@ -5,13 +5,13 @@
 | Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
 | Engine | EA UK in-house engine (Tb = audio library): [ea-uk-tb-hp3](../engines/ea-uk-tb-hp3.md) |
 | Region / edition | USA, plain XISO |
-| Built on | 0.2.0: the [Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) port's tree (engine, overlay, installer). 0.1.x: the [Chamber of Secrets](hp2-chamber-of-secrets-xbox.md) tree. References [MiddleDucky/HP-POA-Xbox-Recomp](https://github.com/MiddleDucky/HP-POA-Xbox-Recomp) `2c2fb7b` (MIT; same XBE) and [Barthes-Recompiled/HP3-Recompiled](https://github.com/Barthes-Recompiled/HP3-Recompiled) `ecd59ad` (MIT; address map in `port/DEVELOPING.md`) |
+| Built on | the kit's shared Xbox code since v0.2.1. 0.2.0: the [Sorcerer's Stone](hp1-sorcerers-stone-xbox.md) port's tree (engine, overlay, installer). 0.1.x: the [Chamber of Secrets](hp2-chamber-of-secrets-xbox.md) tree. References [MiddleDucky/HP-POA-Xbox-Recomp](https://github.com/MiddleDucky/HP-POA-Xbox-Recomp) `2c2fb7b` (MIT; same XBE) and [Barthes-Recompiled/HP3-Recompiled](https://github.com/Barthes-Recompiled/HP3-Recompiled) `ecd59ad` (MIT; address map in `port/DEVELOPING.md`) |
 | Public repo | github.com/sanyokkua/hp3-poa-xbox-port |
-| Latest release | v0.2.1, 2026-12-24 (the shared code of the kit). Before: v0.2.0, 2026-12-23. 0.1.0 2026-11-25, 0.1.1 11-26, 0.1.2 11-28 |
+| Latest release | v0.2.2, 2026-12-27 (picture and sound settings, experimental HDR, the black screen in a movie fixed, a rare freeze after New Game fixed). Before: v0.2.1, 2026-12-24 (the shared code of the kit). v0.2.0, 2026-12-23. 0.1.0 2026-11-25, 0.1.1 11-26, 0.1.2 11-28 |
 
 **Status 2026-12-23 (0.2.0):** the port is on the kit: shared engine, menu and installer, step lock, experimental wide
 picture and 60 fps, new Skip Cutscenes. New Game, the Hogwarts Express and into Hogwarts were played with saving and
-loading. The owner played the final build for 27 minutes that day (60 fps, Screen; many level loads, two saves): no faults.
+loading. The final build was played for 27 minutes that day (60 fps, Screen; many level loads, two saves): no faults.
 The game has not been played from start to finish. **One crash is not explained** (sound decoder, level load, that
 morning): the release holds a guard, see Open.
 
@@ -75,7 +75,7 @@ Rows marked 0.1.x describe fixes of the old engine; 0.2.0 carries their renderer
 | 51 fps, 170-600 ms hitches (0.1.x) | shader compile | MSL 3.0: 43 ms vs 540 ms; worst first-run frame 5.5 s to 176 ms |
 | Shadows on walls and ceilings; no lock-on ring; light smears | immediate mode: inline/`SET_VERTEX` batches drawn as screen positions, `SET_VERTEX_DATA4F(3)` ignored, batches under 3 vertices dropped | executor fixes; found with a draw log and a dump of the fade mask |
 | Orange skin and dark robes blinking (Malfoy) | one image on two texture stages is squared; the shared repeated-layer matcher also compared pitch, size and palette fields that a DXT image never reads | matcher fixed, `nv2a_mtl_set_repeat_layer_fix(1)`; off 5 of 8 shots orange, on 8 of 8 normal. What switches the second layer on: unknown |
-| "(" glyph on Options rows | the text texture is narrower than the drawn span and wraps | hook on `_ftol` in the text-field builder |
+| "(" glyph on Options rows | the text texture (128 texels) is narrower than the drawn span (139) and wraps; the lift is equal to the original | hook on `_ftol` in the text-field builder |
 | Subtitles cut | P8 textures rewritten in place not re-uploaded | hash every byte |
 | Library rug cut | polygon offset slope vs render scale | slope x render scale |
 | Rug and plank cut along a line; flat close-ups | depth clamped per vertex; near-plane cull with ZCLAMP_EN = CULL | per pixel clamp; pixel cull |
@@ -88,7 +88,8 @@ Rows marked 0.1.x describe fixes of the old engine; 0.2.0 carries their renderer
 | Extra picture delay that only grew | the shared pacing added a refresh per late picture and never took one back | it shrinks again: submit to display p50 41.4 to 24.8 ms |
 | Installed game slowed to about 40 fps after half a minute | App Nap on a window nobody sees | App Nap off |
 | A movie could stay black (waits for the even TV field) | the lift dropped D3D's read of port `0x80C0` (field pin) | the pin turns at each vblank |
-| Sound about 0.1 s late after a skip | the skip filled the output queue faster than it played | queue emptied at the end of the skip |
+| Sound about 0.1 s late after a skip | the skip filled the output queue faster than it played (29-31 of 32 blocks) | queue emptied at the end of the skip (4-7 blocks) |
+| Picture stands still for good after New Game (1 of 13 starts) | the music library's guard relies on thread priority: the release did nothing, the freed memory was played on | `music_gate.c`: the call waits for the timer function; forced 9 of 9 failed before, 0 of 18 after ([Xbox page](../platforms/xbox.md#threads-locks-and-events)) |
 | Rebuild asked for the disc again (0.1.x) | the check wanted a folder this disc lacks | 0.2.0 installer checks this game's folders |
 | Floor shadow looks faint; floor blotches | 10-15 % darkening, matching xemu frames; blotches are the game's character shadows | no change (not checked on a console) |
 
@@ -120,7 +121,7 @@ display's 33.3 ms slot (30 ms tried) made every step shown, so the skip ran at n
 
 ## Settings overlay rows shipped (0.2.0)
 
-Proof per row is in the port's `docs/settings-audit.md`. See [settings overlay](../settings-overlay.md).
+Proof per row is in the port's `docs/settings-audit-hppoa.md`. See [settings overlay](../settings-overlay.md).
 
 | Page | Rows (default) |
 |---|---|
@@ -179,12 +180,13 @@ loudness was not measured in 0.2.0.
 - **The crash of 2026-12-23** (once, level load). The EA-XA decoder (`0x159640`, step `0x159740`, voice loop `0x156990`)
   read at `0xBF363185`, which is the y of a vertex normal in a mesh of the scene package just read. A read pointer
   (`decoder+0xA0`) overwritten in mid-packet gives the same registers (3 of 6 planted faults). Ruled out by test: a bad
-  chunk offset at the first packet, a voice left on a dead player. Best explanation, **not proven**: the wide view's side
-  pose put old bone bytes back into memory that a load had given to the music stream meanwhile. Closed since: one thread
+  chunk offset at the first packet, a voice left on a dead player. Two explanations fit, **neither is proven**: the freed music memory of the
+  New Game stop above (a stream that plays on reads what a load wrote there), or the wide view's side
+  pose that put old bone bytes back into memory a load had given to the music stream. Both are closed: the music gate; one thread
   owns the pose, no guest thread runs in it, the bones' owner is checked before anything is put back. More than 90
-  loads of the room and the final play test: no crash.
+  loads of the room and 27 minutes of play: no crash.
 - The guard (`sound_guard.c`): a decoder about to read outside memory plays silence for that packet and logs `[sound]`.
-  It is not the fix.
+  It is not the fix, and it checks only the first 15 bytes of a read.
 - Play the whole game; spells, fights and the Carpe Retractum pull; lip sync at 60.
 - Input lag from pad to screen is not measured. Press to first movement is 1-2 pictures at 30 (the game reads the pad
   after the character update).
@@ -192,4 +194,5 @@ loudness was not measured in 0.2.0.
   lighting, not proven.
 - Wide picture, found in review and not checked: movie sides may keep an old frame, some front-end triangles may pass
   the 4:3 middle, one frame may have the old shape when Picture changes.
-- Replays: 3 of 8 read the pad once less at boot and ended with another player hash. PAL; specular lighting and LOD bias.
+- Replays: 23 runs fell into groups by the lock's phase inside a 10 ms tick at the chapter start, which follows the number of pictures the front end
+  showed; compare within a group. 3 of 8 read the pad once less at boot and ended with another player hash. PAL; specular lighting and LOD bias.

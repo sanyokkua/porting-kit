@@ -15,20 +15,16 @@ Phases, the play-test loop, working rules and the after-session routine. Strateg
 - Own code first, MIT target: write it ourselves where we can, keep credits only for code we really use
   ([principles.md](principles.md#3-our-own-code)).
 - Original assets only. Engine fixes and optional tweaks are fine.
-- Same UX in every port: the installer and overlay of [principles.md](principles.md), player folder, logs, README
-  structure. Until they are migrated, ports on the SpeedBreaker Xbox 360 runtime keep its own menu (same keys) and
-  `settings.toml`. Their player folder is
-  `~/Library/Application Support/SpeedBreaker <Game>/` for ProStreet and Undercover, and
-  `~/Library/Application Support/<full game title>/` (`game/`, `save/`, `settings.toml`, `logs/`, `build/`) for the Harry
-  Potter Xbox 360 ports ([platforms/xbox360.md](platforms/xbox360.md)).
+- Same UX in every port: the installer and overlay of [principles.md](principles.md),
+  [player folder](project-structure.md#5-player-folder), logs, README structure.
 - Test in a throwaway `HOME` or player folder; copy saves, never write to the tester's own.
-- Git: small commits; push over SSH only after the maintainer approves; release only on their go-ahead.
+- Git: small commits; push over SSH and release only after the maintainer's explicit approval.
 
 ## Phases
 
 | Phase | Done when | Notes |
 |---|---|---|
-| 0. Research | Base chosen, references listed | Look for a recomp of this exact game, a port of the same upstream, a public recomp with addresses (PAL or NTSC?). Use parallel read-only agents with `gh api`. Method and dossier: [preparation.md](preparation.md); ranking: [strategy.md](strategy.md). |
+| 0. Research | Base chosen, references listed | The base is the kit's shared code. Look for references (facts and ideas, no code): a recomp of this exact game, a port of the same engine, a public recomp with addresses (PAL or NTSC?). Use parallel read-only agents with `gh api`. Method and dossier: [preparation.md](preparation.md); ranking: [strategy.md](strategy.md). |
 | 1. Disc facts | Hashes, title id, sections, SDK version noted | Note which region the references use. Plan the disc check: whole-file hash versus section digests (media patches change `.text` bytes between dumps). Identification checklist: [preparation.md](preparation.md). |
 | 2. Generate | 0 fatal errors, 0 unhandled | Iterate the survey: jump tables, missed functions, unknown opcodes. Write instruction tests for every recompiler patch. Concepts: [recompiler-and-runtime.md](recompiler-and-runtime.md); tools and the "used and unused code" acceptance test (N seconds, zero unresolved indirect calls): [reverse-engineering.md](reverse-engineering.md). |
 | 3. Build and link | The binary starts | Weak no-op definitions for optional hooks (Mach-O). |
@@ -38,13 +34,16 @@ Phases, the play-test loop, working rules and the after-session routine. Strateg
 | 7. Features | Overlay rows, tweaks | Frame rate, widescreen, skips: only with a test that reaches the scene. Resolution Scale: measure the game's base render size at 1x, record the scale table in the game doc, and let the help name each step's size and the best step for the display ([settings-overlay.md](settings-overlay.md#resolution-scale-2026-12-17)). |
 | 8. Release | DMG, clean install, docs, tag | [release-and-installer.md](release-and-installer.md). |
 
-Reuse first: start from the nearest finished port (same platform stack, else same host). Copy and retarget names.
+Reuse first: `new_port.sh` brings the shared code; hooks, rows and tests to look at are in the nearest finished port
+([strategy.md](strategy.md#reuse-the-nearest-finished-port)).
 
 **Gates as milestones (the generic-recompiler PS2 port used them):** A generate and compile; B headless menu, same frames
 in 3 runs (the determinism gate); C the GPU backend against the reference emulator; D play to a chosen early scene;
 E DMG to installed app. Pin each gate's settings: a gate counted in presents changes when defaults change.
 
 ### How long it took (calendar dates, one agent-driven session series per port)
+
+First versions of November 2026, most of them built on other projects' code. The ports on the kit's own runtimes came in December.
 
 | Port | Start | First release or state | Notes |
 |---|---|---|---|
@@ -104,6 +103,7 @@ If a fix cannot be reached by a scripted test, say so and ask for a save at that
 1. Add what was learned to the matching file under `docs/` (game facts in `docs/games/` and `docs/engines/`, stack
    lessons in `docs/platforms/`, generic lessons in [lessons-learned.md](lessons-learned.md) or [pitfalls.md](pitfalls.md)),
    per the index in [README.md](README.md). New symptom/cause pairs go in [top-issues.md](top-issues.md).
-2. Update the port repo's own `docs/PORTING.md` (the step-by-step log) and its CHANGELOG.
+2. Update the port's own documents: which one for which change is in
+   [documentation-standard.md](documentation-standard.md#10-keeping-them-current).
 3. Update the status table (see [games/README.md](games/README.md)).
 4. Remove test runs, logs, temporary installs and worktrees; keep build, release, dependency and play folders.
