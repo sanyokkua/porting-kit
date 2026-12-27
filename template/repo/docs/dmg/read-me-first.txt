@@ -9,13 +9,13 @@ disc image (.iso) of @GAME_TITLE@ for the @PLATFORM_NAME@ (TODO(port): region).
    scroll down and click "Open Anyway" next to the installer, then confirm.
 2. Apple's Command Line Tools are needed. If they are missing, the installer stops and says so: open Terminal, type
    xcode-select --install   and wait until it has finished. Then press "Try again" in the installer.
-3. Choose your disc image. The installer copies and checks the game's files to
+3. Drop your disc image on the window, click Continue, check the folders and click Install. The installer copies and checks the game's files to
    ~/Library/Application Support/@GAME_TITLE@, translates the game's program and compiles it on your Mac
    (once; how long it takes: TODO(port)).
 4. "@GAME_TITLE@" is put in Applications and opens. Play it from there from now on.
    Settings menu: Back + Start on a controller, F1 (fn+F1 on a MacBook) or Cmd+,.
 
-The installer is not a launcher: the game runs without it. If you copied it somewhere, it is safe to delete. To update or
-remove the game later, open the installer from this disk image (or a newer one) again.
+The installer is not a launcher: the game runs without it. If you copied it somewhere, it is safe to delete. To update,
+download the newer one, open its installer and choose Rebuild. To remove the game, open the installer and choose Remove.
 
 This DMG holds no game code and no game data. Details, credits and the source: https://github.com/@GITHUB_USER@/@REPO@

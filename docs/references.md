@@ -23,9 +23,9 @@ Game status lives in [games/README.md](games/README.md).
 ## Original Xbox: recompilation and upstream ports
 
 - [sp00nznet/xboxrecomp](https://github.com/sp00nznet/xboxrecomp): the x86 lifter and runtime under every Xbox port here.
-- [antoxa2584x/nfsu1-sw](https://github.com/antoxa2584x/nfsu1-sw): base of the NFSU1 port.
-- [antoxa2584x/nfsu2-sw](https://github.com/antoxa2584x/nfsu2-sw): base of nfsu2-ios.
-- [myUdav4iik/nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios): Apple host and Metal renderer; base of the NFSU2 engine tree.
+- [antoxa2584x/nfsu1-sw](https://github.com/antoxa2584x/nfsu1-sw): base of the NFSU1 port until 2026-12.
+- [antoxa2584x/nfsu2-sw](https://github.com/antoxa2584x/nfsu2-sw): base of nfsu2-ios; Linux and Switch.
+- [myUdav4iik/nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios): Apple host and Metal renderer; base of the Xbox engine tree until 2026-12.
 - [LeoDeadware/NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware): engine patches and the build-on-the-player's-Mac installer model.
 - [bystritskiy/reUndr-ps5](https://github.com/bystritskiy/reUndr-ps5), [reUndr2-ps5](https://github.com/bystritskiy/reUndr2-ps5): the same lifts aimed at PS5; the idea of a disc check by section digests.
 - [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp): HP1 on Windows; game fixes and addresses (PAL).

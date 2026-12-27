@@ -11,7 +11,7 @@
 
 **Status 2026-12-23 (0.2.0):** the port is on the kit: shared engine, menu and installer, step lock, experimental wide
 picture and 60 fps, new Skip Cutscenes. New Game, the Hogwarts Express and into Hogwarts were played with saving and
-loading. The owner played the final build for 27 minutes that day (60 fps, Screen; many level loads, two saves): no faults.
+loading. The final build was played for 27 minutes that day (60 fps, Screen; many level loads, two saves): no faults.
 The game has not been played from start to finish. **One crash is not explained** (sound decoder, level load, that
 morning): the release holds a guard, see Open.
 
@@ -120,7 +120,7 @@ display's 33.3 ms slot (30 ms tried) made every step shown, so the skip ran at n
 
 ## Settings overlay rows shipped (0.2.0)
 
-Proof per row is in the port's `docs/settings-audit.md`. See [settings overlay](../settings-overlay.md).
+Proof per row is in the port's `docs/settings-audit-hppoa.md`. See [settings overlay](../settings-overlay.md).
 
 | Page | Rows (default) |
 |---|---|

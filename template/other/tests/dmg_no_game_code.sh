@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
 # The players' DMG holds no game code and no game data. Fails on:
 #   - the disc's files by name (executables, archives, movies, images: the list below) or the recompiled code by name
 #     (ppc_recomp.*, recomp_*.c but a hand-written recomp_manual.c, recomp_dispatch*, ppc_func_mapping.cpp...) or the game's
@@ -13,7 +15,7 @@
 #   - a repo with several games (games/<id>/game.json): a ready game without its kit/games/<id>/game.json in the app
 #   - this Mac's home folder path (the builder's)
 # Extracted from github.com/sanyokkua/nfsu2-xbox-port's and github.com/sanyokkua/hp7-dh-part2-x360-port's
-# tests/dmg_no_game_code.sh (GPL-3.0-or-later; themselves from the PS2 port's and NFSU2Deadware's, MIT).
+# tests/dmg_no_game_code.sh (themselves from the PS2 port's and NFSU2Deadware's, MIT, LeoDeadware).
 #   tests/dmg_no_game_code.sh <dmg> [<disc dir>...]      (one extracted disc folder per game in the DMG)
 #
 # TODO(port): set DISC_DIR and MAIN_EXE_NAME for this game, add its extensions and generated names to the name list, check the

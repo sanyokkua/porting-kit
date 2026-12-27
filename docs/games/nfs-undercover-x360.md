@@ -5,10 +5,35 @@
 | Platform | Xbox 360, see [Xbox 360 notes](../platforms/xbox360.md) |
 | Engine | EA Black Box: [nfs-blackbox](../engines/nfs-blackbox.md) |
 | Region / edition | USA (En, Fr, Es) |
-| Built on | a clone of the [ProStreet](nfs-prostreet-x360.md) tree (SpeedBreaker runtime + XenonRecomp), standalone repo with full history |
-| Public repo | github.com/sanyokkua/speedbreaker-undercover |
-| Latest release | undercover-v0.1.3, 2026-11-28 (Deathly Hallows Part 2 backports, AA help text fix). First release undercover-v0.1.0, 2026-11-18 |
-| Distribution | prebuilt binaries (not yet on the installer model) |
+| Built on | new port: the kit's Xbox 360 layer and Metal, repo `nfs-undercover-xbox360-port`, not released. Old port: a clone of the [ProStreet](nfs-prostreet-x360.md) tree (SpeedBreaker runtime + XenonRecomp), standalone repo with full history |
+| Public repo | none of the new port yet. Old port, reference only: github.com/sanyokkua/speedbreaker-undercover |
+| Latest release | none of the new port. Old port: undercover-v0.1.3, 2026-11-28 (Deathly Hallows Part 2 backports, AA help text fix). First release undercover-v0.1.0, 2026-11-18 |
+| Distribution | the installer builds the game from the player's disc. Old port: prebuilt binaries |
+
+## The new port on the kit's own layer (in work since 2026-12-24)
+
+Built on the kit's Xbox 360 layer and Metal, not on the tree described below. Everything after this section is about the old one.
+
+- 119,419 functions, 920 jump tables, no unknown instruction. Two tables needed `analyse.py`'s wider search for their bound (0x8291FE44, 0x82B140BC).
+- World steps of exactly 1/60 s, two a picture. Told in three places: frame 0x82617660, quantiser 0x8262F438 (called from 0x826176A0; ticks 0x831EB71C,
+  seconds 0x832652F8), world 0x8279DFF0 (rest 0x831EBE50). At most 4 steps a frame. Byte 0x831EB7B1: frames of 1/15 s, leave them alone.
+- 1280x720 at 4x MSAA in three tiles of 256 rows. A scene begins with a clear whose scissor is open: it does not tell the tile's size.
+- The disc names all it draws with, in archive 0: `EFFECTS\EFFECTSLIBRARY.BIN` (92 effects, 477 passes: shader functions, and blend, depth and raster states by name),
+  `EFFECTS\USAGESLIBRARY.BIN` (vertex layouts), record 0x55483C87 (604 shaders by name). Compare names in lower case. The values behind the state names are not there.
+- Shader containers are of 2008 (`0x102A11xx`). No memory export, no vertex textures. Alpha to mask is used.
+- The sound library drives the XMA registers itself (0x7FEA1800 at start).
+- Reached: from the first police chase into the open city, races, police, garage and saves (2026-12-25). Later missions were not tried.
+
+2026-12-25, further facts of the new port (USA default.xex):
+
+- The front end is the renderer's list 10 (0x827699A8, r5 = 10), pixels of 1280x720 with one matrix; scale it there for other screen shapes. Films do not go
+  through it: 0x8275F080 draws them with 0x82761310 (left, top, width, height in clip units).
+- Three shadow maps of 1024x1024 (surface pitch 1040) are copied each frame. At 3x those copies cost about 6 of 20 ms on an M1 Pro; drawn at most twice
+  larger, the first chase went from 40-54 to 60 pictures a second.
+- The world's step is 0x8279DEC0, the world's time 0x831BB268. The scripts' functions (group "Game") drive a car for tests: ForceAIControl 0x825B1B18,
+  PlayerSteer 0x825B26F8, PlayerGas 0x825B2760, PlayerBrake 0x825B27C8. A scripted drive is equal step by step at 30 and 60 for 30 s, then traffic differs, as
+  it does between two runs at 30.
+- Ambient occlusion from the depth buffer does not fit: glass and smoke are in the scene before it could be added.
 
 ## Disc and XEX facts
 
@@ -75,4 +100,20 @@ races and free roam (the console runs it at 30).
   copies, vertex copies, scaled fuse, occlusion, untiled rendering, upscaling. Frame dumps hide it. Suspect game-side
   concurrency (render thread + render jobs).
 - Smoke soft-particle depth still looks off.
-- Never played start to finish; split screen not looked at; installer model not done.
+- Never played start to finish; installer model not done.
+
+## Shadows of buildings after the garage (2026-12-25, solved)
+On loading a map section 0x82754590 joins its buildings into pieces that only the shadow maps draw (list at 0x831EBDAC, drawn by 0x82754C30, removed by
+0x82754998) and sets 0x04000000 in each joined instance's flags; 0x82847948 skips such instances in the shadow views 30 to 32. After the garage the sections are
+joined again while models are still missing: those are left out but keep the old mark, and nothing draws their shadow (section 2045: 10 of 43 joined). The port
+clears the marks before each joining. Unverified: whether a console loses them too.
+
+## Speed on an M1 Pro (2026-12-25)
+Open city with the game's own driver: 3x 60 pictures a second (14 ms of graphics work), 3x with 2x anti-aliasing 60, with 4x 57, 5x 32. Soft edges (alpha to mask) are a
+grid of dots above 1x until anti-aliasing is on.
+
+## Ending films and scenes (2026-12-25)
+Films: the player's update 0x82869088 asks once a picture whether the film is over (r30 at 0x82869184); a yes takes the way of the last picture, for every film.
+The game's own switch for unseen films (byte 0x831EB83F) leaves out the film after an escape. Scenes drawn by the game (NISActivity, pointer 0x8370D7C0 minus 64,
+state +808, play object +972 with time +44 and end +52): the clock 0x827AD9D8 reads the time base (last time 0x8374A804) and can be run on in steps of 10 ms within
+one picture. Many times the speed over many pictures is wrong: the physics drag the cars. The sound stream (+2264) keeps its own time: stop it with 0x82292610.

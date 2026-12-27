@@ -16,7 +16,8 @@ Shared topics: [top issues](../top-issues.md), [settings overlay](../settings-ov
 | Hot Pursuit 2 | PS2 | the `bWare` engine, "Underground's ancestor" |
 | Underground | Xbox | a fork of the Underground 2 software port, same `NFSU2_*` glue names |
 | Underground 2 | Xbox | the reference Xbox port: xboxrecomp lift plus an Apple host and a Metal NV2A backend |
-| (Most Wanted, Carbon) | Xbox 360 | not ported here; SpeedBreaker: Carbon is the upstream of the next two |
+| [Most Wanted](../games/nfs-most-wanted-x360.md) | Xbox 360 | on the kit's own runtime (2026-12-24) |
+| (Carbon) | Xbox 360 | not ported here; SpeedBreaker's Carbon is the upstream of the next two |
 | ProStreet | Xbox 360 | Carbon's engine one year on; Carbon's hooks found again by fingerprinting |
 | Undercover | Xbox 360 | ProStreet's successor; ProStreet's tree cloned |
 
@@ -108,7 +109,7 @@ Shared lessons:
    59.0 fps under load (A/B on the same machine). `NFSMW_WAKE_ALL=1` restores the broadcast for A/B.
 9. **A wide view can change the race.** In NFSU2 (Xbox) the game handles traffic it can see differently, so Hor+ changes
    races slightly while physics stay the same. Keep the game's own view as the default and mark the wide view as an
-   option (owner decision 2026-12-16).
+   option (decision 2026-12-16).
 10. **A 60 fps mode changes the feel, not only the speed:** NFSU2 cars took about 3 to 6 % longer to reach 60 and
     100 km/h in the benchmark race, because the physics steps are half-length. Say so in the setting's help.
 11. **The race start moves with load timing** (a fraction of a moment either way), so traffic can differ between runs
@@ -124,8 +125,10 @@ Shared lessons:
 | Hot Pursuit 2 (PS2) | [page](../games/nfs-hot-pursuit-2-ps2.md) | github.com/sanyokkua/nfs-hp2-ps2-port |
 | Underground (Xbox) | [page](../games/nfs-underground-xbox.md) | github.com/sanyokkua/nfsu-xbox-port |
 | Underground 2 (Xbox) | [page](../games/nfs-underground-2-xbox.md) | github.com/sanyokkua/nfsu2-xbox-port |
-| ProStreet (Xbox 360) | [page](../games/nfs-prostreet-x360.md) | github.com/sanyokkua/speedbreaker-prostreet |
-| Undercover (Xbox 360) | [page](../games/nfs-undercover-x360.md) | github.com/sanyokkua/speedbreaker-undercover |
+| Most Wanted (Xbox 360) | [page](../games/nfs-most-wanted-x360.md) | nfs-most-wanted-xbox360-port (not public yet) |
+| Carbon (Xbox 360) | [page](../games/nfs-carbon-x360.md) | nfs-carbon-xbox360-port (not public yet) |
+| ProStreet (Xbox 360) | [page](../games/nfs-prostreet-x360.md) | nfs-prostreet-xbox360-port (not public yet) |
+| Undercover (Xbox 360) | [page](../games/nfs-undercover-x360.md) | nfs-undercover-xbox360-port (not public yet) |
 
 Other titles in the family (Shift, Hot Pursuit 2010) are other studios' engines (Slightly Mad, Criterion): the Xbox 360
 runtime carries over, game hooks and some renderer behaviour would be new work.

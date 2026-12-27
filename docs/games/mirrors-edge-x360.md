@@ -1,0 +1,47 @@
+# Mirror's Edge (Xbox 360)
+
+| | |
+|---|---|
+| Platform | Xbox 360, see [Xbox 360 notes](../platforms/xbox360.md) |
+| Engine | [Unreal Engine 3](../engines/unreal-3.md), version 3716; Direct3D of the June 2008 XDK |
+| Region / edition | USA; English, French, Spanish |
+| Built on | the kit's own 360 runtime and Metal, started 2026-12-24 |
+| Status, 2026-12-26 | training and first roof played, saves load, every chapter started; 60 at 2x, not at 3x on an M1 Pro; not released |
+
+The port's own `docs/games/mirrors.md` has the addresses and hooks, its `docs/PORTING-mirrors.md` the log. Here: what other ports can use.
+
+## Disc and program (measured)
+- Title id `45410850`; `default.xex` SHA-256 `a4e0b77e...`; image 0x82000000, entry 0x829FAB98; 53,972 functions, 432 jump tables, no unknown
+  instruction. 1,127 files, 5.8 GB.
+- The block table of the program's file is shorter than the size in its header: the end is zeros that must be there, else the game hangs after
+  the first picture.
+
+## Time step (measured)
+The engine measures each frame, waits for its own limit of 62 a second and moves everything by that time. It shows 30 only because the Direct3D device
+has a presentation interval of 2. At 60 the interval is 1; the port rounds each step to whole sixtieths and carries the rest, else things tremble.
+
+## Picture (measured)
+- Depth and base colour at 1280x720 with 2 samples, then see-through things at 1 sample, 16-bit float with exponent -3.
+- **People.** Their depth is drawn into the 2x picture, moved by a quarter pixel so that the console's sample 0 lies on the 1x pixel centre; the game
+  copies it, writes it back into a 1x depth and draws the colour where it is "nearer or equal". With Metal's own sample places whole triangles
+  fail: holes in arms and faces. `gpu_options.first_sample_centred`.
+- **Scene copies.** The scene is copied 12 to 17 times a picture, before each see-through thing that reads what is behind it. The game never reads the
+  copies in memory: `gpu_options.large_copies_unread` leaves them on the GPU.
+- Stencil and depth are cleared through a 4-sample layout of half the pitch, for the 2-sample and the 1-sample picture alike.
+- Subway, one of the heavy places, at 2x, 16x filtering, Ambient Occlusion Strong: 13.2 ms of graphics time a picture (M1 Pro, recorded frame).
+
+## Shaders
+697 packages hold them; the installer pairs them by material and mesh and makes about 29,600 pipelines. Two shaders of the program itself are in no
+package. The way: [Unreal Engine 3](../engines/unreal-3.md).
+
+## Sound (measured)
+Speech is in the centre channel only (the four dialogue groups have `VoiceCenterChannelVolume=1`). A two-speaker mix that takes the centre at 0.71
+makes it 2.7 dB quieter against the music than the console does: the kit takes it at full level.
+
+## Tests
+- `X360_COMMAND_LINE="<map>?game=TdGame.TdSpStoryGame?LoadCheckpoint=<name>"` starts any checkpoint; names in `Coalesced`, `Checkpoints=`. The training
+  is `Tutorial_p?game=TdGame.TdSpTutorialGame` and ignores checkpoints. Without the game type the picture stays white.
+- Drive by the game's own time: wall-clock scripts fail when the Mac is busy or loads.
+
+## Open
+60 at 3x; chapters played to their end; races; movies in other picture shapes.

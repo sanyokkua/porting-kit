@@ -7,7 +7,7 @@
 | Region / edition | USA, SLUS-00204 (Original and Greatest Hits), Redump disc 14125 |
 | Built on | no game-specific upstream; own recompiler and runtime on Beetle PSX hardware and a PCSX-ReARMed-derived HLE BIOS (pins in the port's `docs/upstream-patches/`) |
 | Public repo | `[nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile)` (a multi-game PS1 repo; this is its first game, folder `games/nfs1/`) |
-| Latest release | none; version 0.0.1, release candidate, not published (2026-12-04) |
+| Latest release | v0.1.0, 2026-12-09 (all five PS1 games) |
 | Port type | static recompile of the one PS-X EXE (1,837 functions, 0 interpreted); one multi-game installer DMG (5.2 MB) |
 
 ## Disc and executable facts
@@ -18,7 +18,7 @@
   Other boot names for other regions of the same game: `SLES_002.23`, `SLPS_003.27`, `SLPS_010.24` (not supported).
 - `SYSTEM.CNF`: `BOOT = cdrom:\SLUS_002.04;1`, TCB 4, EVENT 10. 785 files (755 in root, 30 in `/MOVIES`); no overlays.
   Formats and file lists: [engine page](../engines/ea-origami-nfs1.md).
-- Disc check in the port: SHA-1 of the boot executable, listed in `games/nfs1/disc.json`.
+- Disc check in the port: SHA-1 of the boot executable, listed in `games/nfs1/game.json`.
 
 ## Recompile
 
@@ -32,7 +32,7 @@ tail jump, the rest jump tables. Spike (recompiled vs interpreter): 1,373 identi
 
 See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Timing addresses are on the engine page.
 
-## What works (2026-12-04, play-tests by the repo owner and headless runs)
+## What works (2026-12-04, manual play tests and headless runs)
 
 - Boot, menus, loading, races (cockpit view driven by script and by hand), sound, movies' path not separately verified.
   Memory card: Save Records then, in a second boot, Load Records ("RECORDS LOADED"); a blank card says "RECORDS NOT
@@ -62,17 +62,17 @@ See the engine page's table: `0x800142a8` (loader), `0x8001819c` (race loop). Ti
 | Dithering Off ignored at start | row applied only when changed in the menu | apply at start (`NFSC_DITHER`) |
 | `interpreting 80010160` logged dozens of times | branch with `jr ra` in the delay slot | recompiled as an immediate return |
 | Five functions interpreted (`800aac34`, `800aac90`, `800ab0e8`, `800ab850`, `800ab9b8`) | jump-table base loaded through a move | the recompiler follows the base through `addu` |
-| 16:9: cars off the road or in the air at a distance, an oil derrick cut in half, roadside sliding when turning (owner's play-test) | the GTE widescreen hack narrowed only RotTransPers objects; track, terrain and sprites are projected on the CPU | camera-space X x 3/4 in `0x80045cc0`, `0x800458ac`, `0x800453fc` (engine page) |
+| 16:9: cars off the road or in the air at a distance, an oil derrick cut in half, roadside sliding when turning (play-test) | the GTE widescreen hack narrowed only RotTransPers objects; track, terrain and sprites are projected on the CPU | camera-space X x 3/4 in `0x80045cc0`, `0x800458ac`, `0x800453fc` (engine page) |
 | 60 fps: near road and roadside objects jump, "disassemble" when approached | the track slice (car +0x48, camera +0x3C) was not interpolated: old position drawn on the new slice's road | slice from the nearer step; blend test 108 -> 0 geometry mismatches in 300 fields |
 | A tear line in moving pictures | the game flips mid-field (also on hardware); a deferred flip showed half-drawn pictures | the field is read again at its end from the buffer shown last: 1 image per game picture |
-| 60 fps: the player's car blinks, most in the near chase view (owner's recording) | car `+0x3A0` (distance along the slice, places the camera) not interpolated with the slice | blended too; car-less pictures 13/100 -> 0/400 |
+| 60 fps: the player's car blinks, most in the near chase view (play-test recording) | car `+0x3A0` (distance along the slice, places the camera) not interpolated with the slice | blended too; car-less pictures 13/100 -> 0/400 |
 | 9 underruns in 2 min at 4x + 60 fps; FPS counter 41-53 | Beetle's GPU thread compiled out; App Nap | `HAVE_THREADS` + band lanes; latency-critical activity: 0 underruns |
 | 10 audio drops and a black screen at a windowed start | 58 fields end in a burst after the 1 s CD spin-up; pacing by the CPU clock | pace by each field's end: 0 drops |
 | "RECORDS SAVED", but the card file unchanged | HLE BIOS writes did not raise Beetle's card dirty count; the unforced save skipped them | forced save, flush on quit |
 | Texture warp on the road and cars; shaking vertices | integer screen coordinates; the track projected on the CPU, so GTE-only PGXP misses it | PGXP keyed by screen word, fed from the GTE and from hooks on six CPU projectors (engine page): warp gone on road and car |
 | A live texture-filter change crashed (MoltenVK) | renderer settings applied mid-frame | applied at field end |
 | Exit 139 on every quit with the hardware renderer | SwanStation's context freed by static destructors after the instance | explicit `swan_shutdown()` before the instance |
-| Saved Internal Resolution 4x ignored until changed in the menu (owner) | read before `settings.ini` was loaded: every start ran at 1x | read when the game thread starts |
+| Saved Internal Resolution 4x ignored until changed in the menu | read before `settings.ini` was loaded: every start ran at 1x | read when the game thread starts |
 
 ## Settings overlay rows (settings audit, 2026-12-04)
 
@@ -129,7 +129,7 @@ fields got a picture, so the GPU draws 2x faster (and renders count a quarter of
 - Hardware renderer: split screen not checked; a thin seam on a guard rail with precise vertices.
 - 60 fps: split screen, traffic/cops and replays not checked.
 - Widescreen: split screen and other tracks not checked; cockpit, mirror frame, dashboard and HUD stay 2D stretched.
-- The owner's other reports, judged original PS1 behaviour, not changed: objects switching level of detail as they
+- The other reports, judged original PS1 behaviour, not changed: objects switching level of detail as they
   come closer, polygons cut at the near plane. (Texture warp and vertex jitter: precise vertices, above.)
 - Link-cable 2P and movies not verified in this port.
 - The other discs of the family (NFS II, III, High Stakes, Porsche Unleashed) have their own pages and ports in the same repository.
