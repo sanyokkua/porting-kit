@@ -10,22 +10,22 @@ Related: [project-structure.md](project-structure.md), [release-and-installer.md
 
 | Rule | Why |
 |---|---|
-| **Target: MIT.** Code that is fully ours is MIT (`SPDX-License-Identifier: MIT` at the top of each file). A port stays **GPL-3.0-or-later** while it holds vendored GPL code, and lists those GPL blockers in `docs/PORTING.md`. | The most open licence we can reach, so anyone can reuse our code ([principles.md](principles.md#4-licence-target-mit)). Some upstreams are GPL-3.0 (SpeedBreaker, PS2Recomp), others are MIT (xboxrecomp, XenonRecomp, NFSU2Deadware). MIT files and permissive code (MIT, BSD, Zlib, Apache-2.0, ISC) can sit in a GPL project. |
-| **New dependencies are permissive.** | A GPL or LGPL dependency needs a written reason in `docs/PORTING.md`. |
+| **Target: MIT.** Code that is fully ours is MIT (`SPDX-License-Identifier: MIT` at the top of each file). A port stays **GPL-3.0-or-later** while the game app or our own sources contain GPL code, and lists those GPL blockers in `docs/PORTING-<id>.md`. A build tool of its own with a GPL part (the Xbox 360 recompiler) keeps its licence and does not change the port's; `NOTICE` says so. | The most open licence we can reach, so anyone can reuse our code ([principles.md](principles.md#4-licence-target-mit)). Some upstreams are GPL-3.0 (SpeedBreaker, PS2Recomp), others are MIT (xboxrecomp, XenonRecomp, NFSU2Deadware). MIT files and permissive code (MIT, BSD, Zlib, Apache-2.0, ISC) can sit in a GPL project. |
+| **New dependencies are permissive.** | A GPL or LGPL dependency needs a written reason in `docs/PORTING-<id>.md`. |
 | Keep the **licence text and credit of code we really use**. | MIT, BSD, Apache and LGPL all require it. Ideas and public facts need neither (section 3). |
 | **Original assets only.** | No game data in the repo or the release. Your own fonts, icons and screenshots, or ones with a licence you can show. |
 | **No game code** in any commit or release. | The installer builds from the player's own disc ([release-and-installer.md](release-and-installer.md)). |
-| **Say who made what.** | Credits are cheap and keep upstream projects visible. |
+| **No code, no credit.** A project or person is named only while something of theirs is in the port: code, a library, a font. Each credit says where. (decided 2026-12-25) | A credit then means something, and the list shows what still stands between a port and MIT. |
 
 ## 2. Files every repo has
 
 | File | Content |
 |---|---|
-| `LICENSE` | The GPL-3.0 text. |
-| `NOTICE` | Copyright line, GPL notice, who the code comes from, installer-model credit, LGPL source offer, the legal notice (section 4). |
-| `THIRD_PARTY_NOTICES.md` | A table of every third-party project: name and copyright, what it does here, licence, link to the text in `LICENSES/`. Split into runtime/recompiler, compiled into the game, libraries in the app, the installer. |
-| `LICENSES/` | One text per dependency, named `<SPDX>-<project>.txt` as in the finished ports (`MIT-NFSU2Deadware.txt`, `MIT-imgui.txt`, `Apache-2.0-Roboto.txt`, `LGPL-2.1-xemu.txt`, `BSD-capstone.txt`, `MIT-xboxrecomp.txt`). Plain texts shared by several rows keep the bare SPDX name (`GPL-3.0.txt`, `Apache-2.0.txt`). Some later ports mix in `<project>-<SPDX>` names (`SDL3-Zlib.txt`, `FFmpeg-LGPL-2.1.txt`); use one scheme per repo. |
-| README "Thanks", "License", "Legal notice" sections | Short credits, the licence in one line, the legal notice. |
+| `LICENSE` | The text of the licence of the whole: MIT, or GPL-3.0 (row "Target: MIT" above). |
+| `NOTICE` | Copyright line, GPL notice, who the code comes from, LGPL source offer, the legal notice (section 4). |
+| `THIRD_PARTY_NOTICES.md` | One table: `Project`, `What it gives`, `Where`, `License` with the text in `LICENSES/`. `Where` names a path of the repository in backticks: the project's files, or the script that fetches or builds it. `docs_check.py` looks for that path. |
+| `LICENSES/` | One text per dependency, named `<SPDX>-<project>.txt` as in the finished ports (`MIT-NFSU2Deadware.txt`, `MIT-imgui.txt`, `Apache-2.0-Roboto.txt`, `LGPL-2.1-xemu.txt`, `BSD-capstone.txt`, `MIT-xboxrecomp.txt`). Plain texts shared by several rows keep the bare SPDX name (`GPL-3.0.txt`, `Apache-2.0.txt`). Some ports still have `<project>-<SPDX>` names (`SDL3-Zlib.txt`): rename them when their docs are converted, with every reference. |
+| README sections `Credits`, `License`, `Legal notice` | One row per project whose code is in the port, the licence in two to four sentences, the legal notice ([documentation-standard.md](documentation-standard.md#3-readme)). |
 
 The installer app carries `LICENSES/` in its kit (`Contents/Resources/kit/licenses/`) and the installed app carries it in `Contents/Resources/licenses`, with a
 README that names the version, source archive and SHA-256 of each library built for the app.
@@ -51,14 +51,16 @@ What needs a credit and what does not ([principles.md](principles.md#3-our-own-c
 | Thing | Credit and licence? |
 |---|---|
 | Code we vendor, link or adapt (a runtime, a recompiler, a library, a script adapted line by line) | Yes, for as long as it, or code adapted from it, is in the port. |
-| Code we wrote ourselves after reading someone's code as a reference | No. Our code, MIT. Write it from the idea and the facts: no line-by-line translation, no copied comments, names or structure. |
+| Code we wrote ourselves after reading someone's code as a reference | No, nor a thank-you. Our code, MIT. Write it from the idea and the facts: no line-by-line translation, no copied comments, names or structure. |
 | An idea, design or flow (an installer that builds on the player's Mac, a menu layout) | No. Ideas are free unless patented. |
-| Public facts about a game version (addresses, function places, tables, formats, tweak values), wherever found | No credit, no licence. Write our own files from them; do not copy someone's source or data files whole. A "thanks for the research" line in the README is optional courtesy. |
+| Public facts about a game version (addresses, function places, tables, formats, tweak values), wherever found | No credit, no licence. Write our own files from them; do not copy someone's source or data files whole. The game notes may link a page as the **source of a fact**; that is not a credit. |
 | Assets (fonts, icons, images) | Yes, as their licence says. |
 
 When our own code replaces someone's, remove their credit, `LICENSES/` text and `THIRD_PARTY_NOTICES.md` row in the
 same commit. Never remove one while their code, or code adapted from it, is still in the port (`git grep` for the
-project's name, its file headers, its function names and its comments first).
+project's name, its file headers, its function names and its comments first). A sentence that says "rewritten" is no proof: compare with the old code. What is translated
+or adapted from theirs still counts as theirs. The history stays in the log `docs/PORTING-<id>.md` and in git, not in README, `NOTICE` or
+`THIRD_PARTY_NOTICES.md`. An older release that still has the code keeps its credits at its tag.
 
 - **Check the licence before copying code.** What the finished ports did with two upstreams that had no LICENSE file:
   NFS Hot Pursuit 2's base until 0.2.0 (ZloiKILLER/nfshp2-port-win) and the HP1 PS2 reference port (Deokma/harry-potter-ps2-linux-port,
@@ -69,14 +71,14 @@ project's name, its file headers, its function names and its comments first).
 - **Name the upstream in NOTICE** with its link, its licence and which version you started from.
 - **Record how the upstream was imported** in `docs/upstream-patches/README.md`: version or commit, what was copied,
   what was patched. Your own changes are in git history ([project-structure.md](project-structure.md)).
-- **Installer scripts credit:** a port that still ships the bash/JXA installer scripts adapted from NFSU2Deadware
-  (LeoDeadware, MIT) credits it and keeps its licence text in `LICENSES/`. A port on the kit's own installer does not.
+- **NFSU2Deadware** (LeoDeadware, MIT): a port that ships scripts adapted from theirs (the ones in `template/other`, or older installer
+  scripts) credits it and keeps `LICENSES/MIT-NFSU2Deadware.txt`. A port on the kit's own scripts does not.
 - **Anyone reusing your code** should keep your credit and the links with it. Say so in NOTICE.
 - **Fonts:** keep the font's licence (Roboto is Apache-2.0) and its trademark line.
 - **Mixed licences inside one dependency:** list each (SDL3 is zlib, with HIDAPI and yuv2rgb under BSD; MoltenVK is
   Apache-2.0 with cereal under BSD-3-Clause; glslang has its own list). Add one text per licence.
-- **A GPL-2.0-or-later part** (for example binutils' PowerPC disassembler inside a recompiler) is used under GPL-3.0;
-  say so in the notices.
+- **A GPL-2.0-or-later part** (for example binutils' PowerPC disassembler inside a recompiler) stays in its own folder
+  with its licence text; say so in the notices.
 
 ## 4. NOTICE: sample text
 
@@ -97,8 +99,8 @@ patches in patches/<name>. Their files keep their authorship. Where they came fr
 and this project's changes are in its git history. Anyone reusing this project's code: keep this credit, and the links
 to their projects, with it.
 
-[Only while the port still ships the adapted bash/JXA installer scripts:] The installer scripts are adapted from
-NFSU2Deadware's, by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT, LICENSES/MIT-NFSU2Deadware.txt).
+[Only while the port ships them:] tools/kit.py and tests/dmg_no_game_code.sh adapt parts of NFSU2Deadware by LeoDeadware
+(https://github.com/LeoDeadware/NFSU2Deadware, MIT, LICENSES/MIT-NFSU2Deadware.txt).
 
 This project includes, and is built with, software by others under their own licenses: see THIRD_PARTY_NOTICES.md and
 the LICENSES folder. The installer kit carries <LGPL libraries> under the GNU LGPL 2.1, as libraries linked on the
@@ -112,11 +114,7 @@ of and (C) <rights holder>; the game was developed by <developer> and published 
 trademark of <platform owner>. This is an unofficial fan project, not affiliated with or endorsed by any of them.
 ```
 
-Short version for the README "Legal notice" section:
-
-> No game code or data is part of this project or its releases. You need your own legally obtained copy of the game; the
-> installer builds the app on your Mac from your disc image. All trademarks belong to their owners. This is an
-> unofficial fan project, not affiliated with or endorsed by them.
+The short version for the README stands in the template ([../template/repo/README.md](../template/repo/README.md), `Legal notice`).
 
 ## 5. LGPL obligations
 
@@ -148,8 +146,8 @@ Build LGPL code without its GPL-only parts (for FFmpeg, no `--enable-gpl`). Say 
 
 ## 7. README credits section
 
-"Thanks" lists, in this order: the upstream runtime or recompiler project and its authors; the people whose research
-documents the game's formats (optional courtesy, link them); libraries that matter to the player (SDL, MoltenVK,
-FFmpeg, the overlay's drawing library); the installer scripts' origin while the port ships them; testers. One line each, with a link. The "License" section
+`Credits` is a table: one row per project whose code is in the port, in this order: the upstream runtime or recompiler; libraries
+that matter to the player (SDL, FFmpeg, the overlay's drawing library, the font); adapted scripts, while the port ships them.
+Ideas, research and testing have no row, there or in `NOTICE`. The "License" section
 states GPL-3.0-or-later for the port while it has GPL blockers (MIT once it has none), says that files headed MIT are
 MIT, and points to `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` and `LICENSES/`.

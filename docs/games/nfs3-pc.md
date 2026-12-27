@@ -73,7 +73,7 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
   with a Glide trace that groups triangles by the game's return addresses on the guest stack, and are drawn unshifted.
 - **The game's own Wide Screen option letterboxes.** Graphics > Wide Screen (flag 0x6fbc4c, saved in `config.dat` at
   offset 0x10c) narrows the race view to 640x320 (0x4be5e0) and skips the sky (0x489240). With the port's 16:9 on top,
-  the owner saw light-blue bars at the sides and black bars above and below. The port makes this option the 16:9
+  there were light-blue bars at the sides and black bars above and below. The port makes this option the 16:9
   switch: the view-rectangle and sky functions run with the flag read as 0, the overlay's Aspect row reads and writes
   the game's flag (and the saved file), so there is one switch, not two.
 - **The 2D wrappers nest.** 0x49bf60 (map route), 0x4c1e20 (2D shapes) and 0x489240 (in-car picture) call 0x431900;

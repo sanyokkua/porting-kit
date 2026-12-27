@@ -81,7 +81,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **One shared random state is drawn by timers the host decides.** Sound code (on the sound hardware's and the music
   stream's own clocks) and a render-side particle emitter drew from NFSU2's one random state, so a race's sequence
   depended on audio timing. For a determinism proof, give those callers a state of their own (found by wrapping the draw
-  function and printing return addresses); do not change it for players unless the owner decides so.
+  function and printing return addresses); do not change it for players unless that is decided.
 - **A game that floors each step at 1/60 s runs at 2x when asked for 120 steps a second.** Check the floor (and what
   rewrites it) before offering 120.
 - Wake-ups: waking every thread on every release is a CPU cost ([performance.md](performance.md)).
@@ -269,9 +269,9 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   baked road light, because the game's drawing was proven equal to the older build. The cause was the port's own
   screen-space ambient occlusion: it predicts the surface from one-pixel depth steps with a guessed near/far, which fails
   on long, flat, grazing road and shades clean road in triangle-shaped patches. Toggle each **added** effect at the
-  reported spot first; the owner found it by switching Bloom + AO to Bloom. AO was removed. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
-  side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye, and still take the
-  owner's eyes seriously: re-check when he disagrees.
+  reported spot first; it was found by switching Bloom + AO to Bloom. AO was removed. Compare two builds only at the same car position: an old build with no step lock cannot replay a lap, so
+  side-by-side frames at "the same place" mislead. Measure (PSNR per setting), do not judge by eye; but
+  check again when a play test disagrees with the numbers.
 - **A title may set a scan-out gamma ramp** (FlatOut 2 Xbox, 2026-12-17): D3D `SetGammaRamp` (the video DAC's palette on
   the Xbox; a gamma ramp or a palette on other consoles) maps every pixel on its way to the TV. A port that shows the
   frame buffer as it is looks brighter and colder, like "HDR" (FlatOut 2's race: about 10 levels darker in green and
@@ -406,7 +406,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - **Check the exit status of the command that lists files to publish:** a failing `git ls-files` gave "0 files,
   PASS" (NFSU backport, 2026-12-19).
 - **A busy app can stall a benchmark for hours.** A music player's window held the CPU below the idle gate of the
-  benchmark scripts (NFSU2, 2026-12-16). Check what runs, and tell the owner when a run waits on the gate.
+  benchmark scripts (NFSU2, 2026-12-16). Check what runs, and report when a run waits on the gate.
 - **A quarantined DMG breaks test runs.** Copy it with `cp -c` and clear its extended attributes (`xattr -c`) before
   mounting or running it in tests.
 
@@ -419,7 +419,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 ## Git and repo hygiene
 
 - **A worktree cut before a fix runs the old bug.** Parallel agents each work on a branch from the base of their start;
-  when the base gains a renderer fix, their proof runs (with real windows) still show the old picture, and the owner
+  when the base gains a renderer fix, their proof runs (with real windows) still show the old picture, and a play test
   sees it (Chamber of Secrets, 2026-12-19: the flat fog haze after the fog unit had landed). Merge the base into each
   open branch after every shared fix, relift when the lifter or the seeds changed, and treat proofs made before the
   merge as void. Check with `git merge-base --is-ancestor <fix> HEAD` before reporting a picture.
@@ -460,7 +460,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
 - Old release DMGs carry the quarantine attribute, and running an old installer from a mounted DMG can stall while it
   loads its bundled capstone (NFSU2, 2026-12-16): test with the current installer. Clearing the attribute on a
   test copy (`xattr -cr`) is a likely workaround, not verified.
-- Always run with a throwaway `HOME`; the real `~/Library/Application Support/<Game>/` holds the owner's saves.
+- Always run with a throwaway `HOME`; the real `~/Library/Application Support/<Game>/` holds real saves.
 - Frame dump BMP headers can differ in `biSizeImage` (0 or filled by the writer's version): compare pixels with
   `cmp -i 54`, not the whole file.
 
@@ -506,3 +506,11 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   process. Read the log's last kernel call (`HalReturnToFirmware` and its launch page) before looking for a fault, and
   never let a hand-off to a console page the port cannot show close the app: return to the game. Walk every online and
   LAN menu entry of each game with the network reported unplugged.
+
+- **A decoder that gives more than it was asked** (Kung Fu Panda Xbox 360, 2026-12-25). Library code of the console may rely on a buffer that is only
+  missing for a moment while a sound closes; macOS can pause a thread in that moment. A size then turns negative, and one clear wipes a whole heap.
+  When macOS reports show the same clear or copy with a huge size, look for the read before it, and take its buffer away on purpose to prove it.
+- **Name a settings row by what is seen, not by what the code looks like** (same game). A smear from one point was taken for motion blur; it was the sun's
+  rays. Compare both settings in a scene where the effect's strength is not 0.
+- **A comparison of settings is void when the game was paused**: another session's measurement stopped it and all pictures were equal. Wait for the
+  game to take the setting and for new pictures, and let the last picture go back to the first setting: it has to be equal to the first.

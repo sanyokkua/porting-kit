@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "@GAME_ID@",
+  "title": "@GAME_TITLE@",
+  "disc": "@GAME_TITLE@ (TODO(port): region)",
+  "prefix": "@PREFIX@",
+  "bundle_id": "@BUNDLE_ID@",
+  "category": "public.app-category.games",
+  "ready": false,
+  "not_ready_message": "@GAME_TITLE@ is recognised, but its port is not finished yet.",
+  "xex": {
+    "title_id": "0x00000000",
+    "sha256": "TODO(port)",
+    "edition": "TODO(port): region",
+    "other_editions": {}
+  },
+  "frameworks": ["libSDL3.0.dylib", "libxma.dylib"],
+  "copy": ["default.xex", "TODO(port)"],
+  "data_files": [],
+  "space_needed_mb": 0
+}

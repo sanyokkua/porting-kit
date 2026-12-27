@@ -23,14 +23,14 @@ The pilot for the kit's principles. What changed, in the order it was done, and 
    race. Template fixes: rows hidden under the help panel, a pad exit from the controller test, folder feedback, a see-through
    FPS counter with corner and size ([settings-overlay.md](../settings-overlay.md), [pitfalls.md](../pitfalls.md)).
 3. **Own code:** the Metal renderer and effects, the Mac host, the guest kernel and timing, the pushbuffer executor, USB and
-   the game hooks were written again clean-room (fact sheet by one agent, code by another, a structure review); the other
+   the game hooks were written again clean-room (fact sheet first, code from it alone, then a structure review); the other
    ports' code and credits left. The recompiler (xboxrecomp, MIT) and the audio chip (xemu, LGPL) stayed.
 4. **Game clock:** the Xbox step lock: 30 Hz races exactly as the Xbox, the step clock (the game's counters follow steps, so
    a race replays the same), 60 fps as a tweak (1-3 % physics change). Proof tools: seeded races, pad input by race step,
    step logs (see "Game clock" below).
 5. **Picture:** 4:3, 16:9 or the screen's shape, never cut (Fill was removed); Detail Distance (the game's LOD moved out);
    every setting live; Resolution Scale up to 8x.
-6. **Play tests by the owner** (four rounds, with recordings) found the renderer's clip-range bug, the overlay layout issues,
+6. **Play tests** (four rounds, with recordings) found the renderer's clip-range bug, the overlay layout issues,
    the installer's silent steps, the Fill crop and the LOD swaps; each was fixed and re-tested before the next round.
 
 Measured on the M1 Pro: install 133-135 s; races at a steady 30 fps (p99 34 ms, no stutters) at 4x with every effect; the
@@ -79,7 +79,7 @@ counter + step floor). Draw distance and car LOD were found on 2026-12-15 ("Deta
 
 ## Settings overlay rows shipped
 
-As [NFSU2](nfs-underground-2-xbox.md), plus **Picture** (4:3, 16:9 default, Screen; restart) and **Detail Distance**
+As [NFSU2](nfs-underground-2-xbox.md), plus **Picture** (4:3, 16:9 default, Screen; works at once) and **Detail Distance**
 (Original, 2x, 4x default); no Vibration row, no Motion Blur; 60 fps is a Tweaks row (off; races run at the Xbox's 30).
 See [settings overlay](../settings-overlay.md).
 
@@ -112,7 +112,7 @@ Facts of the Underground 1 title (addresses are for this XBE; the Underground 2 
   carries `[0x2CA430]`, `[0x2CA42C]` are zeroed before a race's first step so every race starts in the same phase.
 - **Tweak "60 fps"** (off, "changes game"): constant `dt` 0.01672076 s (float `0x3C88F9FC`), flipped every vblank. `dt x
   1.0167` is 68/4000 s, the carry stays 0, every step is 61 ticks. Physics differ **about 1-3 %** from the Xbox's
-  122-tick steps. The owner accepted this as an experimental tweak (2026-12-15). No Frame Rate row; old `fps` settings
+  122-tick steps. It was accepted as an experimental tweak (2026-12-15). No Frame Rate row; old `fps` settings
   lines are dropped on update so an old 60 cannot switch the tweak on.
 - **Step clock (allow-list):** in a race, on the step thread only, the 11 counter reads that feed game state (an
   effect-element seed, frame deltas, timer stamps) read a counter driven by the steps; every other read (profiling,
@@ -146,7 +146,7 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 - In the last 2 s of a drag race ended by a blown engine the clock runs but the game ignores Start; the menu does not
   pause there. Not run: a circuit or sprint finish, real pad play. With the menu never opened, step logs are identical
   before and after the change.
-- 0.2.0 (2026-12-15): the owner played Quick Race in several modes and Career at 30 and 60 fps with a PS4 pad, vibration
+- 0.2.0 (2026-12-15): Quick Race played in several modes and Career at 30 and 60 fps with a PS4 pad, vibration
   included; physics felt unchanged at both rates. The play test found the clip-range cull bug (road and garage floor
   missing near the camera, see [pitfalls](../pitfalls.md#renderer)), overlay rows out of view in Controls, no pad exit from
   the controller test, an opaque FPS box, and an installer that looked frozen while translating (2 min with no progress).
@@ -177,9 +177,9 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 - Not needed here: NFSU2's HUD fixes (this port's per-draw HUD shift follows a Picture change and already sits at the
   edges: lap panel 3.3 % from the left at 16:9), the About and help text fixes (they fit at 960x720).
 - New proof tools: `NFSU1_PAD_RECORD` / `NFSU1_PAD_REPLAY`, `NFSU1_SHOTS`, `NFSU1_FREEZE` / `NFSU1_DEBUG_CTL`.
-- Owner's play test (2026-12-17, M1 Pro, pad, recorded): no glitches. With the 60 fps tweak 3x holds 60 fps; 4x dips to
-  about 50 fps with many lights or particles (the step lock slows the game with it). At 30 fps 6x holds (bench); the owner
-  expects 8x to be fine too (bench: 28 fps). Same pattern as NFSU2 (3x steady at 60, 4x drops in heavy smoke).
+- Play test (2026-12-17, M1 Pro, pad, recorded): no glitches. With the 60 fps tweak 3x holds 60 fps; 4x dips to
+  about 50 fps with many lights or particles (the step lock slows the game with it). At 30 fps 6x holds (bench);
+  8x is expected to be fine too (bench: 28 fps). Same pattern as NFSU2 (3x steady at 60, 4x drops in heavy smoke).
 
 ## Picture shape (2026-12-15)
 
@@ -217,7 +217,7 @@ Facts (found with `NFSU1_SEED`, `NFSU1_PAD_STEPS`, `NFSU1_STEP_LOG`):
 
 ## Resolution Scale
 
-Base 640×480 (4:3 picture; 16:9 with Picture Fill), from the 2026-12-15 scale runs (8x = 5120×3840); not re-measured
+Base 640×480 (the 4:3 picture), from the 2026-12-15 scale runs (8x = 5120×3840); not re-measured
 at 1x on its own. How the steps are explained: [settings-overlay.md](../settings-overlay.md#resolution-scale-2026-12-17).
 
 | Scale | Size | Tier | M1 Pro race GPU p50 (with AO) |
@@ -231,8 +231,8 @@ at 1x on its own. How the steps are explained: [settings-overlay.md](../settings
 | 7x | 4480×3360 | 4K UHD 2160p | not measured |
 | 8x | 5120×3840 | 4K UHD 2160p | 37.8 ms (28 fps) |
 
-Best step: MacBook Air 13" (2560×1664) 4x, 1440p monitor 3x, 4K TV 5x. Above that only edges get smoother; 6x and up
-miss 60 fps on an M1 Pro (16.7 ms per frame). The overlay help of 0.2.1 does not yet show these sizes.
+Best step at 16:9: MacBook Air 13" (2560×1664) 3x, 1440p monitor 3x, 4K TV 5x. Above that only edges get smoother; 6x and up
+miss 60 fps on an M1 Pro (16.7 ms per frame). The menu's help shows the sizes since 0.2.4.
 
 ## Controls (official manual, page 5)
 

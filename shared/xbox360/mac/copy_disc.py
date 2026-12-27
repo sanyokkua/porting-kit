@@ -1,0 +1,1 @@
+../../xbox/mac/copy_disc.py

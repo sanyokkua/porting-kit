@@ -50,6 +50,19 @@ unique byte patterns and call chains, not whole-function hashes.
 Hook addresses per game are on the game pages ([OotP](../games/hp5-order-of-the-phoenix-x360.md),
 [HBP](../games/hp6-half-blood-prince-x360.md)).
 
+## On the kit's own Xbox 360 layer (from 2026-12-25)
+
+The lessons further down were learned on the earlier runtime. What changes on the kit's layer; "read" means read in the program, not seen in a run:
+
+- **Translation needs no lists by hand.** `tools/recomp/analyse.py` finds every function and jump table, leaves exception data alone, and keeps `memset` whole.
+  OotP: 42,831 functions, 498 tables, no branch without a target. The old exception ranges, hand tables and extra entries are not needed.
+- **Shaders are all on the disc, ready to compile ahead.** OotP: 215 containers (`102A11xx`) inside `default.xex`, 4 vertex and 211 pixel, each with its source name
+  (`...eauk_shadercore...updb`); none in its 597 packages. HBP keeps its pixel shaders in `shaders.rpk`. Look for `.updb` in the program first.
+- **Packages:** `.rpk` is RefPack: bytes `15 FB`, unpacked size as a big-endian u32, then the stream, which starts with `STRM`. BIGF index: big-endian offset, size, name.
+- **30 and 60:** the picture step and the present interval change together. Films named `OCC_*` keep "2 refreshes per picture" and shorten only the step (read), so a hook that
+  goes by the refresh count alone would double their step at 30. The picture step must never exceed the world step: the scheduler stops the game on purpose.
+- **`GetExitCodeThread` needs no hook** (read): the kit's thread object keeps the exit status at +0x140.
+
 ## Recompile lessons (Xbox 360, MSVC, C++ exceptions)
 
 - **C++ exception functions:** `.pdata` entries with the ExceptionFlag bit have 8 data bytes right before them (handler +

@@ -22,7 +22,7 @@ Phases, the play-test loop, working rules and the after-session routine. Strateg
   `~/Library/Application Support/<full game title>/` (`game/`, `save/`, `settings.toml`, `logs/`, `build/`) for the Harry
   Potter Xbox 360 ports ([platforms/xbox360.md](platforms/xbox360.md)).
 - Test in a throwaway `HOME` or player folder; copy saves, never write to the tester's own.
-- Git: small commits; push over SSH only after the maintainer approves; release only on their go-ahead.
+- Git: small commits; push over SSH and release only after the maintainer's explicit approval.
 
 ## Phases
 
@@ -104,6 +104,7 @@ If a fix cannot be reached by a scripted test, say so and ask for a save at that
 1. Add what was learned to the matching file under `docs/` (game facts in `docs/games/` and `docs/engines/`, stack
    lessons in `docs/platforms/`, generic lessons in [lessons-learned.md](lessons-learned.md) or [pitfalls.md](pitfalls.md)),
    per the index in [README.md](README.md). New symptom/cause pairs go in [top-issues.md](top-issues.md).
-2. Update the port repo's own `docs/PORTING.md` (the step-by-step log) and its CHANGELOG.
+2. Update the port's own documents: which one for which change is in
+   [documentation-standard.md](documentation-standard.md#10-keeping-them-current).
 3. Update the status table (see [games/README.md](games/README.md)).
 4. Remove test runs, logs, temporary installs and worktrees; keep build, release, dependency and play folders.
