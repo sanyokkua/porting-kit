@@ -2,7 +2,7 @@
 
 Question: the new overlay ([principles.md](../principles.md#2-overlay-menu)) has a core of our own (layout, sections,
 rows, navigation, help, settings file). What should draw it? Researched 2026-12-14 from the projects' GitHub pages and
-the kit's ports. Status: **recommendation, waiting for the owner's choice.**
+the kit's ports. Status: **recommendation, not decided yet.**
 
 ## What the ports draw on today
 
@@ -56,5 +56,5 @@ dependency (ImGui) and the font's dependency on ImGui's copy.
 Rejected: Nuklear (no Metal, no navigation, no gain), microui (no text or backends), RmlUi (no Metal, too heavy),
 NanoVG (unmaintained, unofficial backends), Clay (layout only, which our fixed layout does not need).
 
-Decision needed from the owner: **ImGui as the drawing layer now** (recommended) or **our own renderer from the
+Decision needed: **ImGui as the drawing layer now** (recommended) or **our own renderer from the
 start**.

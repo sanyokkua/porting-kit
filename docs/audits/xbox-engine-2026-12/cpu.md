@@ -95,7 +95,7 @@ handles, or an HP1/HP2 game uses.
 | SSE | `cvtss2si` | 4 | 4 | 0 | all 7 | no | out of range + MXCSR rounding | todo |
 | SSE | `cvttps2pi` | 0 | 0 | 0 | all 7 | no |  | todo |
 | SSE | `cvttsd2si` | 0 | 0 | 0 | all 7 | no | out of range | todo |
-| SSE | `cvttss2si` | 162 | 2 | 0 | all 7 | no | returns 0x80000000 on overflow (checked by Codex 2026-12-21); confirm with golden answers | todo |
+| SSE | `cvttss2si` | 162 | 2 | 0 | all 7 | no | returns 0x80000000 on overflow (checked 2026-12-21); confirm with golden answers | todo |
 | SSE | `divps` | 0 | 0 | 1 | all 7 | no |  | todo |
 | SSE | `divsd` | 0 | 0 | 0 | all 7 | no |  | todo |
 | SSE | `divss` | 340 | 0 | 0 | all 7 | no |  | todo |
@@ -108,7 +108,7 @@ handles, or an HP1/HP2 game uses.
 | SSE | `mfence` | 0 | 0 | 0 | all 7 | no |  | todo |
 | SSE | `minps` | 1 | 1 | 1 | all 7 | no | as minss | todo |
 | SSE | `minsd` | 0 | 0 | 0 | all 7 | no |  | todo |
-| SSE | `minss` | 0 | 0 | 0 | all 7 | no | selects operand two on ties and unordered inputs, as x86 (Codex 2026-12-21); confirm with golden answers | todo |
+| SSE | `minss` | 0 | 0 | 0 | all 7 | no | selects operand two on ties and unordered inputs, as x86 (checked 2026-12-21); confirm with golden answers | todo |
 | SSE | `movapd` | 0 | 0 | 0 | all 7 | no |  | todo |
 | SSE | `movaps` | 2002 | 114 | 2 | all 7 | no |  | todo |
 | SSE | `movhlps` | 16 | 8 | 1 | all 7 | no |  | todo |
@@ -306,7 +306,7 @@ handles, or an HP1/HP2 game uses.
 | x87 | `fild` | 479 | 706 | 1 | all 7 | no |  | todo |
 | x87 | `fimul` | 9 | 15 | 0 | all 7 | no |  | todo |
 | x87 | `fist` | 0 | 0 | 3 | all 7 | no | as fistp | todo |
-| x87 | `fistp` | 59 | 4 | 2 | all 7 | no | rounding control honoured; returns integer-indefinite on overflow (Codex 2026-12-21); confirm with golden answers | todo |
+| x87 | `fistp` | 59 | 4 | 2 | all 7 | no | rounding control honoured; returns integer-indefinite on overflow (checked 2026-12-21); confirm with golden answers | todo |
 | x87 | `fisub` | 0 | 7 | 0 | all 7 | no |  | todo |
 | x87 | `fisubr` | 0 | 4 | 1 | all 7 | no |  | todo |
 | x87 | `fld` | 2943 | 12271 | 2 | all 7 | no |  | todo |

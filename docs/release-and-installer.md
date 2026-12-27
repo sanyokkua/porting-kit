@@ -5,9 +5,9 @@ image; the installer checks it, recompiles the game's executable, compiles the r
 (CLT) clang, and assembles the app in `/Applications`.
 
 **The installer is not a launcher.** It runs straight from the DMG; copying it to Applications is optional and not needed
-(the read-me, the README and the installer's first and last screens say so). It is needed once to install
-and again to update (Rebuild) or remove; the installed game never needs it. A copied installer is safe to delete. Owner's
-rule, 2026-12-17.
+(the read-me, the player guide and the installer's first and last screens say so). It is needed once to install
+and again to update (Rebuild) or remove; the installed game never needs it. A copied installer is safe to delete
+(decided 2026-12-17).
 
 The installer is the kit's own SwiftUI app (MIT), the same in every port; the port supplies a config and its step
 scripts (section 2). Ports made before 2026-12-14 still ship the older bash/JXA installer adapted from NFSU2Deadware
@@ -427,27 +427,35 @@ bundled toolchain).
 6. **Screenshots:** use the overlay's shot script ([settings-overlay.md](settings-overlay.md)).
    - Crop the drawable's bars first (`ffmpeg` `cropdetect` on `-loop 1 -t 0.2`).
    - Resample 4:3 games to 4:3 (the drawable is stretched); keep the menu shot wide.
-   - `cwebp -q 80..82 -resize 1600 0` into `docs/screenshots/` (60 to 160 KB each).
-   - 4 to 6 places: menu, movie or cutscene, gameplay, settings. Look at each shot before captioning it.
+   - `cwebp -q 80..82 -resize 1600 0` into `docs/screenshots/<id>/` (60 to 160 KB each). Which pictures, their names and the
+     comparisons: [documentation-standard.md](documentation-standard.md#6-pictures). Look at each shot before captioning it.
+   - A 1x picture for a comparison: enlarge it by whole steps without blur (`ffmpeg -vf scale=iw*3:ih*3:flags=neighbor`), then
+     `cwebp` without `-resize`.
    - A scripted route depends on the frame rate and logo settings it was recorded with. Keep them with the route.
    - More levels: a dev warp from a save.
-7. **Docs:** README (section list in [project-structure.md](project-structure.md)), `docs/PORTING.md`, CHANGELOG, NOTICE,
-   THIRD_PARTY_NOTICES, `LICENSES/`, `docs/dmg/read-me-first.txt`, `docs/upstream-patches/README.md`, the overlay's row-proof table
-   (in `docs/PORTING.md` in the finished ports; the template's `docs/settings-audit.md`).
+7. **Docs:** everything in [documentation-standard.md](documentation-standard.md);
+   `/usr/bin/python3 -IB tools/docs_check.py --release <port>` (in the kit) passes. Also NOTICE, THIRD_PARTY_NOTICES, `LICENSES/`,
+   `docs/upstream-patches/README.md`.
 8. **Stale pre-release wording:** `git grep -nE 'release candidate|not released|not published|not tagged|not pushed|version not set'`
    in the port's docs and the kit's game pages; validate `.recomp*.json` against the recomp.fyi schema.
 9. **Repo name:** if the GitHub repo name differs from the folder or the name in the kit, `git grep` the old name (README,
    `read-me-first.txt`, the `SOURCE.txt` that `make_dmg.sh` writes), fix every link and **rebuild the DMG**: the installer
    carries the source link.
-10. **Release, only after the repo owner approves:**
+10. **Release, only after the maintainer's explicit approval:**
    - SSH remote (`git@github.com:...`); check the default branch name before pushing (`main` or `master`; a local
      `main` can push to a GitHub `master` with `git push origin main:master`).
    - Annotated tag `v<ver>` (`<game>-v<ver>` where tags clash, for example in a fork).
-   - `gh release create --verify-tag` with the DMG and its `.sha256` (and the LGPL source archive when there is one).
+   - Stable link: the file is published **without the version in its name**, so that
+     `https://github.com/<owner>/<repo>/releases/latest/download/<Name>.dmg` always leads to the newest version (READMEs and the
+     website use it). `make_dmg.sh` puts the version in the name; make the published pair from the tested file, same bytes:
+     `cp -c <Name>-<version>.dmg <Name>.dmg && shasum -a 256 <Name>.dmg > <Name>.dmg.sha256`. One `.dmg` per release, the same name
+     in every release, never a draft or prerelease as the newest one. After the upload: `curl -sIL` on the stable link, and the
+     checksum of a download through it.
+   - `gh release create --verify-tag --latest` with that DMG and its `.sha256` (and the LGPL source archive when there is one).
      A 25 MB upload takes minutes: run it in the background.
    - **Download the asset back and `shasum -c`.** A first download once came back truncated: compare sizes and retry
      before suspecting the upload. Use fixed scratch folders; do not `rm -rf "$var"` in release scripts.
-   - Set the repo description.
+   - Set the repo description and topics ([documentation-standard.md](documentation-standard.md#7-github-description-and-topics)).
    - Bump `VERSION` and add an "Unreleased" CHANGELOG section.
    - If you created the repo with a LICENSE-only first commit (the same GPL text), rebase local history onto it.
      Never force-push.
@@ -480,6 +488,6 @@ Anything else important: how to update, a slower first start
   the disc again. Your saves and settings stay."
 - Last line on the release page: "You need your own disc image: no game code or data is included."
 - Attach the DMG and its `.sha256`.
-- No comments about testing or who played it, no evidence, no history (that belongs in `docs/PORTING*.md`), no fix ported from
+- No comments about testing or who played it, no evidence, no history (that belongs in `docs/PORTING-<id>.md`), no fix ported from
   another game that never showed in this one.
 - The DMG carries the CHANGELOG: write its final text and date first, then build the DMG from the release commit.

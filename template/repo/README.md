@@ -1,197 +1,215 @@
+<p align="center"><img src="docs/screenshots/@GAME_ID@/logo.webp" alt="@GAME_TITLE@ title screen" width="640"></p> <!-- one game -->
+
 # @GAME_TITLE@ for Mac
 
-*@GAME_TITLE@*, the @PLATFORM_NAME@ version, ported to run natively on Apple Silicon Macs.
+*@GAME_TITLE@* (@PLATFORM_NAME@, TODO(port): year) as a native app for Apple Silicon Macs. <!-- one game -->
+TODO(port): number of games and series (@PLATFORM_NAME@, years) as native apps for Apple Silicon Macs. <!-- several games -->
 
-**Version 0.0.1** (not released yet; [Releases](https://github.com/@GITHUB_USER@/@REPO@/releases)). TODO(port): one honest paragraph:
-what was played and for how long, what is not checked, the frame rate on a named Mac. No claims that were not measured.
+**[Download](https://github.com/@GITHUB_USER@/@REPO@/releases/latest)** · [Install](#install) · [Controls and settings](#controls-and-settings) · [Player guide](docs/player-guide.md) · [Problems?](docs/troubleshooting.md)
 
-## What it is
+> [!IMPORTANT]
+> This is an unofficial fan project, made in free time. No game files are included: you need your own copy of the game. <!-- one game -->
+> This is an unofficial fan project, made in free time. No game files are included: you need your own copy of each game. <!-- several games -->
 
-The game's own program, translated into C/C++ and compiled for your Mac. It is not an emulator: there is no virtual
-@PLATFORM_NAME@, the game runs as a normal Mac app, with the disc's own levels, voices, music and movies. A runtime stands in
-for the console (its kernel, graphics chip, audio, controllers), with a settings menu over the game.
+| | | <!-- one game -->
+|---|---| <!-- one game -->
+| Game | @GAME_TITLE@ | <!-- one game -->
+| Developer, publisher | TODO(port) | <!-- one game -->
+| Year, genre | TODO(port) | <!-- one game -->
+| Ported from | @PLATFORM_NAME@, TODO(port): disc version | <!-- one game -->
+| Runs on | Macs with Apple Silicon (M1 or newer), macOS 15 or newer | <!-- one game -->
+| Status | **In development**, version 0.0.1 | <!-- one game -->
+| | Game | Year | Developer | Status | More | <!-- several games -->
+|---|---|---|---|---|---| <!-- several games -->
+<!-- each game -->
+| <img src="docs/screenshots/@GAME_ID@/logo.webp" alt="@GAME_TITLE@ title screen" width="160"> | @GAME_TITLE@ | TODO(port) | TODO(port) | In development | [Game notes](docs/games/@GAME_ID@.md) | <!-- several games -->
+<!-- end -->
+ <!-- several games -->
+Publisher: TODO(port). Ported from: @PLATFORM_NAME@. Runs on Macs with Apple Silicon (M1 or newer) and macOS 15 or newer. Version 0.0.1. <!-- several games -->
 
-TODO(port): who made the pieces this is built on (a bullet each, with links), as the real ports do. This is their port as
-much as yours.
+## About
 
-- It is an experiment, worked on when time allows; it is **not actively supported**.
-- Apple Silicon and **macOS 15 or newer** only, and only the **TODO(port): region and platform** disc.
+TODO(port): the game in one or two sentences: what you do in it, its modes.
 
-How it was made, step by step: [docs/PORTING.md](docs/PORTING.md). Changes per version: [CHANGELOG.md](CHANGELOG.md).
+This port turns the original @PLATFORM_NAME@ program into a Mac program. It is not an emulator. An installer on your Mac builds the game from your own disc image. The levels, music and movies come from your disc, and the game plays the same as on the @PLATFORM_NAME@.
 
-## Install and play
+What is added:
 
-You need:
-- an **Apple Silicon Mac** (M1 or newer) with **macOS 15 or newer**;
-- **Apple's Command Line Tools** (the installer tells you how to get them);
-- free disk space: about TODO(port) GB (the game's files; the translated code and its build are removed after the install);
-- your own disc image (ISO) of the **TODO(port) release** of *@GAME_TITLE@*. Nothing of the game is included: the installer
-  builds it on your Mac from your disc.
+- TODO(port): up to six short points, before the next two, for example: sharper picture, up to N times the original resolution;
+- a settings menu over the game;
+- any controller that macOS supports, or the keyboard.
 
-1. Download `@DMG_NAME@-<version>.dmg` from [Releases](https://github.com/@GITHUB_USER@/@REPO@/releases) and open it.
-2. **Open @GAME_TITLE@ Installer** right from the disk image: there is no need to copy it to Applications. The installer isn't notarized by Apple, so the first time macOS refuses. Close that message (don't move it
-   to the Trash), go to **System Settings > Privacy & Security**, scroll to the message about it, click **Open Anyway** and
-   confirm.
-3. **Drop your disc image or game folder** on the installer's window, or click to choose it. It shows what it found
-   (game, region, whether this port can use it) before anything is written.
-4. **Check where it goes.** The app goes to Applications, the game's files, saves and logs to
-   `~/Library/Application Support/@GAME_TITLE@/`. You can change each place. Press Install.
-5. The installer copies the game's files, translates the game's program and compiles it, step by step. You can stop at
-   any moment; it then removes what it wrote. If Apple's Command Line Tools are missing, it tells you how to get them.
-6. **@GAME_TITLE@** opens when it is ready. The installer is not a launcher: the game runs without it, so you can delete
-   the disc image, the DMG and the installer afterwards (a copied installer too). To update or remove the game, open the
-   installer from a DMG again: it offers Rebuild (after an update), Remove, or information about the installed game.
-
-The app's icon is made from the game's own title image on your disc.
-
-### Controls
-
-TODO(port): a controller works as on the console; the keyboard table (key -> controller button).
-
-### The settings menu
-
-| | Controller | Keyboard and mouse |
-|---|---|---|
-| Open and close | **Back + Start** together | **F1** (on a MacBook **fn+F1**) or **Cmd+,** |
-| Choose a setting | D-pad or left stick up/down | arrows up/down, or the mouse |
-| Change it | D-pad or left stick left/right, **A** | arrows left/right, Return, or click the arrows |
-| Change page | **LB / RB** | Q / E |
-| Close | **B** | Esc |
-
-While the menu is open the game gets no input. Under the list, the chosen setting says what it does and when it applies.
-At the bottom: **Reset page**, **Close** and **Quit Game**.
-
-TODO(port): the table of pages and rows (generate it from the options file; keep it equal to docs/settings-audit.md).
-
-| Page | Setting | Choices (default in bold) | What it does |
-|---|---|---|---|
-
-**Resolution Scale** draws the game's 3D at a multiple of its own size: real extra detail, not a stretched picture.
-The menu shows the size of each step and marks the best one for your display. Above the best step the picture only
-gets smoother edges, at a much higher cost.
-
-TODO(port): the game's measured base size and the table (docs/settings-audit.md).
-
-| Scale | Picture size | Class |
-|---|---|---|
-| 1x | TODO(port): base W×H | |
-
-Best step: MacBook Air 13" (2560×1664) TODO(port), 1440p monitor TODO(port), 4K TV TODO(port). Count your display's
-real pixels: on a Retina Mac that is more than the "looks like" size in System Settings.
-
-### Saving and quitting
-
-TODO(port): how the game saves, how to quit (Quit Game in the menu, Cmd+Q, closing the window).
-
-### Your files
-
-| Folder | What |
-|---|---|
-| `~/Library/Application Support/@GAME_TITLE@/game/` | the disc's files |
-| `.../player/settings.ini` | the settings menu's choices |
-| `.../logs/` | the game's logs and `install.log` |
-| `.../build/` | the installer's work folder |
-
-To remove the game, open the installer and choose **Remove**. It keeps your saves and settings unless you tick the box that
-deletes them too.
-
-### Known limits
-
-TODO(port): what was not played, what is slow, what is not supported (other regions, other discs). Honest and specific.
+The project is worked on when there is free time, so answers and fixes can take a while.
 
 ## Screenshots
 
-TODO(port): the game's own frames, in `docs/screenshots/`.
+TODO(port): remove the rows of pictures that do not exist yet (names: the porting kit's docs/documentation-standard.md, section 6).
+TODO(port): leave only the first game's block open. <!-- several games -->
 
-## How it works
-
-TODO(port): the console, what a Mac lacks, and what replaces it: the program translated once (recompiler), the runtime
-(kernel, GPU, audio, input), the hand-written parts for this game with a link to the log.
-
-## Architecture
-
-### From your disc to the app (once, when you install)
-
-```mermaid
-flowchart LR
-    ISO["your disc image<br/>(@PLATFORM_NAME@)"] -->|"import, check every file"| GAME["the disc's files<br/>Application Support"]
-    GAME -->|"main executable"| RC["recompiler<br/>(in the kit, arm64)"]
-    RC --> SRC["the game's code as C/C++"]
-    SRC --> CLANG["clang<br/>(Command Line Tools)"]
-    KIT["installer kit: the runtime as compiled objects,<br/>libraries"] --> CLANG
-    GAME -->|"title image"| ICON["the app's icon"]
-    CLANG --> APP["@GAME_TITLE@.app"]
-    ICON --> APP
-```
-
-### The repository
-
-| Folder | What |
+<!-- each game -->
+<details open><summary>@GAME_TITLE@</summary> <!-- several games -->
+ <!-- several games -->
+| | |
 |---|---|
-| `games/<id>/` | everything about one game: its description (`game.json`), addresses, hooks, settings table, tests |
-| `engine/` or `runtime/` | TODO(port): the runtime and where it comes from |
-| `overlay/` | the settings menu (our own core, drawn with Dear ImGui; Metal or Vulkan backend; SDL2 or SDL3), font and CMake snippet |
-| `installer/`, `mac/` | the installer app (SwiftUI), its config, the probe and the install steps it runs on the player's Mac (disc check, copy, build, icon, app) |
-| `tools/` | the installer kit and DMG, the boot check, the dev loop, the publish check |
-| `tests/` | unit tests and `dmg_no_game_code.sh`: the DMG holds no game code or data |
-| `docs/` | how the port was made, where the vendored upstream came from (`upstream-patches/`), the settings audit |
+| ![The main menu](docs/screenshots/@GAME_ID@/01-menu-main.webp) | ![TODO(port): what the picture shows](docs/screenshots/@GAME_ID@/02-gameplay-TODO.webp) |
+| Main menu | TODO(port): caption |
+| ![TODO(port): what the picture shows](docs/screenshots/@GAME_ID@/03-gameplay-TODO.webp) | ![The settings menu open over the game](docs/screenshots/@GAME_ID@/04-settings-graphics.webp) |
+| TODO(port): caption | Settings menu |
+ <!-- several games -->
+</details> <!-- several games -->
 
-The files named in `kit.lock` are shared with the other ports and come from the porting kit: a fix goes there first, never
-into the copy here (`tools/kit_check.py` checks it). Everything the port is built from is in this repository; nothing is
-cloned at build time. The repository and the DMG hold no game files and no translated code.
+<!-- end -->
+**The macOS security warning.** It comes once, when you open the installer ([what to do](docs/troubleshooting.md#macos-blocks-the-installer)). The picture shows the installer of another game:
 
-### Build from source (macOS, Apple Silicon)
+<img src="docs/screenshots/macos/2-open-anyway.webp" width="260" alt="macOS asks whether to open the installer, with the buttons Open Anyway and Done">
+
+**Resolution Scale**, the same place:
+
+| 1x (original) | 2x | 4x |
+|---|---|---|
+| ![The scene at 1x](docs/screenshots/@GAME_ID@/compare-scale-1x.webp) | ![The scene at 2x](docs/screenshots/@GAME_ID@/compare-scale-2x.webp) | ![The scene at 4x](docs/screenshots/@GAME_ID@/compare-scale-4x.webp) |
+
+**Aspect Ratio**, the same place:
+
+| 4:3 (original) | 16:9 | 16:10 (MacBook screen) | <!-- xbox -->
+| 4:3 (original) | 16:9 | 16:10 (MacBook screen) | <!-- starter -->
+| 16:9 (original) | 16:10 (MacBook screen) | 21:9 | <!-- xbox360 -->
+|---|---|---|
+| ![The scene in 4:3](docs/screenshots/@GAME_ID@/compare-picture-4x3.webp) | ![The scene in 16:9](docs/screenshots/@GAME_ID@/compare-picture-16x9.webp) | ![The scene in 16:10](docs/screenshots/@GAME_ID@/compare-picture-16x10.webp) | <!-- xbox -->
+| ![The scene in 4:3](docs/screenshots/@GAME_ID@/compare-picture-4x3.webp) | ![The scene in 16:9](docs/screenshots/@GAME_ID@/compare-picture-16x9.webp) | ![The scene in 16:10](docs/screenshots/@GAME_ID@/compare-picture-16x10.webp) | <!-- starter -->
+| ![The scene in 16:9](docs/screenshots/@GAME_ID@/compare-picture-16x9.webp) | ![The scene in 16:10](docs/screenshots/@GAME_ID@/compare-picture-16x10.webp) | ![The scene in 21:9](docs/screenshots/@GAME_ID@/compare-picture-21x9.webp) | <!-- xbox360 -->
+
+## Install
+
+**You need:**
+
+- a Mac with Apple Silicon and macOS 15 or newer;
+- your own disc image (ISO) of the **TODO(port): region** @PLATFORM_NAME@ version. Other versions do not work; <!-- one game -->
+- TODO(port) GB of free disk space; <!-- one game -->
+- your own disc image (ISO) of the game, in the version shown in the table; <!-- several games -->
+- Apple's free Command Line Tools. The installer tells you if they are missing and how to get them.
+
+| Game | Version that works | Free disk space | <!-- several games -->
+|---|---|---| <!-- several games -->
+<!-- each game -->
+| @GAME_TITLE@ | TODO(port) | TODO(port) GB | <!-- several games -->
+<!-- end -->
+
+**Steps:**
+
+1. Download [`@DMG_NAME@.dmg`](https://github.com/@GITHUB_USER@/@REPO@/releases/latest/download/@DMG_NAME@.dmg), always the newest version, and open it. What is new and the checksum: [Releases](https://github.com/@GITHUB_USER@/@REPO@/releases/latest).
+2. Open **@GAME_TITLE@ Installer**. macOS blocks it the first time, because the app is not checked by Apple. Close the message, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** ([steps with pictures](docs/troubleshooting.md#macos-blocks-the-installer)).
+3. Drop your disc image on the window. The installer shows which game it found. Click **Continue**.
+4. Check the folders, click **Install** and wait. It takes about TODO(port) minutes on an TODO(port): Mac.
+5. Play. **@GAME_TITLE@** is in your Applications folder. <!-- one game -->
+5. Play. The game is in your Applications folder. Open the installer again to add another game. <!-- several games -->
+
+To update, download the new installer, open it and choose **Rebuild**. To remove the game, open the installer and choose **Remove**. Your saves are kept unless you choose to delete them. More: [Player guide](docs/player-guide.md#update-and-remove).
+
+## Controls and settings
+
+| Action | Controller (Xbox / PlayStation) | Keyboard |
+|---|---|---|
+| TODO(port): the six to ten main actions | | |
+| **Open the settings menu** | **Back + Start** (Share + Options) | **F1** or **Cmd+,** |
+
+On a MacBook, press **fn+F1**.
+
+The settings menu opens over the game, and most changes work at once. Each setting has a short explanation.
+
+| Section | What you can change |
+|---|---|
+| Graphics | TODO(port) |
+| Sound | TODO(port) |
+| Controls | TODO(port) |
+| Tweaks | TODO(port) |
+| Other | open the folders with game files, saves and logs; reset all settings |
+
+All settings, saves and folders are described in the [Player guide](docs/player-guide.md).
+
+## Known issues
+
+- TODO(port): up to five that a player will meet, each with what to do.
+
+Full list and solutions: [Troubleshooting](docs/troubleshooting.md).
+
+## Build the installer yourself
+
+You need the items from [Install](#install), plus [Homebrew](https://brew.sh).
 
 ```sh
-# TODO(port): the real commands: dependencies, build, play, boot check <!-- not xbox -->
+git clone https://github.com/@GITHUB_USER@/@REPO@.git
+cd @REPO@
+# TODO(port): the real commands: dependencies, disc copy, build <!-- starter -->
+brew install cmake ninja <!-- xbox360 -->
+/usr/bin/python3 -IB mac/copy_disc.py --game @GAME_ID@ <your disc image> game/@GAME_ID@ <!-- xbox360 -->
+tools/build.sh @GAME_ID@ <!-- xbox360 -->
 brew install cmake ninja <!-- xbox -->
-python3 -m venv .venv && .venv/bin/pip install 'capstone<6'   # the lifter's disassembler <!-- xbox -->
-tools/build_deps.sh   # SDL, into build/deps <!-- xbox -->
-/usr/bin/python3 -IB mac/copy_disc.py --game @GAME_ID@ <your .iso> game/@GAME_ID@   # the disc's files <!-- xbox -->
-GAME_XBE=game/@GAME_ID@/default.xbe tools/build_release.sh @GAME_ID@   # translate and build <!-- xbox -->
-RECOMP_NO_DIALOG=1 tools/smoke.sh @GAME_ID@   # boot check <!-- xbox -->
-tools/play.sh @GAME_ID@   # play this build <!-- xbox -->
-tools/make_dmg.sh <disc>...   # the installer DMG, one disc per ready game for its check (tests/dmg_no_game_code.sh)
-tools/publish_check.sh   # before a push: no game files, nothing large, no secrets
+python3 -m venv .venv && .venv/bin/pip install 'capstone<6' <!-- xbox -->
+tools/build_deps.sh <!-- xbox -->
+/usr/bin/python3 -IB mac/copy_disc.py --game @GAME_ID@ <your disc image> game/@GAME_ID@ <!-- xbox -->
+GAME_XBE=game/@GAME_ID@/default.xbe tools/build_release.sh @GAME_ID@ <!-- xbox -->
+tools/make_dmg.sh <your disc image> <!-- xbox -->
+tools/make_dmg.sh <your disc image> <!-- starter -->
+tools/make_dmg.sh <your disc image> build/release/@GAME_ID@ <!-- xbox360 -->
 ```
 
-**Diagnostics.** The installer, headless: `@PREFIX@_NO_UI=1` with `@PREFIX@_IMPORT_ISO=<image or folder>`,
-`@PREFIX@_INSTALL_DIR=<folder>`, `@PREFIX@_DATA_DIR=<folder>`, `@PREFIX@_ACTION=install|rebuild|remove`,
-`@PREFIX@_STOP_AFTER=<step id>`. The overlay: `@PREFIX@_OVERLAY_SCRIPT="<seconds>:<action>,..."`,
-`@PREFIX@_OVERLAY_PAD=...` and `@PREFIX@_OVERLAY_SHOT=<prefix>`.
+Repeat the disc copy and the build for each game, and give `make_dmg.sh` one disc image per game. <!-- several games -->
 
-## Thanks
+The last command writes the installer (`.dmg`) into `build/dmg/`. Each step, tests and debugging: [Development](docs/development.md).
 
-To everyone whose work this is built on:
+## What is in this repository
 
-| Project | Author | What it gives this port | License |
+| Folder | What is inside |
+|---|---|
+| `games/@GAME_ID@/` | code and settings made for this game | <!-- one game -->
+| `games/` | code and settings made for each game | <!-- several games -->
+| `engine/` | the replacement for the @PLATFORM_NAME@: system, graphics, sound, controllers |
+| `overlay/` | the settings menu |
+| `installer/`, `mac/` | the installer and the steps it runs on your Mac |
+| `tools/`, `tests/` | build tools and checks |
+| `docs/` | documentation |
+
+| Document | For |
+|---|---|
+| [Player guide](docs/player-guide.md) | all controls and settings, saves, folders, update, remove |
+| [Troubleshooting](docs/troubleshooting.md) | known issues, solutions, how to report a problem |
+| [Architecture](docs/architecture.md) | how the port works |
+| [Development](docs/development.md) | build, run, test, release |
+| [Game notes](docs/games/@GAME_ID@.md) | supported disc and checksums, facts about the game, fixes | <!-- one game -->
+| [All documents](docs/README.md) | the full list, with the notes about each game |
+| [Changelog](CHANGELOG.md) | what changed in each version |
+
+This port is made with the [porting kit](https://github.com/sanyokkua/porting-kit), shared by all ports in this series.
+
+## Credits
+
+| Project | Author | Used for | License |
 |---|---|---|---|
-| [NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware) | LeoDeadware | the DMG no-game-code test (`tests/dmg_no_game_code.sh`) adapts its checks | MIT | <!-- not xbox -->
-| [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) | sp00nz | the Xbox translator and runtime | MIT | <!-- xbox -->
-| [xemu](https://github.com/xemu-project/xemu) | xemu team | the sound chip in xboxrecomp | LGPL-2.1-or-later | <!-- xbox -->
-| [nfsu1-sw](https://github.com/antoxa2584x/nfsu1-sw) | antoxa2584x | how an Xbox game is translated; lifter and runtime fixes | no license file; used with credit under this project's GPL-3.0-or-later | <!-- xbox -->
-| [nfsu2-ios](https://github.com/myUdav4iik/nfsu2-ios) | myUdav4iik | generic engine changes, as far as they remain | as above | <!-- xbox -->
-| [nfsu1-android](https://github.com/cherepavel/nfsu1-android) | cherepavel | ideas behind runtime fixes (nothing copied) | GPL-3.0-or-later | <!-- xbox -->
-| [reUndr-ps5](https://github.com/bystritskiy/reUndr-ps5) | bystritskiy | the idea of the disc check by section digests (nothing copied) | MIT | <!-- xbox -->
-| [Capstone](https://github.com/capstone-engine/capstone) | Capstone team | reads the x86 code for the translator | BSD-3-Clause | <!-- xbox -->
-| [SDL](https://github.com/libsdl-org/SDL), [sdl2-compat](https://github.com/libsdl-org/sdl2-compat) | SDL team | window, input, controllers, sound | Zlib | <!-- xbox -->
-| [Dear ImGui](https://github.com/ocornut/imgui) | Omar Cornut | the settings menu's drawing | MIT |
-| TODO(port) | | the runtime and the recompiler | | <!-- not xbox -->
+| TODO(port) | | translating the @PLATFORM_NAME@ program and running it on a Mac | | <!-- starter -->
+| [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) | sp00nz | translating the Xbox program and running it on a Mac | MIT | <!-- xbox -->
+| [xemu](https://github.com/xemu-project/xemu) | xemu team | sound chip | LGPL-2.1-or-later | <!-- xbox -->
+| [Capstone](https://github.com/capstone-engine/capstone) | Capstone team | reading the Xbox program | BSD-3-Clause | <!-- xbox -->
+| [SDL](https://github.com/libsdl-org/SDL), [sdl2-compat](https://github.com/libsdl-org/sdl2-compat) | SDL team | window, sound, controllers | Zlib | <!-- xbox -->
+| [NFSU2Deadware](https://github.com/LeoDeadware/NFSU2Deadware) | LeoDeadware | parts of the scripts that pack and check the installer | MIT | <!-- starter -->
+| [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) | hedge-dev and contributors | translating the Xbox 360 program | MIT (its disassembler GPL-2.0-or-later) | <!-- xbox360 -->
+| [Xenia](https://github.com/xenia-canary/xenia-canary) | Ben Vanik and contributors | reading the Xbox 360 program | BSD-3-Clause | <!-- xbox360 -->
+| [simde](https://github.com/simd-everywhere/simde) | simde contributors | vector instructions of the translated program | MIT | <!-- xbox360 -->
+| [FFmpeg](https://ffmpeg.org) | FFmpeg team | decoding the game's sound | LGPL-2.1-or-later | <!-- xbox360 -->
+| [SDL3](https://github.com/libsdl-org/SDL) | SDL team | window, sound, controllers | Zlib | <!-- xbox360 -->
+| [Dear ImGui](https://github.com/ocornut/imgui) | Omar Cornut | drawing the settings menu | MIT |
+| [Roboto](https://fonts.google.com/specimen/Roboto) | Google | font of the settings menu | Apache-2.0 |
 
-The license texts are in [LICENSES/](LICENSES/) and in the installer (`Contents/Resources/kit/licenses/`); details in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Full list with license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-GPL-3.0-or-later as a whole ([LICENSE](LICENSE), [NOTICE](NOTICE)) while it holds GPL code. Files headed
-`SPDX-License-Identifier: MIT` (the installer, the settings menu) are MIT ([LICENSES/MIT.txt](LICENSES/MIT.txt)).
-The vendored files keep their authorship; where they came from is in
-[docs/upstream-patches/](docs/upstream-patches/), and this project's changes are in its history. **If you reuse this code,
-keep the credit to those projects and their links.**
+The project is under the [MIT license](LICENSE), except the sound chip files from xemu, which are under [LGPL-2.1-or-later](LICENSES/LGPL-2.1-xemu.txt). Details: [NOTICE](NOTICE). The license covers this project's code only, not the game. <!-- xbox -->
+The project as a whole is under [GPL-3.0-or-later](LICENSE). The files written for this project are under [MIT](LICENSES/MIT.txt). Details: [NOTICE](NOTICE). The license covers this project's code only, not the game. <!-- starter -->
+The project is under the [MIT license](LICENSE). The translator, a build tool of its own, holds one GPL part and one LGPL part. Details: [NOTICE](NOTICE). The license covers this project's code only, not the game. <!-- xbox360 -->
 
 ## Legal notice
 
-Unofficial fan project, not affiliated with or endorsed by the game's developers or publishers or by @PLATFORM_COMPANY@.
-TODO(port): the game's and franchise's trademarks and their owners. @PLATFORM_TRADEMARK@. This repository and its releases
-contain no game code and no game data: you need your own legally obtained copy of the game, and the game is built from it
-on your own Mac.
+This project is not affiliated with or endorsed by TODO(port): publisher and rights holders, or @PLATFORM_COMPANY@. TODO(port): *Name* is a trademark of its owner, one sentence each. @PLATFORM_TRADEMARK@. All other trademarks belong to their owners.
+
+This repository and its downloads contain no game code and no game files. You need your own legally obtained copy of the game. Please do not ask for game files.

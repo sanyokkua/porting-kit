@@ -10,9 +10,9 @@
 | Public repo | github.com/sanyokkua/futurama-xbox-port |
 | Latest release | v0.1.1, 2026-12-24 (the shared code of the kit). Before: v0.1.0, 2026-12-23 (first release) |
 
-**Status 2026-12-23:** installs from a DMG and plays. The owner's play test that day (about 10 minutes): level 1
+**Status 2026-12-23:** installs from a DMG and plays. The play test that day (about 10 minutes): level 1
 finished, level 2 started, saved between levels; rated good, 59.9 fps on average, clean quit. Two minor faults on wide
-screens were fixed after it (see Problems); the owner then played the final build in the Sewers and found no issues.
+screens were fixed after it (see Problems); the final build was then played in the Sewers with no issues.
 Levels after the Sewers have not been played.
 
 Public leads: hiburn8's decompilation of this game (CC0). Each fact used was checked in our own copy; no code was taken.
@@ -115,7 +115,7 @@ Public leads: hiburn8's decompilation of this game (CC0). Each fact used was che
 | Installed app fell to 35-47 fps when its window could not be seen | macOS App Nap | activity held while the game runs; scripted runs pass `-NSAppSleepDisabled YES` |
 | Exit Game waited 11.8 s on the end-of-level screen | that screen was taken for the dialog manager | only the two saving screens or a file open for writing hold the exit; 18 ms |
 | Wide screens: sides beside 4:3 movies blink between the old 3D scene and black | the game clears nothing under a full-screen page, so the sides kept older frames | the first page of a frame clears both side strips black; the right strip starts 2/640 early, because the game cuts the page's left edge and width to whole pixels. 522 blinking frames before, 0 after (first 100 s, 16:9 and Screen) |
-| Wide screens: the tool icon at the right stands outside its ring | the icon is held one level deeper than the HUD element's own pictures and was not moved with them | the HUD anchoring follows an element's sub-objects too (weapon element: `+0x58`, `+0x5C`, then `+8`). Seen inside the ring at 16:9 and Screen, and by the owner in play |
+| Wide screens: the tool icon at the right stands outside its ring | the icon is held one level deeper than the HUD element's own pictures and was not moved with them | the HUD anchoring follows an element's sub-objects too (weapon element: `+0x58`, `+0x5C`, then `+8`). Seen inside the ring at 16:9 and Screen, and in play |
 | Wide screens: the title's fade covered only the middle | the wrong field of a screen polygon was read (texture `+0x14`, colours `+0x18`) | read `+0x14` |
 | The installer's Remove deleted the app under a running game | Remove did not check for a running game | shared installer fix (2026-12-23), see [release and installer](../release-and-installer.md) |
 
@@ -186,12 +186,12 @@ The failures were single frames (217 ms of shader compiling at 2x; 100 ms, cause
 - Installed app: sessions of 65 and 30.5 minutes (scripted, level 1-1), 59.9 fps, 531-542 MB; `leaks` found none at
   46 s and 111 s.
 - Save and load after skipped movies, Exit Game during a progress save (held about 1 s, files complete): scripted runs.
-- The owner's play tests: 2026-12-22 (13 minutes, level 1-1, small stutters, no picture faults) and 2026-12-23 (above).
+- The play tests: 2026-12-22 (13 minutes, level 1-1, small stutters, no picture faults) and 2026-12-23 (above).
 
 ## Open
 
 - Levels after the Sewers: not played (the Subway was only started, from a test save). 16:9 and Screen outside the first level: unchecked.
-- A long owner recording (44,457 ticks) has replayed whole, but leaves it in some runs:
+- A long play-test recording (44,457 ticks) has replayed whole, but leaves it in some runs:
   - tick 16473 (and once 11271 in the short recording): the uninitialised counter above. Cause shown for 16473 only;
   - tick 15995 (perhaps 16425): not explained. It goes with a run-to-run difference in guest heap layout at boot in the
     shared runtime (two runtime threads race the game for heap blocks); the link is a count of runs, not a proven cause.

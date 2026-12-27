@@ -27,13 +27,8 @@ Related: [release-and-installer.md](release-and-installer.md), [licensing-and-cr
   tools/               kit.py, make_dmg.sh, publish_check.sh, smoke.sh, make_source_archive.sh, build_deps.sh
   tests/               dmg_no_game_code.sh, unit tests, instruction tests
   scripts/             setup and build helpers (setup_tools.sh, build_ffmpeg.sh; in the SpeedBreaker tree also macos/build_deps.sh)
-  docs/
-    PORTING.md         step-by-step log of the port (what, why, how it was proven)
-    settings-audit.md  per-row proof table of the overlay and the pads used for the input test (finished ports keep it in PORTING.md);
-                       also the game's measured base render size and its Resolution Scale table
-    upstream-patches/  how each vendored upstream was made (README.md + patch files)
-    dmg/               read-me-first.txt (shown in the DMG window)
-    screenshots/       README images (webp)
+  docs/                player guide, troubleshooting, architecture, development, game notes, logs, screenshots:
+                       documentation-standard.md
 ```
 
 Names vary by platform (`engine/` for the shared Xbox engine, `runtime/` for the Xbox 360 runtime); keep the roles.
@@ -204,42 +199,20 @@ real player's saves (copy them).
 
 ## 6. README structure
 
-Every port's README uses these sections, in this order:
-
-1. **Title** and a one-paragraph summary.
-2. **What it is:** the game, the platform it came from, how it was ported (recompiled, not emulated), what is and is not
-   included, status.
-3. **Install and play:** needs (Apple Silicon, macOS version, CLT), steps, the Gatekeeper step (Open Anyway), update/Rebuild.
-   - **Controls:** a table for pad and keyboard.
-   - **The settings menu:** pages, rows and defaults in a table.
-   - **Saving and quitting.**
-   - **Your files:** the player folder.
-   - **Known limits.**
-4. **Screenshots:** a 2x2 grid of webp images (menu, movie, gameplay, settings).
-5. **How it works:** short, plain.
-6. **Architecture:** Mermaid diagrams.
-   - *From your disc to the app* (once, at install).
-   - *While you play* (threads, renderer, audio, input).
-   - *The repository:* a folder table.
-   - *Build from source (macOS, Apple Silicon).*
-7. **Thanks:** credits ([licensing-and-credits.md](licensing-and-credits.md)).
-8. **License:** one line plus pointers.
-9. **Legal notice:** the short text.
-
-Diagnostics (log location, how to make a bug report) go under "Your files" or a short section after "Known limits".
+The same in every port: [documentation-standard.md](documentation-standard.md), with all rules for a port's documents.
 
 ## 7. CHANGELOG and VERSION
 
 - `VERSION` holds one line, `0.1.0`. Bump it with each release; the app and the installer read it.
 - `CHANGELOG.md`: newest first, `## <version> (<date>)`, plain player-facing lines ([release-and-installer.md](release-and-installer.md)
-  section 10). An "Unreleased" section collects changes after a release. Two ports that share a repo-wide changelog name
-  it `CHANGELOG-<game>.md`.
+  section 10). An "Unreleased" section collects changes after a release. A repo has one changelog, also with several games
+  ([section 11](#11-multi-game-repo)).
 
 ## 8. Git practice
 
 - Small commits, one idea each; feature branches for risky work; keep the default branch releasable.
 - Check the default branch name (`main` or `master`) before pushing.
-- Push over SSH (`git@github.com:...`) **only after the repo owner approves.** Release only on an explicit go-ahead.
+- Push over SSH (`git@github.com:...`) **only after the maintainer's explicit approval.** Release only on an explicit go-ahead.
 - Commit only your own files when several agents work in one tree; give each agent its own build directory.
 - Never commit secrets, game data, or generated code. Never force-push a shared branch.
 
@@ -279,7 +252,7 @@ hold several. The first one is a PS1 repo with its first game; the layout below 
                            serial, boot executable name, SHA-1)
   docs/RESEARCH-<id>.md    research dossier per game (phases 0-1)
   docs/PORTING-<id>.md     port log per game
-  docs/settings-audit.md   one table per game (a game's rows differ)
+  docs/settings-audit-<id>.md  proof of each settings row, per game (a game's rows differ)
 ```
 
 - **One build is one game:** `cmake -DGAME=<id> -DEXE=<boot executable from the player's disc>`; the generated C goes to
@@ -290,11 +263,11 @@ hold several. The first one is a PS1 repo with its first game; the layout below 
 - **Shared code changes need every game's gate:** a runtime fix is checked in each game that has a smoke or determinism
   gate before it is committed ([../AGENTS.md](../AGENTS.md) "engine/runtime fixes ... are checked in the other ports").
 - **Player folder and app name:** one app and one player folder per game, or one for the repo with a folder per game;
-  decide before the first release and say it in the README "Your files". (Open in the first PS1 port: the installer is not
+  decide before the first release and say it in the player guide, "Files and folders". (Open in the first PS1 port: the installer is not
   built yet, 2026-12-04.)
 - Put hooks and per-game facts in the game's folder, never in `runtime/`; the runtime exposes small setters
   (`hw_set_widescreen`, `hw_set_cd_speed`) that hooks call ([platforms/ps1.md](platforms/ps1.md)).
-- Changelog: one `CHANGELOG-<game>.md` per game, or one shared file with a section per game.
+- Changelog: one file, as in [section 11](#11-multi-game-repo).
 
 ## 11. Multi-game repo
 
@@ -316,7 +289,7 @@ PS1 route (section 10) is the same idea with its own build. Start one with
     game.cmake             what the build adds for this game: target <id>_recomp, env prefix, sources, options.cpp
     options.cpp            the game's settings table; includes ../common/engine_rows.inc
     hooks, lifter inputs, the game's own tests (tests/test_*.c)
-  docs/PORTING-<id>.md  docs/RESEARCH-<id>.md  docs/settings-audit[-<id>].md   one per game
+  docs/PORTING-<id>.md  docs/RESEARCH-<id>.md  docs/settings-audit-<id>.md  docs/games/<id>.md   one per game
 ```
 
 - **One binary per game.** `cmake -S engine -B build/<id> -DGAME=<id>` builds `<id>_recomp`; without `-DGAME` only
@@ -331,5 +304,5 @@ PS1 route (section 10) is the same idea with its own build. Start one with
   "not finished yet" instead of "unknown game".
 - **Version and changelog:** one `VERSION` and one `CHANGELOG.md` for the repo (the installer's version); under each
   version a `### <game title>` section per game and a `### Repo` section for shared changes.
-- A single-game repo has no `games/` folder and an `installer.json` schema 1; the same scripts work for both.
+- A new port has `games/<id>/` also with one game. Ports made earlier can lack it (`installer.json` schema 1); the same scripts work for both.
 

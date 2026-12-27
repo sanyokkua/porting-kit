@@ -1,0 +1,1 @@
+../../xbox/tests/test_copy_disc.py

@@ -5,7 +5,7 @@
 | Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
 | Engine | Warthog: [warthog-hp1](../engines/warthog-hp1.md) |
 | Region / edition | USA (En, Es), NTSC |
-| Built on | the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) with NFSU2-only files removed, NFSU2's lifter; reference [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) `f475af9c` (MIT) |
+| Built on | the kit's shared Xbox code since v0.2.0. Version 0.1.x: the Underground 2 port's engine ([NFSU2](nfs-underground-2-xbox.md)) with NFSU2-only files removed, NFSU2's lifter; reference [MiddleDucky/HP-PS-Xbox-Recomp](https://github.com/MiddleDucky/HP-PS-Xbox-Recomp) `f475af9c` (MIT) |
 | Public repo | github.com/sanyokkua/hp1-xbox-port |
 | Latest release | v0.2.1, 2026-12-24 (the shared code of the kit). Before: v0.2.0, 2026-12-21. Earlier: 0.1.6 11-29 (crash after the Ollivanders cutscene), 0.1.0 2026-11-22, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26, 0.1.5 11-28 |
 
@@ -74,9 +74,9 @@ loops, matched by bytes).
 
 ## Settings overlay rows shipped
 
-**Display:** Display, Resolution Scale, Picture (restart; Fit = 4:3 with bars: the game is told it has a 4:3 TV). The Frame
-Rate row was removed in 0.1.5 (the game already runs at 60; `HP1_FPS` stays only as a test switch). **Graphics:** Anti-Aliasing, Anisotropic Filtering, Effects (Bloom / Bloom + AO /
-Off), Gamma. **Audio.** **Input:** Vibration, Keyboard as Controller. **Tweaks:** Skip Logo Movies (restart), Skip
+**Display:** Display, Resolution Scale, Picture (4:3, 16:9, Screen by default; works at once since 0.2.0). The Frame
+Rate row was removed in 0.1.5 (the game already runs at 60; `HP1_FPS` stays only as a test switch). **Graphics:** Anti-Aliasing, Anisotropic Filtering, Effects (Off,
+Bloom), Gamma. **Audio.** **Input:** Vibration, Keyboard as Controller. **Tweaks:** Skip Logo Movies (restart), Skip
 Cutscenes, Skip Save Messages. **Advanced.** See [settings overlay](../settings-overlay.md).
 
 Skip Cutscenes: for cuts, answer the game's own skip question once per cut (cut 0x28, boats/sorting/Great Hall, is never
@@ -95,7 +95,6 @@ the game folder as a test save area.
 - About 28 more body-splitting seeds from the 2026-11-24 audit remain; each may cut a switch the same way in a scene not yet
   reached. Check: for every `switch: N entries` in the generated code, compare N with the table's bound (`cmp reg, K; ja`
   or the byte-index table's largest value).
-- Widescreen (the reference's camera setter for Hor+ plus a large 2D-squeeze rule set; NTSC address to find).
 - Barrel shadow strips; Harry's shadow on a lower floor; imp shadows not reproduced.
 - Peeves fast-forward (only the wand shuffle is sped).
 - DSP room reverb is a passthrough; `in al, 0x80C0` is a no-op.

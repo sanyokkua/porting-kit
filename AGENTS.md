@@ -8,7 +8,8 @@ ignored `work/` folder and lives in its own repo; what was learned comes back he
 
 - [docs/README.md](docs/README.md) (index), [docs/strategy.md](docs/strategy.md), [docs/process.md](docs/process.md).
 - Agents follow the skill [porting-console-games](docs/skills/porting-console-games/SKILL.md) (linked into
-  `.claude/skills/`; copy or link it into `~/.claude/skills/` to use it elsewhere).
+  `.claude/skills/`; copy or link it into `~/.claude/skills/` to use it elsewhere). To check, write or convert a port's
+  documents: [updating-port-docs](docs/skills/updating-port-docs/SKILL.md).
 - Another console: [docs/preparation.md](docs/preparation.md),
   [docs/recompiler-and-runtime.md](docs/recompiler-and-runtime.md).
 
@@ -20,8 +21,9 @@ ignored `work/` folder and lives in its own repo; what was learned comes back he
   game from their own disc image, checked by hash. [docs/release-and-installer.md](docs/release-and-installer.md)
 - **Self-contained repo:** vendored upstream (pristine import first, recorded in `docs/upstream-patches/`), nothing
   fetched at build time, no generated code committed. [docs/project-structure.md](docs/project-structure.md)
-- **Clean, same UX:** original assets; one installer and one overlay layout; the same player folder, logs and README
-  structure. Engine fixes and optional tweaks are fine.
+- **Clean, same UX:** original assets; one installer and one overlay layout; the same player folder and logs. Engine fixes and optional tweaks are fine.
+- **Same documents:** README, `docs/`, AGENTS.md and pictures follow
+  [docs/documentation-standard.md](docs/documentation-standard.md); check with `tools/docs_check.py <port>`.
 - **Own code first:** no port starts from another person's port; other projects give ideas and facts, never code.
   Used code keeps its credit and licence; the target licence is MIT.
 - The rules in full: [docs/principles.md](docs/principles.md) and
@@ -53,7 +55,7 @@ in [docs/engines/](docs/engines/), the closest game in [docs/games/](docs/games/
 - No physics or gameplay changes. A setting may only make the game better.
 - Verify every fix yourself: reproduce, before and after at the reported place, say what is not verified. Measure before
   claiming. A fix that removes a feature is not a fix.
-- Small commits on a feature branch. Push, tag and release only with the owner's explicit OK, per action
+- Small commits on a feature branch. Push, tag and release only after the maintainer's explicit approval, per action
   ([docs/agent-workflow.md](docs/agent-workflow.md)). No attribution lines in commits.
 - Sub-agents for parallel read-only research and independent pieces, each with its own build dir.
 - **Engine audit, every new or migrated port:** work the open rows of the platform's audit, starting with what the game

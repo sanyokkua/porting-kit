@@ -14,5 +14,5 @@ set(GAME_SOURCES
 )
 set(GAME_OPTIONS_SRC ${GAME_DIR}/options.cpp)
 set(GAME_PAD_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/common/xbox_pad.cpp)
-# TODO(port): the highest Resolution Scale step measured smooth in the heaviest scene (docs/settings-audit.md); 0 = no cap.
+# TODO(port): the highest Resolution Scale step measured smooth in the heaviest scene (docs/settings-audit-<id>.md); 0 = no cap.
 set(GAME_SCALE_SMOOTH_MAX 0)

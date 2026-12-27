@@ -1,38 +1,50 @@
 @GAME_TITLE@ for Mac
 Copyright (C) @YEAR@ @AUTHOR@ and contributors
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as
-published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version
-(GPL-3.0-or-later). The full text of version 3 is in LICENSE. It is distributed in the hope that it will be useful, but
-WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-General Public License for more details.
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as <!-- starter -->
+published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version <!-- starter -->
+(GPL-3.0-or-later). The full text of version 3 is in LICENSE. It is distributed in the hope that it will be useful, but <!-- starter -->
+WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU <!-- starter -->
+General Public License for more details. <!-- starter -->
+This project's own code is under the MIT license (LICENSE), except xemu's files. <!-- xbox -->
+MIT license (LICENSE): this project's own code, and the porting kit's. <!-- xbox360 -->
+ <!-- xbox360 -->
+The recompiler, tools/recomp/xenonrecomp, is XenonRecomp by hedge-dev and contributors (https://github.com/hedge-dev/XenonRecomp, MIT, <!-- xbox360 -->
+LICENSES/MIT-XenonRecomp.txt) with our changes, which are in the porting kit's history. It is a program of its own: the installer builds it on <!-- xbox360 -->
+the player's Mac from the source in its kit, runs it once, and nothing of it is in the game. It reads PowerPC code with GNU binutils' <!-- xbox360 -->
+disassembler (GPL-2.0-or-later, thirdparty/disasm, LICENSES/GPL-3.0.txt), patches it with code of Xenia (https://github.com/xenia-canary/xenia-canary, <!-- xbox360 -->
+BSD-3-Clause, XenonUtils/xex_patcher.cpp, LICENSES/BSD-xenia.txt) and unpacks the program with libmspack (LGPL-2.1, <!-- xbox360 -->
+thirdparty/libmspack, LICENSES/LGPL-2.1.txt). What it writes uses its header (MIT) and simde (MIT). Anyone reusing this <!-- xbox360 -->
+project's code: keep this credit, and the link to their project, with it. <!-- xbox360 -->
+The game's sound is decoded by FFmpeg's XMA decoder (https://ffmpeg.org, LGPL-2.1-or-later, LICENSES/LGPL-2.1.txt), a small library of its own <!-- xbox360 -->
+in the app, libxma.dylib. Its complete source, our patch and the build script are in third_party/ffmpeg, also in the installer's kit: change <!-- xbox360 -->
+it, run build.sh and put the new library in the place of the app's. <!-- xbox360 -->
+The runtime (engine/x360), which stands in for the console, is written here from facts about the console and the game, not from another <!-- xbox360 -->
+project's code: engine/x360/PROVENANCE.md. <!-- xbox360 -->
 
-TODO(port): the credit paragraph, one per upstream the port is built on, as the real ports have it: who made the runtime and <!-- not xbox -->
-the recompiler this tree comes from, with links; "Their files keep their authorship. <folder> is their tree with the patches <!-- not xbox -->
-in docs/upstream-patches/ applied, and this project's later changes are in its git history. Anyone reusing this project's <!-- not xbox -->
-code: keep this credit, and the links to their projects, with it." <!-- not xbox -->
+TODO(port): the credit paragraph, one per upstream the port is built on, as the real ports have it: who made the runtime and <!-- starter -->
+the recompiler this tree comes from, with links; "Their files keep their authorship. <folder> is their tree with the patches <!-- starter -->
+in docs/upstream-patches/ applied, and this project's later changes are in its git history. Anyone reusing this project's <!-- starter -->
+code: keep this credit, and the links to their projects, with it." <!-- starter -->
 The engine (engine/, tools/, mac/) is the porting kit's shared Xbox engine. It is built on xboxrecomp by sp00nz <!-- xbox -->
 (https://github.com/sp00nznet/xboxrecomp, MIT, LICENSES/MIT-xboxrecomp.txt): the lifter and the runtime. Its APU and the type <!-- xbox -->
 shim it compiles against are from xemu (https://github.com/xemu-project/xemu, LGPL-2.1-or-later, LICENSES/LGPL-2.1-xemu.txt, <!-- xbox -->
 LICENSES/NOTICE-xboxrecomp.txt): the installer ships them as object files and links them on the player's Mac, so they can be <!-- xbox -->
-relinked with modified versions. engine/ started from nfsu1-sw by antoxa2584x (https://github.com/antoxa2584x/nfsu1-sw) with <!-- xbox -->
-generic engine changes of nfsu2-ios by myUdav4iik (https://github.com/myUdav4iik/nfsu2-ios); what remains of both keeps its <!-- xbox -->
-authorship. The lifter reads x86 code with Capstone (https://github.com/capstone-engine/capstone, BSD-3-Clause, <!-- xbox -->
+relinked with modified versions. The lifter reads x86 code with Capstone (https://github.com/capstone-engine/capstone, BSD-3-Clause, <!-- xbox -->
 LICENSES/BSD-capstone.txt); the app uses SDL3 and sdl2-compat (https://github.com/libsdl-org, Zlib). Anyone reusing this <!-- xbox -->
 project's code: keep this credit, and the links to their projects, with it. <!-- xbox -->
-TODO(port): who else this game's port owes (facts about the game, ideas), with links. <!-- xbox -->
 
 The files listed in kit.lock come from the porting kit. Every file headed "SPDX-License-Identifier: MIT" is its own code under
 the MIT license (LICENSES/MIT.txt); vendored files keep their authors' licenses (THIRD_PARTY_NOTICES.md). The settings menu
 draws with Dear ImGui (MIT, LICENSES/MIT-imgui.txt) in Roboto Medium (Apache-2.0, LICENSES/Apache-2.0-Roboto.txt).
-tests/dmg_no_game_code.sh adapts checks of NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT, LICENSES/MIT-NFSU2Deadware.txt). <!-- not xbox -->
-While this port holds GPL code (its GPL blockers are listed in docs/PORTING.md), the
-port as a whole is GPL-3.0-or-later.
+tools/kit.py and tests/dmg_no_game_code.sh adapt parts of NFSU2Deadware by LeoDeadware (https://github.com/LeoDeadware/NFSU2Deadware, MIT, LICENSES/MIT-NFSU2Deadware.txt). <!-- starter -->
+While this port holds GPL code (its GPL blockers are listed in the docs/PORTING-<id>.md logs), the <!-- starter -->
+port as a whole is GPL-3.0-or-later. <!-- starter -->
 Third-party libraries: THIRD_PARTY_NOTICES.md.
 
-TODO(port): if the kit carries LGPL libraries (FFmpeg, libmspack...), say they are linked on the player's Mac <!-- not xbox -->
-and where their complete source is published. <!-- not xbox -->
-<!-- not xbox -->
+TODO(port): if the kit carries LGPL libraries (FFmpeg, libmspack...), say they are linked on the player's Mac <!-- starter -->
+and where their complete source is published. <!-- starter -->
+<!-- starter -->
 No game code or data is part of this project or its releases: the game is built on the player's Mac from their own disc image
 of the @PLATFORM_NAME@ game. TODO(port): the trademarks of the game's franchise and publisher. @PLATFORM_TRADEMARK@. This is an
 unofficial fan project, not affiliated with or endorsed by the game's developers or publishers or by @PLATFORM_COMPANY@.

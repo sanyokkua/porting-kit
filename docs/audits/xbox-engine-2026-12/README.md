@@ -67,7 +67,7 @@ Details per item: [hardware.md](hardware.md).
 
 ## 4. Known defects (open on 2026-12-21)
 
-Found by an audit (sanitizers, static checks, Codex review) on HP1 on 2026-12-20. Branch `fix/hp1-audit` in the HP1
+Found by an audit (sanitizers, static checks, code review) on HP1 on 2026-12-20. Branch `fix/hp1-audit` in the HP1
 repo held the first fixes; by 2026-12-21 they and the follow-up were merged in HP1 and in Chamber of Secrets (released as HP1
 0.2.0 and Chamber of Secrets 0.2.1). "On the branch" below means that branch; "fixed 2026-12-21" is the state after the merge.
 
@@ -172,8 +172,8 @@ repo held the first fixes; by 2026-12-21 they and the follow-up were merged in H
 
 The scripts that made [cpu.md](cpu.md) and [kernel.md](kernel.md) are in [tools/](tools/). They read the port repos
 and the lifted code of a game (`build/gen/<id>/`) and the game's XBE for its imports. Run them from the folder that
-holds the port repos; see the header of each script. [hardware.md](hardware.md) was written by reading the code (an
-agent, then checked by Codex). Inputs on 2026-12-21: HP1 `main` `460c5c9` (lift from `fix/hp1-audit` `045c7bc`),
+holds the port repos; see the header of each script. [hardware.md](hardware.md) was written by reading the code (one
+reading, then a second one as a check). Inputs on 2026-12-21: HP1 `main` `460c5c9` (lift from `fix/hp1-audit` `045c7bc`),
 HP2 `main` `1a61bd0`, NFSU `81ae2a4`, NFSU2 `86ee33e`, FlatOut `922895f`, HP3 `74a8678`, HP4 `243d471`.
 
 ## 9. Log
@@ -184,5 +184,5 @@ HP2 `main` `1a61bd0`, NFSU `81ae2a4`, NFSU2 `86ee33e`, FlatOut `922895f`, HP3 `7
   other five ports have not taken them. Rows not listed stay open. No row has "checked vs docs" yet (no golden answers
   from real x86).
 
-- 2026-12-21: first audit (this page). Fact-checked by Codex (gpt-6.2-sol): 13 corrections applied (kernel labels,
+- 2026-12-21: first audit (this page). Fact-checked: 13 corrections applied (kernel labels,
   test counts, defect wording, range-check scope, executor default, texture-shader scope).
