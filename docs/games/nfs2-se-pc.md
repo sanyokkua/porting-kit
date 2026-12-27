@@ -41,7 +41,8 @@ the NFS SE PC port), Glide 2.x drawn on the CPU. Repo: [nfs-classics-pc-recompil
   and aspect gives the same car position at every 100th step.
 - The simulation runs at 32.5 steps a second (race tick [0x51080c]: a winmm one-shot timer at about 128 callbacks a
   second wakes a timer thread, 0x481cf4, through an auto-reset event; its handler 0x45a060 samples the controls and
-  advances the tick). The race loop (0x470070) draws each step about twice (a 65 Hz count, [0x50fc28]), so 60 and 120 fps
+  advances the tick). A race shows 65 different pictures a second by itself, one for each half-step, so 60 and 120 fps were removed from the
+  port in 0.2.0 (2026-12-27); what follows about them is a record of 0.1.x. The race loop (0x470070) draws each step about twice (a 65 Hz count, [0x50fc28]), so 60 and 120 fps
   need pictures blended between steps (hook on the race picture function 0x46dc90; the NFS SE design). Differences from
   NFS SE: no "drawn words" restore (it caught the loader threads' job pointers, 0x5a62d0, and a loader thread called a
   null pointer), and no other guest thread or callback may run during a blended picture (loader threads read structures
@@ -56,7 +57,7 @@ the NFS SE PC port), Glide 2.x drawn on the CPU. Repo: [nfs-classics-pc-recompil
   the Glide display list replayed as Vulkan draws on the host's main thread (RGBA8 + D32 target, depth stored as
   1/(1+w), one pipeline per blend/mask/depth key, LFB writes as textured quads, a readback only for `grLfbLock`) holds
   60 fps at 1x-3x in 4:3 and 16:9 (3x 16:9 median 60.0, worst 56 on a loaded machine) and 57.6-59 at 4x 16:9. The car
-  log is unchanged. Defaults are now 3x, 16:9, 60 fps.
+  log is unchanged. Defaults are 3x and 16:9.
 - **Menus are paced to the display.** Menus have no frame limit: unpaced they swapped 4198 times in 14 s. A switch
   (`glide_pace`) makes `grBufferSwap` wait for the presenter to take the previous frame (50 ms at most); the game turns
   it on in menus and off in races, whose timing the game keeps itself.

@@ -1,4 +1,6 @@
 #!/usr/bin/env -S python3 -IB
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
 """The installer's build kit from the release build (build/kit): the runtime as objects, no game code.
 
     python3 -IB tools/kit.py <game id> <build dir> <recompiler binary> <kit dir>
@@ -7,8 +9,8 @@ Everything below goes to <kit dir>/games/<id>/; only that folder is replaced. Th
 and CMake target (<id>_recomp). The install script uses kit/games/$PORT_GAME as @KIT@. tools/make_dmg.sh runs this once per
 ready game (games/<id>/game.json "ready": true).
 
-Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/kit.py (GPL-3.0-or-later; the Xbox 360 stack on
-SpeedBreaker + XenonRecomp).
+Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/kit.py, then the Xbox 360 stack on
+SpeedBreaker + XenonRecomp. Parts of it are adapted from NFSU2Deadware's tools/dmg/kit.py (MIT, LeoDeadware).
 
 THIS IS THE XBOX 360 / CMAKE+NINJA SHAPE OF THE KIT. TODO(port): it is a worked example, not a drop-in. Adapt every block
 marked TODO(port) to the port's build (the Xbox and PS2 ports build the kit differently: their kit holds the recompiler's

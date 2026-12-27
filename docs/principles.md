@@ -13,7 +13,7 @@ One installer app, the same in every port, our own code (SwiftUI, prebuilt in th
 The game-specific work (disc check, recompile, compile, assemble) stays in the port's scripts, which the app runs and
 whose progress it shows. It is not a launcher: it runs from the DMG (copying it to Applications is optional), is needed
 only to install, update (Rebuild) or remove, and the installed game never needs it, so a copied installer is safe to
-delete. Every port's README, DMG read-me and the installer's first and last screens say this.
+delete. Every port's player guide, DMG read-me and the installer's first and last screens say this.
 
 | Screen | What it must do |
 |---|---|
@@ -134,6 +134,10 @@ The facts per pad (Xbox, Xbox 360, Xbox One, PS1 to PS5) are in [gamepads.md](ga
   still holds such code replaces it part by part, each part proven against the build before it.
 - **Metal directly.** New and migrated ports draw with Apple's Metal, not through Vulkan and MoltenVK. An older renderer
   stays as the reference until the Metal one matches it in pictures, replays and measured frame times.
+- **Everything is compiled ahead.** Code, shaders and pipelines are made from the player's own disc during the install, or before
+  the menu with a progress bar after an update of macOS or the port. Nothing is compiled during play on purpose; what still turns up is
+  logged, counted and ready at the next start. No shader data of a game is in a repository or a DMG. How on the Xbox 360:
+  [platforms/xbox360.md](platforms/xbox360.md) ("Everything compiled ahead").
 - **Ideas are free.** A design, a flow or a method that is not patented can be used without credit. Credit is for
   code and assets.
 - **Public facts are not dependencies.** The common release of a game has the same addresses, function places, tables,
@@ -153,15 +157,15 @@ The facts per pad (Xbox, Xbox 360, Xbox One, PS1 to PS5) are in [gamepads.md](ga
 
 ## 4. Licence target: MIT
 
-The goal is the most open licence we can reach, so anyone can reuse our code. Today the ports are GPL-3.0-or-later,
-because several are built on GPL code (for example SpeedBreaker, PS2Recomp). Until that code is replaced:
+The goal is the most open licence we can reach, so anyone can reuse our code. The kit itself is MIT since 2026-12-26 (versions
+published before that remain under GPL-3.0-or-later). A port stays GPL-3.0-or-later while it is built on GPL code. Until that code is replaced:
 
 - **New code that is fully ours is MIT:** the installer, the overlay core, template scripts and tools, each file headed
   `SPDX-License-Identifier: MIT`. MIT files may sit inside a GPL port; the files stay MIT and anyone can take them,
   while the built app as a whole is GPL as long as GPL code is linked into it.
 - **New dependencies are permissive** (MIT, BSD, Zlib, Apache-2.0, public domain). A GPL or LGPL dependency needs a
-  written reason in the port's `docs/PORTING.md`.
-- **Each port lists its GPL blockers** in `docs/PORTING.md`: the vendored GPL code that keeps it GPL. Replacing them
+  written reason in the port's `docs/PORTING-<id>.md`.
+- **Each port lists its GPL blockers** in `docs/PORTING-<id>.md`: the vendored GPL code that keeps it GPL. Replacing them
   with our own code is the way to MIT. When none are left, the port can move to MIT.
 
 ## 5. Migration of existing ports

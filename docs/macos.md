@@ -113,7 +113,8 @@ older layout once. Test upgrades by copying a real folder into a throwaway `HOME
 
 Releases are not notarised in this model (marked unverified for any later change). On macOS 15 and later, right-click >
 Open no longer bypasses Gatekeeper: tell players to use **System Settings > Privacy & Security > Open Anyway**. Put this
-in the README and the DMG's read-me file.
+in the README and the DMG's read-me file. The steps with three pictures are in the template's `docs/troubleshooting.md`; the
+pictures (`docs/screenshots/macos/`) are the same files in every port.
 
 ## Free disk space
 

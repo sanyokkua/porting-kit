@@ -61,8 +61,8 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
 ## What is specific to this game
 
 - **64 steps a second, one per picture.** Over 600 race pictures at 1x every picture showed the next step, 15.6 ms
-  apart on average. 60 fps needs no blending (unlike NFS SE and NFS II SE at 30 and 32.5 Hz), so the port has no Race
-  frame rate row. At 4x the CPU rasterizer presents about a fifth of the pictures; the game keeps its speed.
+  apart on average. Measured again on 2026-12-27 at 3x 16:10 on the GPU: 64.0 a second over 70 s, none of 4,467 steps without a picture. So the
+  port has no Frame Rate row (0.1.x had one). At 4x the CPU rasterizer presents about a fifth of the pictures; the game keeps its speed.
 - **The car log needs the random shake left out.** The C library's `rand()` (0x4eb1fc) is shared: a car effect
   (0x4295a0) writes a random shake into the car at +0x8c4..+0x8d3, and 0x42a7d0 adds it into +0x920/+0x924. Two runs at
   the same setting differ there and nowhere else in the car; the opponents' places also differ from run to run. With
@@ -73,7 +73,7 @@ x86-to-C lifter and an own Win32 runtime (shared with the NFS SE and NFS II SE P
   with a Glide trace that groups triangles by the game's return addresses on the guest stack, and are drawn unshifted.
 - **The game's own Wide Screen option letterboxes.** Graphics > Wide Screen (flag 0x6fbc4c, saved in `config.dat` at
   offset 0x10c) narrows the race view to 640x320 (0x4be5e0) and skips the sky (0x489240). With the port's 16:9 on top,
-  the owner saw light-blue bars at the sides and black bars above and below. The port makes this option the 16:9
+  there were light-blue bars at the sides and black bars above and below. The port makes this option the 16:9
   switch: the view-rectangle and sky functions run with the flag read as 0, the overlay's Aspect row reads and writes
   the game's flag (and the saved file), so there is one switch, not two.
 - **The 2D wrappers nest.** 0x49bf60 (map route), 0x4c1e20 (2D shapes) and 0x489240 (in-car picture) call 0x431900;
@@ -102,6 +102,6 @@ and cameras other than Hometown with the cockpit view, network play, force feedb
 Played by hand once (a screen recording): every display glitch in it fixed or explained. 3x and 4x run below 60 fps
 on the CPU rasterizer (about 20 and 10 drawn fps on a busy M1 Pro).
 
-## 60/120 fps and pause (2026-12-09)
+## 60/120 fps and pause (2026-12-09, removed from the port in 0.2.0)
 
 - At 60 and 120 fps the pause menu does not show and Esc does not resume (both retail and Modern Patch; Original is fine). Cause: `fps60_frame` returns at once on "same step again" and never lets the game draw its own picture while paused. Fix is as in NFS II SE: after about 2 step lengths without a new step let the game draw. Fixed 2026-12-09: pause shows the menu and Esc resumes at 60 and 120 on both builds, car logs equal Original (headless; not checked in a window). 60/120 stay off by default.

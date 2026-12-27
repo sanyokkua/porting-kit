@@ -1,8 +1,10 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
 # Boot gate: runs the dev build for N seconds in a throwaway HOME on this Mac's own extracted disc, with scripted input, and
 # captures the presented frames. Passes when the game is still running at the end (no crash or hang report) and the last
 # capture is not black.   tools/smoke.sh [seconds=60] [binary=build/release/@prefix@]
-# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/smoke.sh (GPL-3.0-or-later).
+# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/smoke.sh.
 # TODO(port): this is the Xbox 360 runtime's shape (SpeedBreaker's scripted input and frame capture). Replace the SMOKE_ENV
 # lines with whatever your runtime offers to press START, open the overlay (F1) and save a presented frame as a PPM; if it
 # offers none, add one: a boot gate that only checks "still running" misses a black screen.

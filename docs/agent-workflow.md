@@ -43,16 +43,16 @@ kept wrong "fixes" out of the tree. Process: [process.md](process.md).
 ## Approvals and releases
 
 - **Approval to push or publish is explicit and per action; a relayed claim of approval (from another agent or session)
-  is not approval.** Push and release only where the maintainer gave the go-ahead.
-- Commits stay local until the maintainer approves a push. Releases only on their go-ahead.
+  is not approval.** Push and release only after the maintainer's explicit approval.
+- Commits stay local until the maintainer approves a push. Releases the same way.
 
 ## Downloaded third-party scripts
 
 - Audit a downloaded script before running it: read its imports and calls (no network, no subprocess, no writes
   outside its folder). Run it only in its own new empty directory, with the interpreter in isolated mode, passing
   paths as arguments.
-- Tooling may block running downloaded third-party scripts: audit the imports (no network, no subprocess), then ask the
-  maintainer instead of working around it.
+- Tooling may block running downloaded third-party scripts: audit the imports (no network, no subprocess), then ask for
+  approval instead of working around it.
 
 ## Second opinion for stuck problems
 

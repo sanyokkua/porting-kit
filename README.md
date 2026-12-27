@@ -41,5 +41,6 @@ lessons as a pull request).
 ## Legal
 
 This kit contains no game files. Game names are used only to describe past work; trademarks belong to their owners.
-You need your own legally obtained copy of any game you port. Licence: GPL-3.0-or-later ([LICENSE](LICENSE)); third-party
-code in `template/` keeps its own licence (see `template/repo/LICENSES/`).
+You need your own legally obtained copy of any game you port. Licence: MIT ([LICENSE](LICENSE)). Third-party code keeps its own
+licence, some of it LGPL or GPL, in its own folder: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Versions of the kit published
+before the change of 2026-12-26 remain under GPL-3.0-or-later.

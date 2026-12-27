@@ -9,7 +9,7 @@ The PS1 game is another executable: [nfs4-ps1.md](nfs4-ps1.md), [engine page](..
 
 ## Disc and builds
 
-- **Supported (owner decision 2026-12-09):** executables without copy protection: VEG's NFS4 Modern Patch `nfs4.exe`.
+- **Supported (decision 2026-12-09):** executables without copy protection: VEG's NFS4 Modern Patch `nfs4.exe`.
   The CD's copy-protected executable is not supported; the installer refuses it with a message. A public port does not
   ship protection removal.
 - Renderers are THRASH DLLs (`VOODOO2A.DLL` for Glide 3, `D3DA.DLL`, `SOFTTRIA.DLL`), chosen by the registry value
@@ -72,6 +72,9 @@ other modes, split screen, tracks and cameras other than Hometown (cockpit and c
 the D3D and software renderers. Not played by hand.
 
 ## 60/120 fps and pause (2026-12-09)
+
+Removed from the port in 0.2.0 (2026-12-27): a race at Original draws 64 pictures a second or more
+(61 to 116 in a played race at 4x). The cars and the camera still move 32 times a second. The text below is a record of 0.1.x.
 
 - Same pause bug as NFS III PC at 60 and 120 fps (4.50 reference and Modern Patch; the screen keeps the last race picture): `fps60_frame` skips the game picture on "same step again". Fixed 2026-12-09 the same way (after 3 ticks, about 94 ms, without a new step the game draws its own picture): the pause menu shows and the race resumes at 60 and 120 on both builds, car positions equal Original (headless; not checked in a window). 60/120 stay off by default.
 

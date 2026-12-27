@@ -9,6 +9,33 @@
 | Public repo | github.com/sanyokkua/hp6-hbp-x360-port |
 | Latest release | v0.1.2, 2026-11-28 (Deathly Hallows Part 2 backports, overlay audit). 0.1.0 2026-11-27; 0.1.1 2026-11-28 (DH1 backports: memset patch 0016, pipeline warm-up) |
 
+## Move to the kit's own runtime (from 2026-12-25, branch `kit-migration`, not released)
+
+The parts below this section describe 0.1.x on the earlier runtime. For the new base:
+
+- **Analysis**: 44,661 functions, 377 tables, none without a bound. The 45 "secondary entries" of 0.1.x are not needed: they stand only in exception
+  tables or are reached inside their own function.
+- **823CF77C**: a byte table without a compare; 12 real entries, more are read, all inside the function.
+- **Shaders**: 461 pixel shaders with names in `shaders.rpk` (last entry of `data2.big`, RefPack; assets of type 7798, one container 102A1100 each): WORLD
+  241, BASE 78, SKIN 44, CLOTH 36, HAIR 36, FOLIAGE 12, and `shadertype_*` for bloom, depth of field, motion blur, fog, shadows. Vertex shaders
+  (102A1101) are in the program from 820603A8, one table at 8278D878 (address and size). The pixel shader's name says which vertex shader goes
+  with it (`games/hp6/shader_names.h` in the port): 476 pairs. One exception seen: a mesh without normals draws `WORLD-----MN--AVF-` with entry 262.
+- **Ways to blend**: 26, one table that 824BDF28 builds at the start.
+- **Graphics prepared ahead**: 10,740 pipelines cover 1,015 of the 1,016 seen in ten runs. The scene has 2 samples; from 3x on, without anti-aliasing,
+  the kit draws it with 1, so a list needs both, and never 4.
+- **30/60**: 82553EB0 (scheduler) and 823AC3B8 (interval). Films named `OCC_*` leave 8299C970 at 2 and set only the step 82A92688 (82554D98), so a hook must
+  go by the step, not by the word. The step must not exceed the world step of 40 ms: 82554178 writes to address 0 on purpose (read, not seen).
+- **Tiles**: two, 640 wide, 2 samples; selects 80000003 and 0000000C, draw masks A2 (left), A8 (right), AA. The scene's clear is one rectangle
+  drawn as 4 samples at pitch 320 over the same memory.
+- **Thread end**: 823EF718 reads the thread object's +4 and +140; the kit's runtime fills them, and no hook is needed.
+- **Clubs** (duels, flying, potions from the main menu): the page 8258A8F8 shows a club when its mission is done: top bit of word 8 in the mission's
+  entry (table 827A4728, 56 bytes each, count 82A86210; missions 1080, 1140, 1100, 1120, 1179 or 1187, 1164). The port's test switch
+  `X360_TEST_CLUBS=1` sets them.
+- **Buttons**: the game's list for its hints (`game/localised`): A use and choose, B back, X talk, Y wand, LT run and dodge left, RT dodge right,
+  LB and RB previous and next, Back map.
+- **Seen on the new base** (2026-12-26): new game, saving, Continue, opening film, the whole flying lesson and the Burrow at 60 pictures a second:
+  26,344 pictures in 439 s, none compiled in play; also at 3x. A save and settings in 0.1.2's folders are taken over.
+
 ## Disc and XEX facts
 
 - `default.xex` SHA-256 `95adcb79...76acd11a` (truncated), 8,728,576 bytes, title **454107FA**, media 15BE2331, version 1,
