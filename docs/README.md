@@ -41,6 +41,9 @@ through these docs, phase by phase, with the output each phase must leave. To ch
 [skills/updating-port-docs/SKILL.md](skills/updating-port-docs/SKILL.md). To write a release:
 [skills/writing-release-notes/SKILL.md](skills/writing-release-notes/SKILL.md).
 
+The website of the ports has its own guide, [web-site.md](web-site.md), and the skill
+[skills/updating-web-site/SKILL.md](skills/updating-web-site/SKILL.md).
+
 ## All files
 
 | File | What it holds |
@@ -67,6 +70,7 @@ through these docs, phase by phase, with the output each phase must leave. To ch
 | [pitfalls.md](pitfalls.md) | traps by area |
 | [top-issues.md](top-issues.md) | symptom → cause → fix table |
 | [agent-workflow.md](agent-workflow.md) | working with AI coding agents on a port |
+| [web-site.md](web-site.md) | the website of the ports: how it is built, commands, tests, deploy and its gate, checksums, failing checks |
 | [audits/](audits/README.md) | engine audits: what is implemented, tested and checked against documentation, as work lists (Xbox: [audits/xbox-engine-2026-12/](audits/xbox-engine-2026-12/README.md)) |
 | [references.md](references.md) | public links: recompilers, emulators, upstreams, published ports |
 | [platforms/](platforms/) | one file per console |
@@ -106,6 +110,7 @@ through these docs, phase by phase, with the output each phase must leave. To ch
 | a research source or search method | `preparation.md` (links in `references.md`) |
 | a rule for a port's documents | `documentation-standard.md`, with the template and `tools/docs_check.py` |
 | a fix to a template file | `../template/` |
+| a game's page on the website: status, texts, pictures, checksums | `../web-site/` (skill `skills/updating-web-site/SKILL.md`) |
 | a change to the agent workflow (a new rationalization, phase output, red flag) | `skills/porting-console-games/SKILL.md` |
 | the step-by-step log of one port | that port repo's `docs/PORTING-<id>.md` (not here) |
 

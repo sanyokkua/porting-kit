@@ -1,0 +1,415 @@
+/* SPDX-License-Identifier: MIT */
+/* A game's page, and the picture viewer */
+.gp {
+  max-width: 1400px;
+  padding: 6px 24px 60px;
+}
+
+/* The main picture; the blurred one of the game fills the sides of a narrow one */
+.big {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 32px;
+  overflow: hidden;
+  background: #0d0f12 var(--amb, none) center/cover;
+  box-shadow: 0 20px 60px var(--shade);
+}
+.big img {
+  width: 100%;
+  height: min(60vh, 640px);
+  object-fit: contain;
+}
+.big.fill img {
+  object-fit: cover;
+}
+
+/* The glass panel over its lower edge */
+.pan {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) auto;
+  gap: 16px 40px;
+  align-items: end;
+  margin: -64px 28px 0;
+  padding: 26px 30px;
+  border-radius: 30px;
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+.pan h1 {
+  font: 700 clamp(1.8125rem, 3.5vw, 3rem) / 1.06 var(--f);
+  letter-spacing: var(--ls);
+  margin: 10px 0 8px;
+  text-wrap: balance;
+}
+.pan p {
+  max-width: 62ch;
+}
+.pan .req {
+  margin-top: 10px;
+}
+.pan .both {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  font-size: 1rem;
+}
+.both a,
+.info a {
+  color: var(--lnk);
+  text-underline-offset: 3px;
+}
+
+/* The other pictures: side by side, on phones a row to swipe */
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 26px 0;
+}
+.row button {
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #111;
+}
+.row img {
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: cover;
+}
+
+/* Status and facts */
+.st {
+  border-radius: 22px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.fx {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+.fx div {
+  border-radius: 22px;
+  padding: 18px 20px;
+}
+.fx dt {
+  color: var(--mut);
+  font-size: 0.9375rem;
+}
+.fx dd {
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+/* The long part */
+.info {
+  margin-top: 18px;
+  border-radius: 30px;
+  padding: 6px 32px 30px;
+}
+.info section {
+  padding-top: clamp(38px, 5vw, 66px);
+}
+.info h2 {
+  font: var(--h2);
+  letter-spacing: var(--ls);
+  margin-bottom: 12px;
+  text-wrap: balance;
+}
+.info h3 {
+  font: var(--h3);
+}
+.ld {
+  max-width: 62ch;
+  margin-top: 10px;
+  font-size: 1.125rem;
+}
+.nt {
+  color: var(--mut);
+  font-size: 0.9375rem;
+  margin-top: 10px;
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 28px 60px;
+  align-items: start;
+}
+.about p {
+  font-size: 1.125rem;
+  max-width: 64ch;
+  margin-bottom: 12px;
+}
+.about h3 {
+  margin: 18px 0 6px;
+}
+.play li {
+  position: relative;
+  padding: 11px 0 11px 28px;
+  border-bottom: 1px solid var(--line);
+}
+.play li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 19px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.adds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 34px;
+  margin-top: 22px;
+}
+.adds li {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.adds p {
+  margin-top: 5px;
+  font-size: 1rem;
+}
+.know li {
+  font-size: 1.125rem;
+  line-height: 1.45;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  max-width: 62ch;
+}
+.gla div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.gla dt {
+  color: var(--mut);
+  font-size: 0.9375rem;
+}
+.gla dd {
+  font-weight: 600;
+}
+.src {
+  font-size: 0.9375rem;
+  color: var(--mut);
+  padding-top: 22px;
+}
+
+/* Checksums */
+.ck {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.ck > div {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.ck dt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ck small {
+  display: block;
+  color: var(--mut);
+  font-weight: 400;
+  font-size: 0.9375rem;
+}
+.ck em {
+  display: block;
+  font-size: 0.9375rem;
+  font-style: normal;
+}
+.ck dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font:
+    0.9375rem/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.ck .btn {
+  font-family: var(--f);
+  margin-left: auto;
+}
+.cmp {
+  margin-top: 14px;
+  font-size: 1rem;
+  max-width: 66ch;
+}
+
+.more {
+  margin-top: 44px;
+}
+.more h2 {
+  font: var(--h2);
+  letter-spacing: var(--ls);
+  margin-bottom: 16px;
+}
+.more .grid {
+  margin-top: 8px;
+}
+
+/* The viewer is dark in both themes */
+.viewer {
+  max-width: min(1440px, 96vw);
+  max-height: 96vh;
+  max-height: 96dvh;
+  padding: 0;
+  border: 0;
+  overscroll-behavior: contain;
+  background: #0b0b0b;
+  color: #f4f4f4;
+}
+.viewer::backdrop {
+  background: rgba(0, 0, 0, 0.86);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+/* Never larger than the file. The size is known before the picture is there, so nothing jumps. */
+.viewer img {
+  width: min(var(--width), 96vw, 1440px, (96vh - 110px) * var(--ratio));
+  width: min(var(--width), 96vw, 1440px, (96dvh - 110px) * var(--ratio));
+  max-width: none;
+  margin: auto;
+}
+.viewer .shot p {
+  padding: 12px 16px 0;
+}
+.vb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px 14px;
+}
+.vb span {
+  flex: 1 1 auto;
+  text-align: center;
+}
+.vb button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: #2a2a2a;
+  color: #fff;
+}
+.vb .x {
+  background: #f4f4f4;
+  color: #111;
+}
+/* The page behind stays where it is. Safari lets it scroll with overscroll-behavior alone. */
+html:has(.viewer[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 1000px) {
+  .gp {
+    padding: 32px max(18px, env(safe-area-inset-right)) 40px max(18px, env(safe-area-inset-left));
+  }
+  .big {
+    margin-top: 0;
+  }
+  .adds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .big {
+    border-radius: 26px;
+  }
+  .big img {
+    height: auto;
+    aspect-ratio: 16/11;
+  }
+  .pan {
+    grid-template-columns: minmax(0, 1fr);
+    margin: -28px 8px 0;
+    padding: 20px;
+    border-radius: 26px;
+  }
+  .pan .btn {
+    flex: 1;
+  }
+  .row {
+    grid-auto-columns: 74%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 18px;
+    scrollbar-width: none;
+    margin-inline: -18px;
+    padding-inline: 18px;
+  }
+  .row::-webkit-scrollbar {
+    display: none;
+  }
+  .row button {
+    scroll-snap-align: start;
+  }
+  .fx {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .fx div {
+    padding: 14px 16px;
+  }
+  .fx > div:last-child:nth-child(odd) {
+    grid-column: 1/-1;
+  }
+  .info {
+    padding: 0 20px 22px;
+    border-radius: 26px;
+  }
+  .adds {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ck .btn {
+    margin-left: 0;
+  }
+}
+@media (max-width: 350px) {
+  .fx {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A phone held sideways: Download is on the first screen */
+@media (max-height: 500px) and (max-width: 1000px) {
+  .gp {
+    padding-top: 14px;
+  }
+  .big img {
+    height: 52vh;
+    aspect-ratio: auto;
+  }
+  /* Next to the title instead of below the text */
+  .pan {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .pan {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

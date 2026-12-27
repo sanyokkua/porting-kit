@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: MIT
+# Tests the website in web-site/ and publishes it to GitHub Pages.
+# Publishing happens only from main and only when the repository variable WEB_SITE_DEPLOY is "true".
+# No schedule and no pull_request: besides a push of site files, a build is started by hand.
+name: web-site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - web-site/**
+      - .github/workflows/web-site.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-site-${{ github.ref }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web-site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web-site/package-lock.json
+      # The first picture build is slow. File names carry a hash of the content, so an older cache
+      # is safe to restore: only missing files are made and unused ones are removed.
+      # Saved right after the build, so that a failing browser test does not lose the pictures.
+      - id: pictures
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web-site/public/img
+          key: pictures-${{ runner.os }}-${{ hashFiles('web-site/screenshots/**', 'web-site/scripts/images.ts') }}
+          restore-keys: pictures-${{ runner.os }}-
+      - run: npm ci
+      # Ends the run when a lookup still fails after two more attempts: the committed releases.json can be
+      # older than the site. The new file is used by this build only, it is not committed.
+      - run: npm run releases
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - if: steps.pictures.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web-site/public/img
+          key: ${{ steps.pictures.outputs.cache-primary-key }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('web-site/package-lock.json') }}
+      - run: npx playwright install --with-deps
+      - run: npm run e2e
+      # Also when the job runs out of time, which counts as cancelled. The report comes at the end of the
+      # tests, the traces of failed ones as they fail.
+      - if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            web-site/playwright-report
+            web-site/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - if: vars.WEB_SITE_DEPLOY == 'true' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: web-site/dist
+
+  deploy:
+    needs: test
+    if: vars.WEB_SITE_DEPLOY == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    # Its own group, so a run on another branch can never drop a deploy.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

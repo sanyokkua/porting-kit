@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MIT
+import type { GameEntry } from '../src/data/types.ts';
+
+// Replace every 'TODO'. `npm run content` lists what is left. Delete these comments when you are done.
+// Plain text only, no HTML, ’ instead of '. Write only what you can prove:
+//   [port]    the port's README, docs/player-guide.md, docs/troubleshooting.md, docs/games/<id>.md
+//   [game]    games/<id>/game.json in the port's repo
+//   [disc]    measured from the disc image, see "Checksums" in docs/web-site.md
+//   [source]  a public page, listed below in `sources`
+export default {
+  game: {
+    // The id in games/_ports.ts
+    port: '{{port}}',
+    // Spelled like the other games of the series. A game without one: its own name
+    series: 'TODO',
+    // The full name on the box
+    title: '{{title}}',
+    // The name without the series, for small places. Example: 'Underground'
+    short: 'TODO',
+    // [source] The year this version came out
+    year: 0,
+    platform: '{{platform}}',
+    // One of GENRES in src/data/types.ts. Example: genre: 'Racing',
+    genre: 'TODO' as never,
+    // [port] 'Playable', 'Partly tested' (only the first hours were played) or 'In development'
+    status: {{status}},
+    // One sentence for the card and for search engines: what the game is
+    // Example: 'Night-time street racing in Olympic City, and a car you build up part by part.'
+    text: 'TODO',
+    // [port] What was tested, and what was not. In development: also what is missing
+    // Example: 'Every race type and saving work. The career has not been played to the end.'
+    state: 'TODO',
+    // [port] The edition the installer accepts. Example: 'Your own disc image, USA Xbox release'
+    needs: 'TODO',
+    // [port] Only when the disc alone is not enough: what else, for the card and beside Download. At
+    // most 40 letters, no full stop; `needs` then explains it. Otherwise delete the line
+    // Example: 'Needs an installed, patched copy'
+    notice: 'TODO',
+    // [game] space_needed_mb: what the released installer asks for. The size afterwards may follow
+    // Example: 'about 3.5 GB free while installing, 2.6 GB afterwards'. Not known: delete the line
+    disk: 'TODO',
+    // Other words people search for: names in other countries, short forms. None: []
+    also: ['TODO'],
+    // Only in development: a game to try meanwhile, as its file name in games/ without .ts. Take one
+    // that can be downloaded, of the same series, else of the same genre. Otherwise delete the line
+    next: 'TODO',
+  },
+  info: {
+    // [source] One or two paragraphs in your own words: what the game is, what makes it special
+    about: ['TODO'],
+    // [source] The story in one sentence. No story: delete the line
+    story: 'TODO',
+    // [source] About five short points: what you do in the game
+    play: ['TODO'],
+    // [port] What the port adds, t is the name, b one sentence. Say what is experimental or off
+    // In development: only what was seen working, the page calls it "what works today"
+    // Example: { t: 'Widescreen', b: 'Play in 4:3 or 16:9 without cutting off the picture.' }
+    adds: [{ t: 'TODO', b: 'TODO' }],
+    // [source] Up to three things worth knowing. Without a good public page for a fact, leave it out
+    facts: ['TODO'],
+    // [source]
+    studio: 'TODO',
+    publisher: 'TODO',
+    // Example: 'November 2003'
+    released: 'TODO',
+    // More exact than above. Example: 'Street racing'
+    genre: 'TODO',
+    // Example: 'Closed tracks in a night city'. Does not fit: delete the line
+    world: 'TODO',
+    // Example: '1-2, split screen'. Not known: delete the line
+    players: 'TODO',
+    // The game's engine, only when it is proven. Otherwise delete the line
+    engine: 'TODO',
+    // [port] Of the original. Example: { res: '640 x 480', fps: '30' }. Not known: null
+    original: { res: 'TODO', fps: 'TODO' },
+    // The pages behind [source]. Example: { t: 'Wikipedia', u: 'https://en.wikipedia.org/wiki/...' }
+    sources: [{ t: 'TODO', u: 'TODO' }],
+  },
+  check: {
+    // [disc] The whole image. Not measured: delete the block
+    image: {
+      // Example: 'Need for Speed - Underground (USA).iso'
+      file: 'TODO',
+      kind: 'SHA-1',
+      value: 'TODO',
+      bytes: 0,
+      // Only when the image alone is not enough. Otherwise delete the line
+      note: 'TODO',
+    },
+    // [game] or [disc] The game's main program, the most common one first. The kind is the one that
+    // the port's installer checks
+    // Example: { file: 'default.xbe', kind: 'SHA-1', value: '40 digits' }; SHA-256 has 64
+    programs: [{ file: 'TODO', kind: 'SHA-1', value: 'TODO' }],
+  },
+} satisfies GameEntry;

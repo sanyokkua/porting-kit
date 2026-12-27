@@ -1,0 +1,299 @@
+/* SPDX-License-Identifier: MIT */
+/* The overview: head, filters, result count; the cards are in components.css */
+.ov {
+  max-width: 1500px;
+  padding: 6px 24px 60px;
+}
+.ov h1 {
+  font: var(--h1);
+  letter-spacing: var(--ls);
+  max-width: 15ch;
+  text-wrap: balance;
+}
+.ov .in {
+  font-size: 1.1875rem;
+  max-width: 52ch;
+  margin: 14px 0 0;
+}
+.ov .you {
+  margin: 8px 0 24px;
+  font-size: 0.9375rem;
+  color: var(--mut);
+}
+.ov .grid {
+  margin-top: 8px;
+}
+.none {
+  grid-column: 1/-1;
+  padding: 60px 0;
+}
+.none .btn {
+  margin-top: 14px;
+}
+
+/* Only where there is no sidebar, and only on phones */
+.mob,
+.phone {
+  display: none;
+}
+
+/* Buttons that choose; the platforms are a bar of them */
+.fc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fc button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--br);
+  background: none;
+  padding: 0 14px;
+}
+/* Not after a tap: it would look like a choice */
+@media (hover: hover) {
+  .fc button:hover {
+    background: var(--hov);
+  }
+}
+.fc em {
+  font-style: normal;
+  font-size: 0.875rem;
+  color: var(--mut);
+}
+.fc .zero {
+  color: var(--mut);
+}
+.fc [aria-pressed='true'] em {
+  color: inherit;
+}
+.bar1 {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.fc-platform {
+  gap: 4px;
+  padding: 5px;
+  border-radius: 32px;
+}
+.fc-platform button {
+  min-height: 50px;
+  border-radius: 26px;
+  font-weight: 600;
+  padding: 0 12px;
+}
+.fc-platform button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.fc-platform [aria-pressed='true'] .ico {
+  background: var(--icon-on);
+}
+
+/* Menus. The panels hang from the row and are not wider, so none can leave the page. The row goes
+   to a line of its own when the widest one, Year, would not fit beside the platforms. */
+.dds {
+  position: relative;
+  flex: 1 1 560px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dd > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 18px;
+  border-radius: 26px;
+  font-weight: 600;
+}
+.dd > button::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.dd > button[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.dd .fc {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 6;
+  width: 290px;
+  max-width: calc(100vw - 36px);
+  /* Never taller than what is free above the bar (scroll-padding in base.css) */
+  max-height: calc(100vh - 44px);
+  max-height: calc(100dvh - 44px);
+  overflow-y: auto;
+  flex-flow: column nowrap;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 24px;
+  background: var(--pop);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 50px var(--shade);
+}
+.dd .fc button {
+  flex: none;
+  justify-content: space-between;
+  width: 100%;
+  border-radius: 14px;
+  text-align: left;
+}
+.dd .fc button:focus-visible {
+  outline-offset: -3px;
+}
+.dd .fc button[aria-pressed='true'] {
+  background: var(--acc);
+  color: var(--on);
+}
+
+/* Years: a bar per year, as high as its number of games */
+.dd .fc-year {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 3px;
+  width: 560px;
+  max-width: 100%;
+  padding: 16px;
+}
+.dd .fc-year button {
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  width: auto;
+  min-height: 84px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+}
+.dd .fc-year button,
+.dd .fc-year button:hover,
+.dd .fc-year button[aria-pressed='true'] {
+  background: none;
+  color: var(--ink);
+}
+.dd .fc-year button[aria-pressed='true'] {
+  font-weight: 700;
+}
+.fc-year button::before {
+  content: '';
+  width: 100%;
+  height: calc(3px + var(--n) * 13px);
+  border-radius: 4px 4px 2px 2px;
+  background: var(--bar);
+}
+@media (hover: hover) {
+  .fc-year button:hover::before {
+    background: var(--mut);
+  }
+}
+.fc-year button[aria-pressed='true']::before {
+  background: var(--acc);
+}
+.fc-year em {
+  display: none;
+}
+/* For a finger: full width per year, the row scrolls */
+@media (any-pointer: coarse), (max-width: 860px) {
+  .dd .fc-year {
+    overflow-x: auto;
+  }
+  .dd .fc-year button {
+    flex: 1 0 44px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .ov h1 {
+    margin-top: -30px;
+  }
+}
+@media (max-width: 1000px) {
+  .ov {
+    padding: 32px max(18px, env(safe-area-inset-right)) 40px max(18px, env(safe-area-inset-left));
+  }
+  .mob {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .dd .fc {
+    max-height: calc(100vh - 110px);
+    max-height: calc(100dvh - 110px);
+  }
+}
+@media (max-width: 640px) {
+  .ov .you {
+    margin-bottom: 14px;
+  }
+  .phone {
+    display: block;
+    color: var(--mut);
+    margin-bottom: 12px;
+    font-size: 0.96875rem;
+  }
+  .fc-platform {
+    width: 100%;
+    border-radius: 26px;
+    justify-content: center;
+    gap: 2px;
+  }
+  .fc-platform button {
+    min-height: 44px;
+    padding: 0 9px;
+    gap: 6px;
+    font-size: 0.9375rem;
+  }
+  .dds {
+    gap: 6px;
+    width: 100%;
+  }
+  .dd {
+    flex: 1 0 auto;
+    max-width: 100%;
+  }
+  .dd > button {
+    min-height: 46px;
+    padding: 0 10px;
+    font-size: 0.9375rem;
+    justify-content: center;
+    gap: 7px;
+  }
+  .dd .fc {
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+@media (max-width: 350px) {
+  .dds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* A phone held sideways: the bar covers nothing */
+@media (max-height: 500px) and (max-width: 1000px) {
+  .ov {
+    padding-top: 14px;
+  }
+  .dd .fc {
+    max-height: calc(100vh - 44px);
+    max-height: calc(100dvh - 44px);
+  }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        document.querySelector('meta[name=color-scheme]').content =
+          localStorage.getItem('theme') || 'light dark';
+      } catch (e) {}
+    </script>
+    <meta name="description" content="%SITE_DESCRIPTION%" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>%SITE_NAME%</title>
+  </head>
+  <body>
+    <noscript><p>This page needs JavaScript. All games are also listed on GitHub.</p></noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

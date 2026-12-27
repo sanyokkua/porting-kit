@@ -1,0 +1,128 @@
+{
+  "flatout-xbox-port": {
+    "bytes": 10242942,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/flatout-xbox-port/releases/latest/download/FlatOut.dmg",
+    "version": "0.1.4"
+  },
+  "futurama-xbox-port": {
+    "bytes": 6732632,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/futurama-xbox-port/releases/latest/download/Futurama.dmg",
+    "version": "0.1.2"
+  },
+  "hp1-xbox-port": {
+    "bytes": 7375423,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hp1-xbox-port/releases/latest/download/Harry-Potter-Sorcerers-Stone.dmg",
+    "version": "0.2.2"
+  },
+  "hp3-poa-xbox-port": {
+    "bytes": 8324302,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hp3-poa-xbox-port/releases/latest/download/Harry-Potter-Prisoner-of-Azkaban.dmg",
+    "version": "0.2.2"
+  },
+  "hp4-gof-xbox-port": {
+    "bytes": 7886111,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hp4-gof-xbox-port/releases/latest/download/Harry-Potter-Goblet-of-Fire.dmg",
+    "version": "0.2.2"
+  },
+  "hp5-ootp-x360-port": {
+    "bytes": 8144428,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hp5-ootp-x360-port/releases/latest/download/Harry-Potter-and-the-Order-of-the-Phoenix.dmg",
+    "version": "0.2.0"
+  },
+  "hp6-hbp-x360-port": {
+    "bytes": 8431967,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hp6-hbp-x360-port/releases/latest/download/Harry-Potter-and-the-Half-Blood-Prince.dmg",
+    "version": "0.2.0"
+  },
+  "hp7-dh-part1-x360-port": {
+    "bytes": 8586825,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hp7-dh-part1-x360-port/releases/latest/download/Harry-Potter-and-the-Deathly-Hallows-Part-1.dmg",
+    "version": "0.2.0"
+  },
+  "hp7-dh-part2-x360-port": {
+    "bytes": 9026067,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hp7-dh-part2-x360-port/releases/latest/download/Harry-Potter-and-the-Deathly-Hallows-Part-2.dmg",
+    "version": "0.2.0"
+  },
+  "hpcos-xbox-port": {
+    "bytes": 7684562,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/hpcos-xbox-port/releases/latest/download/Harry-Potter-Chamber-of-Secrets.dmg",
+    "version": "0.2.3"
+  },
+  "kung-fu-panda-xbox360-port": {
+    "bytes": 9217260,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/kung-fu-panda-xbox360-port/releases/latest/download/Kung-Fu-Panda.dmg",
+    "version": "0.1.0"
+  },
+  "mirrors-edge-xbox360-port": {
+    "bytes": 8626613,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/mirrors-edge-xbox360-port/releases/latest/download/Mirrors-Edge.dmg",
+    "version": "0.1.0"
+  },
+  "nfs-carbon-xbox360-port": {
+    "bytes": 8290113,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfs-carbon-xbox360-port/releases/latest/download/Need-for-Speed-Carbon.dmg",
+    "version": "0.1.0"
+  },
+  "nfs-classics-pc-recompile": {
+    "bytes": 7375667,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfs-classics-pc-recompile/releases/latest/download/nfs-classics-pc-recompile.dmg",
+    "version": "0.2.0"
+  },
+  "nfs-classics-ps1-recompile": {
+    "bytes": 5977690,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfs-classics-ps1-recompile/releases/latest/download/nfs-classics-ps1-recompile.dmg",
+    "version": "0.2.0"
+  },
+  "nfs-hp2-ps2-port": {
+    "bytes": 8193003,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfs-hp2-ps2-port/releases/latest/download/NFS-Hot-Pursuit-2.dmg",
+    "version": "0.3.1"
+  },
+  "nfs-most-wanted-xbox360-port": {
+    "bytes": 9862178,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfs-most-wanted-xbox360-port/releases/latest/download/Need-for-Speed-Most-Wanted.dmg",
+    "version": "0.1.0"
+  },
+  "nfs-prostreet-xbox360-port": {
+    "bytes": 8470313,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfs-prostreet-xbox360-port/releases/latest/download/Need-for-Speed-ProStreet.dmg",
+    "version": "0.1.0"
+  },
+  "nfs-undercover-xbox360-port": {
+    "bytes": 8679591,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfs-undercover-xbox360-port/releases/latest/download/Need-for-Speed-Undercover.dmg",
+    "version": "0.1.0"
+  },
+  "nfsu-xbox-port": {
+    "bytes": 7863855,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfsu-xbox-port/releases/latest/download/NFS-Underground.dmg",
+    "version": "0.2.6"
+  },
+  "nfsu2-xbox-port": {
+    "bytes": 8232498,
+    "date": "2026-12-27",
+    "url": "https://github.com/sanyokkua/nfsu2-xbox-port/releases/latest/download/NFS-Underground-2.dmg",
+    "version": "0.2.5"
+  }
+}

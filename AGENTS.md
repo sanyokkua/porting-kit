@@ -12,6 +12,8 @@ ignored `work/` folder and lives in its own repo; what was learned comes back he
   documents: [updating-port-docs](docs/skills/updating-port-docs/SKILL.md). To write a release's changelog and page:
   [writing-release-notes](docs/skills/writing-release-notes/SKILL.md).
 - Slow, a wrong picture, uneven movement, a crash: [the table of symptoms](docs/README.md#something-is-wrong-start-here).
+- The website of the ports is in `web-site/`: [docs/web-site.md](docs/web-site.md), skill
+  [updating-web-site](docs/skills/updating-web-site/SKILL.md) (a new release, a new game, pictures, texts).
 - Another console: [docs/preparation.md](docs/preparation.md),
   [docs/recompiler-and-runtime.md](docs/recompiler-and-runtime.md).
 
@@ -72,7 +74,7 @@ fixes go in `template/`. Facts, not stories: absolute dates, unverified marked, 
 nothing from `work/`. Before a commit, check for leaks:
 
 ```sh
-grep -rnIE "$HOME|/Users/|@gmail|BEGIN (RSA|OPENSSH) PRIVATE KEY" --exclude-dir=work --exclude-dir=.git .
+grep -rnIE "$HOME|/Users/|@gmail|BEGIN (RSA|OPENSSH) PRIVATE KEY" --exclude-dir=work --exclude-dir=.git --exclude-dir=node_modules .
 ```
 
 Three hits are expected: this file, `docs/release-and-installer.md` and `docs/games/nfs-hot-pursuit-2-ps2.md`.

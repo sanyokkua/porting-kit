@@ -1,0 +1,544 @@
+/* SPDX-License-Identifier: MIT */
+/* "How it works" and "Install" */
+.pg section {
+  --gap: clamp(48px, 6.5vw, 92px);
+  padding-top: var(--gap);
+}
+.pg h2 {
+  font: var(--h2);
+  letter-spacing: var(--ls);
+  text-wrap: balance;
+}
+.pg h3 {
+  font: var(--h3);
+}
+/* A link to a heading or to the closed block shows the space above it too */
+.pg section [id] {
+  scroll-margin-top: var(--gap);
+}
+
+/* Surfaces: a box of its own for each part */
+.chain li,
+.vs > div,
+.own > div,
+.del > div,
+.steps li,
+.need,
+.press {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+}
+
+/* Buttons in a row: the machines, and the menu of the page */
+.seg,
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0;
+}
+.seg button,
+.jump a {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  border: 0;
+  border-radius: var(--br);
+  background: var(--soft);
+  padding: 0 16px;
+  font-weight: 600;
+}
+.jump a {
+  padding: 0 18px;
+  text-decoration: none;
+}
+.seg [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.seg [aria-pressed='true'] .ico {
+  background: var(--icon-on);
+}
+
+/* From the disc to the Mac, with an arrow between the boxes */
+.chain {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px;
+}
+.chain li {
+  position: relative;
+  padding: 24px;
+}
+.chain li + li::before {
+  content: '';
+  position: absolute;
+  left: -25px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border: solid var(--ink);
+  border-width: 3px 3px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.chain small {
+  font-size: 0.9375rem;
+  color: var(--mut);
+}
+.chain code {
+  display: block;
+  margin: 12px 0;
+  font:
+    600 clamp(1.125rem, 1.9vw, 1.5625rem) / 1.3 ui-monospace,
+    Menlo,
+    monospace;
+}
+.chain p {
+  font-size: 0.9375rem;
+}
+
+/* Boxes next to each other */
+.vs,
+.own,
+.del,
+.faq,
+.split {
+  display: grid;
+  gap: 24px;
+  margin-top: 26px;
+}
+.vs,
+.del,
+.faq {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.own {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vs > div,
+.own > div,
+.del > div {
+  padding: 26px;
+}
+.vs p,
+.own p {
+  margin-top: 8px;
+}
+
+/* Bars: when an emulator and when a port translates */
+.bar {
+  display: flex;
+  height: 40px;
+  gap: 3px;
+  margin: 16px 0;
+}
+.bar i,
+.key i {
+  background: var(--acc);
+}
+.bar b,
+.key b {
+  background: var(--bar);
+}
+.bar i,
+.bar b {
+  border-radius: 5px;
+}
+.em i {
+  flex: 1;
+}
+.em b {
+  flex: 1.3;
+}
+.our i {
+  flex: 2;
+}
+.our b {
+  flex: 18;
+}
+.key {
+  display: flex;
+  gap: 22px;
+  margin-top: 14px;
+  font-size: 0.9375rem;
+}
+.key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.key i,
+.key b {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+/* What the installer does, with its picture */
+.split {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 28px 56px;
+  align-items: start;
+}
+.ins li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 0;
+}
+.ins li > b {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+}
+.split figure {
+  position: sticky;
+  top: 90px;
+}
+.split figcaption {
+  font-size: 0.9375rem;
+  color: var(--mut);
+  margin-top: 10px;
+}
+.split figure button,
+.pic button,
+.sec button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 0;
+  background: none;
+}
+.split img,
+.pic img,
+.sec img,
+.del img {
+  border-radius: 12px;
+}
+
+/* Words and what they mean, with an arrow between them */
+.swap {
+  margin-top: 24px;
+}
+.swap div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px minmax(0, 2fr);
+  align-items: center;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+}
+.swap div::after {
+  content: '';
+  order: 1;
+  width: 12px;
+  height: 12px;
+  border: solid var(--acc);
+  border-width: 3px 3px 0 0;
+  transform: rotate(45deg);
+}
+.swap dt {
+  font: var(--h3);
+}
+.swap dd {
+  order: 2;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.cta h2 {
+  margin-right: auto;
+}
+
+/* Install: what one needs, and the steps */
+.need {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px;
+  margin: 22px 0;
+  padding: 22px 26px;
+}
+.need dt {
+  color: var(--mut);
+  font-size: 0.9375rem;
+}
+.need dd {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 18px;
+}
+.steps li {
+  grid-column: span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+}
+.steps li:nth-child(2) {
+  grid-column: span 4;
+}
+.steps li:nth-child(6) {
+  grid-column: 1/-1;
+}
+.tx > b {
+  display: block;
+  margin-bottom: 6px;
+  font: var(--h2);
+}
+.tx p {
+  margin-top: 6px;
+}
+.pic {
+  margin-top: auto;
+}
+
+/* Three windows of macOS: the wide one above the two dialogs, or all in a row at the same scale */
+.many {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+  max-width: 420px;
+}
+.many figure:first-child {
+  grid-column: 1/-1;
+}
+.many img {
+  width: 100%;
+}
+.many figcaption {
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+@media (min-width: 1360px) {
+  .many {
+    grid-template-columns: 1.86fr 1fr 1fr;
+    max-width: none;
+  }
+  .many figure:first-child {
+    grid-column: auto;
+  }
+}
+
+/* Settings menu: the keys, and its pages */
+kbd {
+  margin-right: 2px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: var(--pop);
+  font: inherit;
+  font-weight: 700;
+}
+.press {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 14px 18px;
+  align-items: center;
+  margin: 24px 0;
+  padding: 26px;
+}
+.press + .nt {
+  margin: 14px 0 18px;
+}
+.kk kbd {
+  padding: 8px 16px;
+  font-size: 1.25rem;
+}
+.sec {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 22px;
+  margin-bottom: 30px;
+}
+.sec img {
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: cover;
+}
+.sec h3 {
+  margin-top: 12px;
+}
+
+/* Remove */
+.del ol {
+  margin-top: 12px;
+  padding-left: 22px;
+  list-style: decimal;
+}
+.del li {
+  padding: 4px 0;
+}
+.del img {
+  margin-top: 18px;
+}
+
+/* Tables; on narrow screens each row is a block and each cell names its column */
+.stack {
+  width: 100%;
+  margin-top: 18px;
+  border-collapse: collapse;
+}
+.stack th,
+.stack td {
+  padding: 12px 14px 12px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.stack thead th {
+  color: var(--mut);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.stack tbody th {
+  font-weight: 600;
+}
+.stack a,
+.steps a,
+.need a {
+  color: var(--lnk);
+  text-underline-offset: 3px;
+}
+/* A link that stands alone is 44 px high for a finger, without moving the lines around it */
+.stack th a,
+.nt a {
+  display: inline-block;
+  margin-block: -13px;
+  padding-block: 13px;
+}
+/* The name of a file below what it is */
+.stack div div small {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--mut);
+}
+.stack .h {
+  overflow-wrap: anywhere;
+  font:
+    0.875rem/1.45 ui-monospace,
+    Menlo,
+    monospace;
+}
+.exp summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.exp table {
+  table-layout: fixed;
+}
+
+@media (max-width: 1180px) {
+  .chain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chain li + li::before {
+    left: 50%;
+    top: -24px;
+    transform: translateX(-50%) rotate(135deg);
+  }
+}
+@media (max-width: 860px) {
+  .vs,
+  .own,
+  .del,
+  .faq,
+  .split,
+  .sec {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split figure {
+    position: static;
+  }
+  .swap div {
+    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1.4fr);
+  }
+  .words div {
+    display: block;
+  }
+  .words div::after {
+    display: none;
+  }
+  .need {
+    grid-template-columns: 1fr 1fr;
+  }
+  .steps {
+    display: flex;
+    flex-direction: column;
+  }
+  .press {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .press p:nth-child(2) {
+    margin-bottom: 14px;
+  }
+  .stack,
+  .stack tbody {
+    display: block;
+  }
+  /* Not to see, but still read as the names of the columns */
+  .stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .stack tr {
+    display: block;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .stack th,
+  .stack td {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    padding: 3px 0;
+    border: 0;
+  }
+  .stack [data-l]::before {
+    content: attr(data-l);
+    /* Not read: the head has it */
+    content: attr(data-l) / '';
+    color: var(--mut);
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .chain li,
+  .vs > div,
+  .own > div,
+  .del > div,
+  .steps li,
+  .need,
+  .press {
+    background: var(--pop);
+    border-color: var(--line);
+  }
+}
