@@ -4,12 +4,12 @@
 |---|---|
 | Platform | Xbox, see [Xbox notes](../platforms/xbox.md) |
 | Engine | EA Black Box: [nfs-blackbox](../engines/nfs-blackbox.md) |
-| Region / edition | USA, title id `0x4541005A`. PAL needs its own lift (`engine/tools/regen_pal.sh`) |
-| Built on | myUdav4iik/nfsu2-ios `85d2cbf` (nfsu2-sw v0.5.13 by antoxa2584x + Apple host `src/apple/` + `nv2a_metal`) and the xboxrecomp lifter; engine patches from NFSU2Deadware (MIT) |
+| Region / edition | USA, title id `0x4541005A`. PAL would need its own lift; the port has none |
+| Built on | the kit's shared Xbox code since v0.2.0. Version 0.1.x: myUdav4iik/nfsu2-ios `85d2cbf` (nfsu2-sw v0.5.13 by antoxa2584x + Apple host `src/apple/` + `nv2a_metal`) and the xboxrecomp lifter; engine patches from NFSU2Deadware (MIT) |
 | Public repo | github.com/sanyokkua/nfsu2-xbox-port |
 | Latest release | v0.2.4, 2026-12-24 (the shared code of the kit). Before: v0.2.3, 2026-12-21 (HP1 sync). v0.2.2 2026-12-20 (CoS speed fix). v0.2.1 2026-12-19 (FlatOut backport: lifter, kernel, renderer, sound, the three-zone menu; Xbox Live account creation still quits by design, `RECOMP_DASHBOARD_LAUNCH=exit`). v0.2.0 2026-12-17 (the kit migration). v0.1.5 2026-11-28 (Frame Rate help text). 0.1.0 2026-11-19, 0.1.1 11-23, 0.1.2 11-24, 0.1.3 11-25, 0.1.4 11-26 |
-| Migration to the kit's installer, overlay and own code | done (2026-12-15 to 2026-12-16), released as v0.2.0 on 2026-12-17 after owner play test round 2 on 2026-12-16/17 (details below). Method: [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), model: [NFSU1](nfs-underground-xbox.md#the-migration-to-the-kit-in-short-v020-2026-12-14-to-2026-12-15) |
-| Role | **the reference Xbox port**: the settings overlay, installer kit and engine are copied from here |
+| Migration to the kit's installer, overlay and own code | done (2026-12-15 to 2026-12-16), released as v0.2.0 on 2026-12-17 after play test round 2 on 2026-12-16/17 (details below). Method: [migration.md](../migration.md#removing-other-ports-code-the-clean-room-rewrite), model: [NFSU1](nfs-underground-xbox.md#the-migration-to-the-kit-in-short-v020-2026-12-14-to-2026-12-15) |
+| Role | one of the eight Xbox ports on the kit's shared code (`shared/`, named in each `kit.lock`). Until 2026-12 the others copied from here |
 
 ## The migration to the kit, in short (branch `migrate/kit-0.2.0`, 2026-12-15 to 2026-12-16)
 
@@ -84,7 +84,7 @@ Marks: **[code]** read in the disassembly, **[log]** seen in a run, **[inferred]
   gives sound and the emitter a random state of their own, sets the game clock (`0x100000`) and the 60 Hz counter at the
   race setup, seeds the state where the opponents are picked and again at the race setup, and waits a fixed time at
   the setup. The emitter's cause (why it draws a host-dependent number of times) was not found.
-- **Owner's decision, 2026-12-16:** the separate random state and the fixed race start stay **proof-only**
+- **Decision, 2026-12-16:** the separate random state and the fixed race start stay **proof-only**
   (`NFSU2_SEED`). Players run the title's own code: their race seed comes from the boot counter, so every race differs
   anyway. Whether the absolute game clock changes a race when left free was not tested.
 - Settings meant to be "drawing only" gave identical step logs [log]: resolution scale 1x against 4x (7,553 steps),
@@ -115,7 +115,7 @@ Marks: **[code]** read in the disassembly, **[log]** seen in a run, **[inferred]
   HUD's side objects move to the 16:9 edges.
 - The device reads the video flags once at creation, but `sub_000A33F0` reads bit 0 every frame, so the shape changes
   live; the HUD packages already loaded are shifted again by the difference.
-- Rows: **Picture** (4:3, 16:9, Screen) and **Wide view** ("Game's own", "Hor+"). Owner's choice: Hor+ is the default. Hor+
+- Rows: **Picture** (4:3, 16:9, Screen) and **Wide view** ("Game's own", "Hor+"). The default is the game's own view (since 2026-12-16). Hor+
   scales the camera's angle word so the vertical angle stays the 4:3 one and the horizontal one grows; the car LOD
   focal length widens with it. Checked: projection words at three shapes, frames; not checked under Hor+: culling at the
   picture edges while driving, cut scenes. Shapes other than 1.547 (display here), 4:3 and 16:9 were not run; split
@@ -138,13 +138,15 @@ Marks: **[code]** read in the disassembly, **[log]** seen in a run, **[inferred]
 
 ## Disc facts
 
-- `default.xbe` SHA-1 `428b5a70b9400f19cc5be7679db6c72a6f80a1c9`, 4,038,656 bytes (USA). Disc check: whole-file SHA-1 in `mac/import_disc.py` (other Xbox ports use
-  section digests). Lift: 20,634 functions, 83 C files, 129 MB, 2 min 23 s (capstone 5.0.7, `capstone<6`); stub check 27 stubs, no real code.
+- `default.xbe` SHA-1 `428b5a70b9400f19cc5be7679db6c72a6f80a1c9`, 4,038,656 bytes (USA). Disc check: title id and section digests (`games/nfsu2/game.json`,
+  `mac/xbe_check.py`), as in the other Xbox ports. Lift: 20,634 functions, 83 C files, 129 MB, 2 min 23 s (capstone 5.0.7, `capstone<6`); stub check 27 stubs, no real code.
 - Player folder `NFS Underground 2/{game,player,saves,cache,logs}`, made by the host (`apple_player.c`), no launcher
   binary; cwd = `player/`.
 - No newer upstream commit exists anywhere (another fork is older, iOS-only).
 
-## Engine patches ("clean" = original assets only, any engine tweak fine)
+## Engine patches of version 0.1.x ("clean" = original assets only, any engine tweak fine)
+
+History: removed in v0.2.0, with the folder `docs/upstream-patches/`.
 
 NFSU2Deadware's 26 patches minus the asset ones. Dropped: 0005's HD texture loader file, 0010's texture hunks, 0024/0025
 (Ukrainian strings and Ukrainian fonts). Kept: 0005's Metal hunks (0016/0017 depend on them). `git am --3way --exclude=<path>` applied 24;
@@ -166,21 +168,21 @@ the record in `docs/upstream-patches/` holds 27 patches (the port's own included
 - **Lifter flag join** (the largest find): Spinners and Split Hoods were open in the shop (`sub_00146150`) and
   `sub_001CB460` never skipped streamed sections, because the lifter branched on a never-set `_flags` variable. 41
   functions changed (10 + 31). Details and the fix: [xbox.md section 4](../platforms/xbox.md#4-lifter-bugs-found-so-far-check-every-new-title-for-the-same-class).
-  How it was found: the owner saw a part category open that the old 0.1.5 build kept locked with the same save; comparing
+  How it was found: a part category was open that the old 0.1.5 build kept locked with the same save; comparing
   with the old build on the same save pointed to the code, not to the renderer. After the fix the seeded proof race
   starts 4 game steps (534 clock units) earlier; races recorded before no longer replay the same race. The NFS
-  Underground (Xbox) port shares this lifter and is **not yet relifted or checked**.
-- **Pad record and replay** (`NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY`): the owner plays once, tests replay his inputs by
+  Underground (Xbox) port got the fix in its version 0.2.1.
+- **Pad record and replay** (`NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY`): a race is played once, tests replay its inputs by
   race step to reach the reported spot ([xbox.md section 8](../platforms/xbox.md#8-tools-and-switches)).
 - **Freeze and tweak** (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`): a render debug tool for draw-level causes without restarts.
-- **Road light and shadow edges** (owner report): the game's own drawing was proven equal to 0.1.5 (shader math, combiner
+- **Road light and shadow edges** (reported): the game's own drawing was proven equal to 0.1.5 (shader math, combiner
   words, vertex program, constants, the headlight cone texture bytes at all 4 levels, sampler state). Round 3 found the
-  cause: the port's own **screen-space ambient occlusion** (Effects: Bloom + AO), not the game. The owner switched Bloom +
-  AO to Bloom at the same spot and the bands went. The AO pass predicts the surface around each pixel from one-pixel depth
+  cause: the port's own **screen-space ambient occlusion** (Effects: Bloom + AO), not the game. Switching Bloom +
+  AO to Bloom at the same spot removed the bands. The AO pass predicts the surface around each pixel from one-pixel depth
   steps with a guessed near/far (0.5 / 10000); on long, flat, grazing road the prediction is off, so clean road counts as
   hidden, in patches that follow the road's triangles. A plane prediction in stored z/w left a grey band, so AO was
   **removed** (Effects: Off / Bloom; a saved `ssao` becomes `bloom`).
-- **Hor+ changes races slightly** (the game handles traffic it can see differently). Owner decision 2026-12-16: a safe
+- **Hor+ changes races slightly** (the game handles traffic it can see differently). Decision 2026-12-16: a safe
   deviation (physics unchanged); the default is the game's own view and Hor+ is an option marked as such.
 - **60 fps:** cars take about 3 to 6 % longer to reach 60 and 100 km/h in the benchmark race; physics steps are half-length.
 - **Race start moves with load timing** (a fraction of a moment earlier or later), so traffic can differ run to run even
@@ -195,7 +197,9 @@ the record in `docs/upstream-patches/` holds 27 patches (the port's own included
 - **60 fps on an M1 Pro** (full screen, Screen, Hor+, Bloom): 3x a steady 60; 4x 60 except in thick tyre smoke (burnout),
   where it falls to about 30 for a moment; 5x and 7x fall below 60 more often. Play-test figures, not a bench.
 
-## Settings overlay rows shipped (reference)
+## Settings overlay rows of version 0.1.x
+
+Today's rows are in the port's player guide and in `games/nfsu2/options.cpp`. History:
 
 **Display:** Display, Resolution Scale, Frame Rate (restart). **Graphics:** Anti-Aliasing, Anisotropic Filtering, Square
 Pixels, Car Reflections, Draw Distance, Gamma, Effects, Motion Blur. **Audio:** Master Volume. **Input:** Vibration,
@@ -224,8 +228,6 @@ machine (3 min 42 s at 0.1.0), app 29 MB.
 
 ## Open
 
-- Owner's play test of the migration branch (round 2 done 2026-12-16/17), then merge and release (not done).
-- Check the NFS Underground (Xbox) lift for the flag-join fallback (relift, compare changed functions).
 - Not proven: whether the Xbox draws the same hard road-light edges (no console capture).
 - Overlay core/backend split (like HP2's): done on the branch with the kit's overlay.
 - Not proven: the emitter's cause, the PAL branch of the clock (never run), the pause at the race end, split screen,

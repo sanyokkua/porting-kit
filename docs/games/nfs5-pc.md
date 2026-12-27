@@ -8,7 +8,7 @@ CD-ROM and an installed game with EA's 3.5 patch. Draft: not reviewed. The PS1 g
 
 ## Builds
 
-- **Supported (owner decision 2026-12-09):** executables without copy protection: EA's 3.5 `Porsche.exe`
+- **Supported (decision 2026-12-09):** executables without copy protection: EA's 3.5 `Porsche.exe`
   (SHA-1 `2dc8a38aae19bf485deeb93ff72682466c655464`), lifted as it is (the reference).
 - The CD's copy-protected executables (the 1.0 CD build and the 3.5 build with protection) are not supported; the
   installer refuses them with a message. A public port does not ship protection removal.
@@ -69,7 +69,7 @@ were re-run alone.
   100 steps 87-95 (60) and 77-80 (120) blended, no car record left changed after a picture, the pause menu drawn and
   blending restarted after it.
 
-## Sound, input and pacing (2026-12-09, owner's play-test)
+## Sound, input and pacing (2026-12-09, play-test)
 
 - Sound: the game's own mixer thread (0x58f880) streams into one looping DirectSound buffer (51200 bytes, 32 kHz
   stereo 16-bit, 400 ms), woken by one-shot `timeSetEvent` (6-9 ms, callback 0x564eb0) and events. Each wake writes

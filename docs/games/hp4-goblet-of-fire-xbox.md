@@ -9,7 +9,7 @@
 | Public repo | github.com/sanyokkua/hp4-gof-xbox-port |
 | Latest release | v0.2.1, 2026-12-24 (the shared code of the kit). Before: v0.2.0, 2026-12-23 (v0.1.0 2026-11-26) |
 
-**Status 2026-12-23:** 0.2.0 released. The owner played the final build that day (the campsite, then lessons at Hogwarts;
+**Status 2026-12-23:** 0.2.0 released. The final build was played that day (the campsite, then lessons at Hogwarts;
 12.8 minutes, 59.4 fps on average, clean quit) and found no issues. Two players with real controllers and the broom flight were not confirmed.
 
 ## Disc and XBE facts
@@ -73,7 +73,7 @@ Where: **hook** = replaced or wrapped in `games/hpgof/hooks.c` (0.2.0); **game**
   over 2 s adds real time, and a replay can then leave the recording.
 - Havok sets MXCSR.FZ around the step: the lifter must translate `stmxcsr`/`ldmxcsr` and honour FZ.
 - Compare runs with the audio LCG and the 100 Hz counters left out: the sound library draws and paces on host time.
-- The owner's recording of 11,235 ticks replays with the same game state at 4:3, 16:9 and Screen. Under ASan one tick
+- The play-test recording of 11,235 ticks replays with the same game state at 4:3, 16:9 and Screen. Under ASan one tick
   differed in the second random stream only and matched again on the next.
 - The WB logo movie runs on its own clock, so scripted menu presses can land one tick apart. Skip the logos in proofs.
 - The campsite depends on the tick it starts at. In about 2 of 14 seeded runs it also took another branch at step 2
@@ -166,12 +166,11 @@ At 1x the colour surface is 640x480 (pitch 2560). GPU ms average / worst / fps, 
   memory flat after 40 minutes. Sanitizers over the whole recording: no memory error; `leaks` found none.
 - Installer, headless in a throwaway HOME: clean install, Rebuild, Remove, upgrade including a forced save-move failure.
   Loading a save after upgrade used a substitute save written by 0.2.0, not one written by 0.1.0.
-- Owner: 0.1.0 from the start through the campsite into the first lessons; 0.2.0 builds in the campsite, a class, the
+- Played: 0.1.0 from the start through the campsite into the first lessons; 0.2.0 builds in the campsite, a class, the
   forest; the play test of 2026-12-23.
 
 ## Open
 
-- Release of 0.2.0: owner's approval. Installed-app check of the final DMG.
 - Later levels (Triwizard tasks, broom, maze, graveyard), two real controllers, in-engine cutscene skip (not offered).
 - Campsite branch and fire/smoke noise between runs: causes not proven (compare crops, not pixel counts).
 - 4x at Screen timing; other chips; views drawn into their own texture at wide shapes (no screen showed one).

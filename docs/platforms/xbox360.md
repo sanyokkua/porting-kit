@@ -12,6 +12,71 @@ Related: [../process.md](../process.md), [../testing-and-debugging.md](../testin
 [../pitfalls.md](../pitfalls.md), [../settings-overlay.md](../settings-overlay.md),
 [../release-and-installer.md](../release-and-installer.md), [../macos.md](../macos.md).
 
+## 0. The kit's own runtime (from 2026-12-24)
+
+New and migrated ports use `shared/xbox360`: own runtime, Metal, the kit's overlay and installer. Sections 1 to 11 describe the older
+SpeedBreaker stack of the ports not moved yet; facts there about the console hold for both. First port:
+[Most Wanted](../games/nfs-most-wanted-x360.md). Lessons so far:
+
+- **Tiled scenes come in two layouts:** three tiles of 256 rows, or two side by side. The copy address of a tile already contains its place, in x and
+  in y. Test both layouts at 1x, 2x and 3x.
+- **Never wait for the GPU while holding a lock that page faults need.** One waiting writer stops every thread that writes to watched memory.
+- **Measure first races with a cold shader cache.** macOS keeps compiled shaders between runs, so a second run hides the stops of a player's first.
+- **An average of 60 can judder.** Log when each picture is on the screen, not when the game steps, and bin the times by the screen's refresh
+  (4.17 ms on a 120 Hz Mac). A window that is covered shows nothing: log that too, or a run looks like a stall.
+- **The way of a picture to the screen** (`X360_PICTURE_LOG=1` logs each stage). The window is woken when the GPU has finished a picture; woken when it
+  was handed over, it showed the one before, 12 ms late (Carbon, 3x). Each picture gets a planned time (`host/picture_pace.h`). A screen takes it at its
+  next possible time: every 8.3 ms, or every 4.2 ms when its rate is free (both seen on one Mac). A plan close to such a time falls to either side: 8 ms,
+  then 25 ms. So the plan runs even and moves a quarter of a refresh only when pictures slip. Do not steer it by the last time on the glass: with a free
+  rate the screen follows the plan, and the two chase each other.
+- **Open: a screen with a free rate can fall into 12.5 / 20.8 ms** for 5 to 30 s, with an even plan and pictures ready in time. A race is 87 to 99 % even by
+  chance of that. A display link that asks for a fixed 120 Hz, and a plan tied to its ticks, does not prevent it: four runs of 110 s each gave a median of
+  96.8 % against 95.8 % without, and a less steady input delay (95 % within 58 to 61 ms against 48 to 52 ms). So it was taken out again.
+- For timing runs start the app with `open`, full screen, on an unlocked screen nobody uses: a covered or locked window gives no display times.
+- **Look in the game for its own driver** (a script function table with names): it plays whole races in tests.
+- **A library built with `__FILE__` checks carries the build Mac's folders** into the DMG: `-ffile-prefix-map`. `tests/dmg_no_game_code.sh` finds it.
+- Translate, compile and assemble take 81 s from DMG to app on an M1 Pro with 8 jobs, the copy of a 7 GB disc included.
+
+### Everything compiled ahead
+
+A port on this runtime compiles no shader and no pipeline while the game is played. How (`engine/x360/gpu/prepare.h`):
+
+- **From the player's disc.** The port's `port_draw_recipe()` (`games/<id>/shaders.cpp`) reads the game's own effect files, pairs the vertex
+  and pixel shaders as the effects' passes do, and takes the vertex layouts from the program. No shader or recorded list is in a repository or DMG.
+- **At install.** `<program> --prepare <game folder> <folder>` translates and compiles everything into Metal binary archives; the installer moves them
+  into the player folder (`cache/gpu/prepared`) after the app is in place. It needs no Xcode: Metal's run-time compiler is part of macOS.
+- **Stale is noticed.** The archives carry the program's build id, the macOS build and the GPU's name. When one differs, the game prepares
+  again before its menu, with a progress bar.
+- **A covered window.** macOS slows a program whose window nobody sees (App Nap): preparing took 32 s instead of 8 to 11. The host opts out.
+- **What is still missing** is compiled when it is drawn (the draw waits, so nothing wrong is shown), logged as `compiled during play`,
+  counted at quit, and made before the menu at the next start.
+- **Direct3D changes vertex shaders** at run time: it fills the vertex fetches in from the layout, sorts them, joins neighbours into mini
+  fetches, and cuts exports the pixel shader does not read. `disc_shaders.cpp` does the first ahead, and at run time leads a changed shader back to
+  the disc's own, so both give the same pipeline. The stride comes with the stream, not with the shader.
+  The sorting stops where a jump lands, not at the end of a block. Which exports are cut or get another place is written in the containers
+  (what both shaders know by usage and index): `linked()` does it for a pair that is not from one effect pass.
+- **Shaders the game compiles itself** (Scaleform holds its shaders as source text) are in no file. A hook where the game makes them hands them to
+  `gpu::prepare_now()`; they are compiled behind the game, seconds after its start and before its menu.
+- **What the files do not tell** is the draw state set by the game's code (blend mode). Alpha test, write masks and sample counts are few: all are made.
+
+### Settings rows of the picture (2026-12-25)
+
+- Without any work in a port: Picture Look, Brightness, Contrast, Gamma, Saturation, Warmth, Resolution Scale to 5x, Anti-Aliasing.
+- With hooks, by flag in `host_rows`: `ROW_ASPECT`, `ROW_BLOOM`, `ROW_MOTION_BLUR`, `ROW_DETAIL_DISTANCE`, `ROW_OCCLUSION`. Set a flag only when
+  its hook is proven.
+- Aspect: the game keeps drawing 16:9; hooks multiply the projection and the matrix of menus and gauges by `host_picture_shape()`, and the
+  host stretches the picture to its shape. Mirror, sun glow, shadow view and movies need the same.
+- Aspect, second half: menus and gauges become smaller than the picture, so what a game parks just outside its 16:9 picture comes into view (rings,
+  frames, texts). `host/picture_edge.h` cuts a picture of theirs at the old edge: call it in a hook behind the function that makes the four corners, with
+  the game's own scales. What reaches from edge to edge in one direction stays whole: fades, and black bars that hide the rest (Carbon's race map).
+- Ambient Occlusion goes into the scene before its first copy. It fits only a game that draws smoke and glass after that; else it darkens
+  things through smoke (Most Wanted: no row).
+- HDR needs a scene with more than 8 bits a color.
+- Proof of a render setting: capture one frame (`X360_GPU_CAPTURE`) and draw it with and without by `tests/gpu_play` (`SCALE`, `AA`, `ANISO`,
+  `AO`). Two runs of a race never show the same picture.
+- Traps: a hook of `recomp.toml` acts only after a new translation (its name must be in `gen/*.cpp`); a test's player folder keeps its
+  `settings.ini`, so a "default" run may not be one; a cached Metal view keeps its dropped texture alive.
+
 ## 1. The reference projects
 
 | | SpeedBreaker (NFS Most Wanted) | SpeedBreaker Carbon (NFS Carbon) |

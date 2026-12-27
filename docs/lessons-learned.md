@@ -69,7 +69,7 @@ One line each; the detail lives in the page linked.
     pictures from a faster emulated CPU and GPU inside the race loop alone; a game whose steps follow the pictures (NFS1)
     needs interpolation. Prove either with RAM compares at equal simulation steps. Unless the step rate equals the
     display rate, a picture per step still judders (NFS II: 63.8 steps on 59.94 fields, two steps in one field four times
-    a second, owner: "less smooth than NFS1"): draw one picture per field with blended state in both cases.
+    a second, reported as "less smooth than NFS1"): draw one picture per field with blended state in both cases.
 37. Widescreen by scaling the camera's X row (rotation row 0 and TRX by 3/4) where the game hands matrices to the GTE
     widens the game's own culling too; a post-projection X scale leaves the sides empty in games that cull in camera
     space against 4:3. Better still, scale the game's own camera matrix (lesson 41).
@@ -167,10 +167,10 @@ One line each; the detail lives in the page linked.
     race clock in each shot before comparing pictures across runs.
 
 63. Before adding a port-side widescreen mode, look for the game's own. NFS III PC has a Wide Screen option that
-    letterboxes; the owner turned it on with the port's 16:9 and got bars on all four sides. Make the game's option the
+    letterboxes; with the port's 16:9 also on there were bars on all four sides. Make the game's option the
     switch (run its letterbox code with the flag read as off, let the overlay row read and write the game's flag)
     instead of two switches that fight.
-64. A recording of real play finds what scripted runs miss: the owner's 5-minute video of NFS III PC showed a settings
+64. A recording of real play finds what scripted runs miss: a 5-minute video of NFS III PC showed a settings
     clash, misplaced pause menus in 16:9 and the frame rate, none of them seen in headless tests. List every glitch with
     its time before changing anything, and check each one is not the recording itself (a cropped capture region looked
     like cut-off edges).
@@ -198,7 +198,7 @@ One line each; the detail lives in the page linked.
     and leave margin between steps; check the run reached the race before reading its numbers.
 74. When a game's original executable is copy-protected, support the unprotected builds players already have (official
     patches, unpacked copies) and refuse the protected one with a clear message; a public port does not ship protection
-    removal (owner decision, 2026-12-09; NFS High Stakes and Porsche Unleashed PC).
+    removal (decision, 2026-12-09; NFS High Stakes and Porsche Unleashed PC).
 75. When a 16:9 hook moves a projection centre, screen-space parts placed through that centre move with it, even if
     their vertex shift is off. Log the order of one frame (views, projections, HUD calls) first; then put the centre
     back for the HUD instead of hooking its drawers one by one (NFS High Stakes PC: three wrong placements before the
@@ -406,9 +406,9 @@ One line each; the detail lives in the page linked.
     reaches past the play cursor and how many stale frames were mixed; then size the device period and the lead from
     those numbers (NFS5 PC: 23 ms pulls, 10 ms lead, writes 20 ms ahead; fixed with 5.8 ms pulls and period + 15 ms,
     2026-12-09).
-136. Reproduce an owner's crash with the owner's own settings: copy their save folder into a throwaway HOME. A fixed
+136. Reproduce a reported crash with the same settings: copy the save folder into a throwaway HOME. A fixed
     emulation buffer sized for the default mode (Glide LFB: 2048 x 1024 bytes) only overflows at the large screen size
-    the owner picked (NFS5 PC at 1600 x 1200, 2026-12-09).
+    in use (NFS5 PC at 1600 x 1200, 2026-12-09).
 137. Measure input latency from the key to a game word that the key changes (camera mode), then to the picture that
     carries it and to the screen; a picture-content heuristic (triangle counts) was not reliable. Measure smoothness
     by logging the game's step counter with every picture shown: steps per second on screen, spacing, steps never
@@ -427,7 +427,7 @@ One line each; the detail lives in the page linked.
 142. A sound loop the game does not write: log what the game writes into each Lock (bytes changed, bytes not zero) and
     every buffer the mixer plays. NFS5 PC wrote only zeros while the output looped: an old buffer of a released
     DirectSound object still played. The last Release of the DirectSound object must end its buffers (2026-12-10).
-143. Reproduce sound and timing reports in a real-time window with the owner's saves before trusting a headless
+143. Reproduce sound and timing reports in a real-time window with the play-test saves before trusting a headless
     measure: NFS5 PC's 400 ms loop and its movie crackle showed only there (2026-12-10).
 144. Never wait for the GPU (readback, frame hand-over) with the guest lock held: a game that locks its frame buffer
     every picture (NFS5 PC's movies) then starves its sound thread. And skip the readback while the LFB copy is still
@@ -440,13 +440,13 @@ One line each; the detail lives in the page linked.
 ## Rules from the 2026-12 ports
 
 Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 and Futurama Xbox ports, 2026-12-14 to
-2026-12-24. Port details are in each port's `docs/PORTING.md`. Symptom lookup: [top-issues.md](top-issues.md).
+2026-12-24. Port details are in each port's log (`docs/PORTING-<id>.md`). Symptom lookup: [top-issues.md](top-issues.md).
 
 ### Proving a change with replays
 
-- **Record the owner once, replay in tests** (NFSU2: `NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY`, by race step). A
+- **Record a race once, replay it in tests** (NFSU2: `NFSU2_PAD_RECORD` / `NFSU2_PAD_REPLAY`, by race step). A
   freeze-and-tweak render tool (`NFSU2_FREEZE`, `NFSU2_DEBUG_CTL`) finds a draw-level cause without restarts. A race
-  replay of an owner-recorded race is the fastest proof that a lifter fix changes no race (FlatOut 2: 11,540 batches
+  replay of a recorded race is the fastest proof that a lifter fix changes no race (FlatOut 2: 11,540 batches
   identical).
 - **A recording proves something only in the same clock phase and the same heap order.** HP3 runs in another clock phase
   split from the released build's runs of other phases in both builds alike. Code that moves the guest heap, or a lifter
@@ -474,7 +474,7 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
   the replay-proven build's; when equal, the long replay need not run again. An installed game's code section need not
   equal the build tree's (the kit's pre-linked objects keep duplicate inline functions): compare by function, without
   link addresses.
-- **Not every split is found; say so.** Chamber of Secrets' first owner recording splits at tick 3857 on every build. The
+- **Not every split is found; say so.** Chamber of Secrets' first play-test recording splits at tick 3857 on every build. The
   likely cause, unproven, is a hidden fast-forward that ran on the wall clock while recording. Record proof sessions with
   host-timed features off.
 
@@ -488,7 +488,7 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
   under CPU load). Then also prove under real load (`yes` per core).
 - **A bit-identical race needs three things off the host:** the step length (the lock), the readers of counters and random
   numbers on real-time moments (sound, a particle emitter), and the load length (a fixed wait and clock value at race
-  setup). Whether that is the default is the owner's call (NFSU2 keeps it proof-only).
+  setup). Whether that is the default is an open decision (NFSU2 keeps it proof-only).
 - **Guest heap order must not depend on host scheduling.** Give each runtime thread its TIB on the creating thread, and
   free a finished worker's stack under the guest lock before it signals its end. (Still open: a worker that sets its own
   done event and then ends can race the waiter's next allocation; never seen.)
@@ -547,7 +547,7 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 - **macOS App Nap slows a game whose window nobody sees** (about 40 fps after half a minute). Only an installed app shows
   it: test it, once with the window covered.
 - **Timed runs need a quiet Mac.** A game or build running alongside voids them; a busy app (a music player's window) can
-  stall a benchmark for hours, so tell the owner. An NFSU2 frame-time A/B got one run at load 15 in 6.5 hours and was
+  stall a benchmark for hours, so report it. An NFSU2 frame-time A/B got one run at load 15 in 6.5 hours and was
   stopped: A/Bs wait until no agent runs.
 - **A smooth Resolution Scale cap is measured per game** at its busiest replay segment, or marked unmeasured; the first
   run takes the lower of that cap and the display's step. M1 Pro: HP1 3x, CoS 7x (60 fps), NFSU 7x, NFSU2 6x, FlatOut 1
@@ -589,7 +589,7 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 ### Finding faults
 
 - **Silent failures need a log grep, not a picture** (APU reading untagged heap addresses as noise; an unlifted
-  script-registered function). Before each owner round grep for `[ICALL] Failed`, and drive every menu control.
+  script-registered function). Before each play-test round grep for `[ICALL] Failed`, and drive every menu control.
 - **Read the game's own scripts to find what a menu calls** (FlatOut's menus are Lua files in its archive; extract to
   scratch, never commit).
 - **A "crash" can be a quit.** A title that reboots to the dashboard (launch page type 1, reason 7) must get a failure and
@@ -616,12 +616,12 @@ Rules from the NFS Underground, NFS Underground 2, FlatOut, Harry Potter 1 to 4 
 - **A test load must show the loaded scene** (a press during logos exited 0 and loaded nothing). Check a run's exit reason
   (`smoke time limit reached`) before calling it a hang. Refuse a test option out of range: `RECOMP_SMOKE_SECONDS` takes
   1 to 600, and pad script steps past the limit were once cut off silently.
-- **Play tests come before long proof series:** the owner finds in minutes what scripted routes miss.
+- **Play tests come before long proof series:** a play test finds in minutes what scripted routes miss.
 
 ### Picture and settings
 
-- **Compare builds only at the same car position and measure** (PSNR per setting). When the owner disagrees with a
-  "drawing only" verdict, have him toggle each added effect at the spot (the difference was port-added AO).
+- **Compare builds only at the same car position and measure** (PSNR per setting). When a play test disagrees with a
+  "drawing only" verdict, toggle each added effect at the spot (the difference was port-added AO).
 - **Compare the presented picture with what the console shows.** "Looks like HDR" was a missing scan-out gamma ramp: read
   the title's display calls (`SetGammaRamp`, DAC palette) before adding a look.
 - **A post effect or detail row needs a presented-shot check.** FlatOut 2's bloom picked a surface never shown; LOD
@@ -721,6 +721,13 @@ Method: [migration.md](migration.md#removing-other-ports-code-the-clean-room-rew
 - A fact sheet that reads like a recipe (call order, log strings, fake return addresses, row recognition) carries the old
   design over. A second person marks title facts against the old design before the writer sees it.
 - Measure with rare 6-gram containment against a baseline of unrelated files: plain containment is 0.69 to 0.84 for any C.
+
+### An even picture rate can still move unevenly
+
+- **Count the world's steps per picture shown, not only the time between pictures.** Most Wanted (Xbox 360) showed a picture every 16.7 ms and still felt
+  uneven: a third of the pictures had no step and a third had two. A game that adds up time in its own small units can sit at the edge of a step for
+  minutes. Keep the rest away from the edge; leave step length and speed alone.
+- **A recording of the window shows it without a debugger:** a picture equal to the one before, then a jump.
 
 ### Several agents on one Mac
 

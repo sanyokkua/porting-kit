@@ -65,6 +65,9 @@ struct MultiGameConfigTests {
             if legacy.marker.contains("/game/data/SLUS_") {     // a PS2 port: its saves were never inside game/
                 #expect(legacy.marker.hasPrefix("~/Library/Application Support/{title}/game/data/SLUS_"))
                 #expect(legacy.keep == nil)
+            } else if c.platform == "PlayStation" {             // its saves lie beside game/, in saves/
+                #expect(legacy.marker == "~/Library/Application Support/{title}/game/game.exe")
+                #expect(legacy.keep == nil)
             } else {
                 #expect(legacy.marker == "~/Library/Application Support/{title}/game/default.xbe")
                 #expect(legacy.keep == ["UDATA", "TDATA"])

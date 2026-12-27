@@ -8,7 +8,7 @@
 | Image / XBE | trimmed xiso, XDVDFS at offset 0, 2,442,461,184 bytes; `default.xbe` 3,428,352 bytes, entry `0x0013216D`, kernel thunk `0x002DF020`. No copy protection (every section hash matches the header, normal media flags) |
 | XDK | 5849 (D3D8 15, DSOUND 11, XMV, XONLINES 17, D3DX8, XGRAPHC 9; no WMADEC, no XVOCREC): the XDK hooks of FlatOut and the NFSU ports are found by byte signature |
 | Repo | github.com/sanyokkua/flatout-xbox-port (one repo for FlatOut and FlatOut 2) |
-| Status | **v0.1.3 released 2026-12-24** (v0.1.0 2026-12-19, v0.1.1 12-20, v0.1.2 12-21) (with FlatOut). Boots, movies, menus, Career, stunts, derbies, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), the game's scan-out gamma, 60 fps (changes the race, off by default), Xbox Live refused offline without closing. Seven owner play tests (2026-12-17 to 2026-12-19), no open faults |
+| Status | **v0.1.3 released 2026-12-24** (v0.1.0 2026-12-19, v0.1.1 12-20, v0.1.2 12-21) (with FlatOut). Boots, movies, menus, Career, stunts, derbies, saves, settings menu with the game's own pause, Picture 16:9 (Hor+, edge HUD), the game's scan-out gamma, 60 fps (changes the race, off by default), Xbox Live refused offline without closing. Seven play tests (2026-12-17 to 2026-12-19), no open faults |
 
 All facts read from the disc in place and from `default.xbe` (2026-12-16 to 2026-12-18). Addresses are for this XBE only.
 Marks: **[read]** from the disc or the code, **[inferred]** concluded, not proven, **unverified** not tested.
@@ -57,7 +57,7 @@ problems, all in the shared lifter or runtime:
   so the race restarts at the next frame-clock tick after it (a recorded race replayed wrongly before).
 - **Proof** (seed 1234, scripted pad by race batch, Pinegrove, 8 cars): two runs identical over 3,283 race batches
   (twister, all 8 cars' memory hashes); 99,600 ms of race clock in 2,985 batches = 33.37 ms a batch at 2 vblanks, 100 %
-  speed; a 400 ms host stall identical. A recorded owner race (Desert Oil Field, 4 laps) replayed identical over
+  speed; a 400 ms host stall identical. A recorded race (Desert Oil Field, 4 laps) replayed identical over
   11,540 batches; with a 1.5 s slower load, over 14,513 batches. Recordings made before the race start fix do not
   replay.
 - Open: not checked: the pause menu opened during the countdown or the finish (**unverified**); a raw-TSC seed path
@@ -90,7 +90,7 @@ problems, all in the shared lifter or runtime:
 
 ## Screen gamma: the game's scan-out ramp (2026-12-17)
 
-The owner felt the sky and road looked over-bright ("like HDR"). It is not HDR: the game renders into 8-bit targets and
+In play the sky and road looked over-bright ("like HDR"). It is not HDR: the game renders into 8-bit targets and
 the port presents through an 8-bit layer; the game's bloom is drawn by the game and clamps as the NV2A does.
 
 - **Cause:** `Data.Effect.Gamma.xbox` (RGB_Multiplier, RGB_Offset; defaults 1.0811 and -20.68, overridden per track) is
@@ -114,9 +114,9 @@ left out, they hold heap pointers); presented shots at fixed race batches.
   (Warm), Master Volume, Show FPS, Picture (16:9, Screen), Square Pixels. Warm: the presented frame is 10.3 levels
   darker on average. Anisotropic Off changes 23 to 32 % of the frame's bytes. **60 fps** is the only row that changes
   the race (above).
-- **Rows:** Display mode, Resolution Scale (default 2x), Picture, Show FPS, Anti-Aliasing, Anisotropic Filtering,
+- **Rows:** Display mode, Resolution Scale (default: the display's best step, since 0.1.2), Picture, Show FPS, Anti-Aliasing, Anisotropic Filtering,
   Square Pixels, Gamma (Modern is not shot, **unverified**), 60 fps, Master Volume, Keyboard as Controller (partly
-  proven: owner's races only).
+  proven: play-test races only).
 - **Rows not offered:**
   - **Effects (Bloom).** The game draws its own bloom (its 160x120 glow targets appear as a race loads). The port's
     bloom pass ran in every frame, but the presented frame was identical to the last level (mean difference 0.00): the
@@ -142,7 +142,7 @@ left out, they hold heap pointers); presented shots at fixed race batches.
 
 Older Macs and external displays not measured.
 
-## Owner play tests
+## Play tests
 
 | Date | What | Result |
 |---|---|---|
@@ -151,7 +151,7 @@ Older Macs and external displays not measured.
 | 2026-12-18 | DMG play test: races, a stunt | graphics, sound, races fine. Stunt hung at the launch: a lifter flag-join bug in the bit reader `0x1C6414` (a zero-flag join re-read `ecx` after a load), fixed. Race map road (`0xDE490`, drawn outside the 2D queue) stayed at its 4:3 place at 16:9, fixed with a hook |
 | 2026-12-19 | play test 6 (recording): Career, upgrade shop, three races, High Jump, a derby, then Xbox Live | no glitch seen; the app closed at Xbox Live > New Account > YES: the dashboard hand-off (`HalReturnToFirmware(2)`, launch page type 1, reason 7) ended the process. Fixed in the shared kernel: the hand-off is refused, the game stays on SIGN IN |
 
-The 2026-12-18 play test covered the gamma fix and Hor+ races; the stunt and map fixes are checked by scripted runs, not yet by the owner (**unverified**).
+The 2026-12-18 play test covered the gamma fix and Hor+ races; the stunt and map fixes are checked by scripted runs, not yet by a play test (**unverified**).
 
 ## Network (2026-12-19)
 
@@ -163,4 +163,4 @@ The 2026-12-18 play test covered the gamma fix and Hor+ races; the stunt and map
   return `RtlNtStatusToDosError(eax)` (`0x12FE67`). XGetLaunchInfo is `0x12FDC7`.
 - Multiplayer: Party Mode and Splitscreen only, though the XBE has LAN session code (`CreateLanSession`,
   `StartSearchLanSessions`); whether the menu hides System Link because of `CableDisconnected` is not proven.
-- Not reached offline (Codex): XOnline's `update.xbe` hand-off `0x273808`, a task poll without a bound `0x26D70C`.
+- Not reached offline: XOnline's `update.xbe` hand-off `0x273808`, a task poll without a bound `0x26D70C`.

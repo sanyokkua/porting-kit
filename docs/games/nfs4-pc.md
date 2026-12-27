@@ -9,7 +9,7 @@ The PS1 game is another executable: [nfs4-ps1.md](nfs4-ps1.md), [engine page](..
 
 ## Disc and builds
 
-- **Supported (owner decision 2026-12-09):** executables without copy protection: VEG's NFS4 Modern Patch `nfs4.exe`.
+- **Supported (decision 2026-12-09):** executables without copy protection: VEG's NFS4 Modern Patch `nfs4.exe`.
   The CD's copy-protected executable is not supported; the installer refuses it with a message. A public port does not
   ship protection removal.
 - Renderers are THRASH DLLs (`VOODOO2A.DLL` for Glide 3, `D3DA.DLL`, `SOFTTRIA.DLL`), chosen by the registry value

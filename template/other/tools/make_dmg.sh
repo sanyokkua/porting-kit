@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
 # The players' DMG: "@GAME_TITLE@ Installer.app" with its kit (the recompiler, the runtime as compiled objects, the app's
 # libraries for macOS 15+). No game code and no game data: the installer recompiles and builds the game on the player's Mac
 # from their own disc image. Checked by tests/dmg_no_game_code.sh before it is called done.
@@ -8,7 +10,7 @@
 #
 # Every game has games/<id>/game.json. One with "ready": true is built and gets its part of the kit at kit/games/<id>/
 # (tools/kit.py <id>); every game.json goes in, ready or not, so the probe can name a game that is not ready yet.
-# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_dmg.sh (GPL-3.0-or-later; the Xbox 360 stack).
+# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_dmg.sh (the Xbox 360 stack).
 #
 # TODO(port): the blocks marked TODO(port) are the real port's build steps; replace them with this port's. What must stay:
 #   - refuse to build from uncommitted kit sources (the DMG's SOURCE.txt names a commit),

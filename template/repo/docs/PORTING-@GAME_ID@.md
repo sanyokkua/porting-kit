@@ -41,7 +41,7 @@ what else it fixed. Keep wrong turns: they save the next port a day.
 
 ## 5. The settings menu (overlay)
 
-TODO(port): the backend picked (Metal or Vulkan), the rows and why each exists; docs/settings-audit.md holds the proof of
+TODO(port): the backend picked (Metal or Vulkan), the rows and why each exists; docs/settings-audit-@GAME_ID@.md holds the proof of
 each row.
 
 ## 6. The installer and the kit

@@ -1,10 +1,12 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
 # The complete source of the LGPL code in the installer's kit, published next to each release's DMG: the LGPL libraries
 # (FFmpeg, libmspack, xemu's APU/NV2A parts...) are linked on the player's Mac, so the player must be able to get their exact
-# source and relink. The rest of the kit's source (GPL-3.0-or-later and the permissive parts) is this repository at the
+# source and relink. The rest of the kit's source is this repository at the
 # release's tag.
 #   tools/make_source_archive.sh  -> build/dmg/@REPO@-<version>-third-party-source.tar.xz (+ .sha256)
-# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_source_archive.sh (GPL-3.0-or-later).
+# Extracted from github.com/sanyokkua/hp7-dh-part2-x360-port's tools/make_source_archive.sh.
 #
 # TODO(port): list this port's LGPL components in the "components" block below (archive as released, pinned SHA-256, this
 # project's patches, how it is built). With none, the script says so and exits 0 (nothing to publish).
@@ -44,7 +46,7 @@ cat > "$DIR/README.txt" <<TXT
 The installer's kit carries LGPL libraries by others, linked into the game on the player's Mac. Their complete source, as
 built, is in this archive (one folder each, with the patches made to it and how it is built).
 
-The rest of the kit's source (GPL-3.0-or-later, and the permissive licences in THIRD_PARTY_NOTICES.md) is the project's
+The rest of the kit's source (licences: LICENSE and THIRD_PARTY_NOTICES.md) is the project's
 repository at the tag v$VERSION: https://github.com/@GITHUB_USER@/@REPO@
 TXT
 # reproducible-ish: fixed owner and order

@@ -15,11 +15,13 @@ copy, so each repo builds alone: no submodule, and nothing of the kit is fetched
 | Layer | Holds | Used by |
 |---|---|---|
 | `shared/common/` | overlay (core, input, SDL2 and Metal backends, Dear ImGui, font), installer app, `assemble_app.sh`, publish check, dependency build, their tests | every port |
-| `shared/vulkan/` | the overlay's Vulkan backend | Xbox 360 ports, until they draw with Metal |
+| `shared/vulkan/` | the overlay's Vulkan backend | Xbox 360 ports on another runtime, until they draw with Metal |
 | `shared/ps2/` | `engine/ps2/`: translators, EE, IOP, SPU2, disc, memory card, renderer on Metal ([its README](../shared/ps2/engine/ps2/README.md)) | PS2 ports |
+| `shared/xbox360/` | `engine/x360/` (the console: CPU, kernel, GPU on Metal, sound; `host/`: window, pads, settings rows, player folder), `tools/recomp/` (XenonRecomp, program analysis), disc tools, probe and install steps, build, kit and DMG scripts, tests | Xbox 360 ports |
 | `shared/xbox/` | `engine/` (lifter, runtime, Metal renderer, kernel, sound, input, XDK hooks, step lock, Mac host), `games/common/`, probe and install steps, disc tools, kit and DMG scripts, tests | Xbox ports |
 
-Inside a layer, a file has the path it has in a port (`shared/xbox/engine/...` is the port's `engine/...`).
+Inside a layer, a file has the path it has in a port (`shared/xbox/engine/...` is the port's `engine/...`). A file two layers need, but
+not every port, is in one of them and a symbolic link in the other (`shared/xbox360/mac/xdvdfs.py`): both kinds of port get the file.
 
 ## What a port owns
 

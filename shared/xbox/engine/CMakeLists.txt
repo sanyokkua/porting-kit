@@ -211,6 +211,8 @@ target_include_directories(test_mtl_translate PRIVATE ${XBOXRECOMP_DIR}/src)
 set_source_files_properties(tests/test_mtl_translate.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 target_link_libraries(test_mtl_translate PRIVATE "-framework Metal" "-framework Foundation")
 add_test(NAME mtl_translate COMMAND test_mtl_translate)
+# the picture effects against plain C, on a test card
+add_test(NAME post_effects COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/../tests/post/run.sh)
 # Shader programs and pipelines: what a draw starts and waits for, failures, the record file (skips itself likewise).
 add_executable(test_mtl_pipes tests/test_mtl_pipes.m ${XBOXRECOMP_DIR}/src/nv2a_metal/mtl_pipes.m
                ${XBOXRECOMP_DIR}/src/nv2a_metal/mtl_translate.c ${XBOXRECOMP_DIR}/src/nv2a_metal/mtl_cachefile.c)

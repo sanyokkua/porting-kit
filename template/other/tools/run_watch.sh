@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 sanyokkua and contributors
 # Play-test with a log watch: runs the game like tools/play_dev.sh (own HOME and game clone in build/play, never your
 # real player folder), keeps the full log in build/play/last.log, and shows in this terminal only what matters:
 # crashes, unresolved indirect calls, bug checks, level and cutscene loads, with seconds since start. On exit it prints
@@ -7,7 +9,7 @@
 #   tools/run_watch.sh --app                 play the installed app's binary instead (no build)
 #   @PREFIX@_NO_BUILD=1 tools/run_watch.sh   skip the build
 #   @PREFIX@_WATCH_ALL=1 tools/run_watch.sh  show every log line
-# Extracted from github.com/sanyokkua/hp1-xbox-port's tools/run_watch.sh (GPL-3.0-or-later).
+# Extracted from github.com/sanyokkua/hp1-xbox-port's tools/run_watch.sh.
 # TODO(port): BIN, APP, the build command, the game-folder variable and PATTERN (your runtime's crash and load lines).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
