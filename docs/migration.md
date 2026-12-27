@@ -39,15 +39,16 @@ One port per branch; one agent per port ([agent-workflow.md](agent-workflow.md))
       from `input_map_read()`.
 - [ ] Hooks: pause, quit (the normal quit path), fullscreen, open folder.
 - [ ] Prove every row again. Run the input test with the pads at hand (at least one PlayStation-layout pad and the
-      keyboard). Fill `docs/settings-audit.md`.
+      keyboard). Fill `docs/settings-audit-<id>.md`.
 
 **Credits and licence**
 - [ ] Remove the credits, `LICENSES/` texts and `THIRD_PARTY_NOTICES.md` rows of code that left: NFSU2Deadware
       (installer scripts), SpeedBreaker (menu design). First `git grep` for their names, file headers and comments.
 - [ ] Keep every credit of code still in the port (runtime, recompiler, libraries).
 - [ ] New files carry `SPDX-License-Identifier: MIT`.
-- [ ] List the GPL blockers in `docs/PORTING.md`.
-- [ ] Update NOTICE, the README's Thanks and License sections, and the About lines.
+- [ ] List the GPL blockers in `docs/PORTING-<id>.md`.
+- [ ] Update NOTICE, the README's Credits and License sections, and the About lines.
+- [ ] Bring the documents to the standard: skill [updating-port-docs](skills/updating-port-docs/SKILL.md).
 
 **Proof**
 - [ ] `swift test` in `installer/`; the overlay's `tests/` in `ctest`.
@@ -87,7 +88,7 @@ stay credited ([principles.md](principles.md#3-our-own-code)). Status: [games/nf
    from the commit before the excision), unit tests that can fail, the game's determinism logs. Record what was
    changed on purpose and what is not proven.
 6. **Docs.** Remove the credit and licence text of code that is gone (only when the gate and the review agree); keep the
-   rest. The port's `docs/PORTING.md` says what was removed, what was taken from upstream, and what is not proven.
+   rest. The port's `docs/PORTING-<id>.md` says what was removed, what was taken from upstream, and what is not proven.
 
 **Lessons**
 - A first writer who saw the old code (as patches, or in the tree) produced a translation of it; a second writer who
@@ -117,6 +118,6 @@ stay credited ([principles.md](principles.md#3-our-own-code)). Status: [games/nf
    shared files, so they ran one after the other.
 2. Pushbuffer executor, USB and pad code, and guest kernel code in parallel: one worktree and branch each, each with its
    own build directory, merged one by one.
-3. Expect text conflicts in `NOTICE`, `THIRD_PARTY_NOTICES.md` (each branch removes credit rows) and `docs/PORTING.md`
+3. Expect text conflicts in `NOTICE`, `THIRD_PARTY_NOTICES.md` (each branch removes credit rows) and `docs/PORTING-<id>.md`
    (each branch appends its section at the end). Keep every branch's section and remove each credit once. After the last
    merge run the gate, `ctest` and the smoke test again.

@@ -2,7 +2,7 @@
 
 Reference for mapping a console game's controller onto the pad the player has on the Mac. The rule is in
 `principles.md` (Gamepad mapping): **map by position, not by label**. This page holds the facts behind it. Added
-2026-12-14 from the owner's notes and photos of each pad, and checked against the template's `overlay/input/consoles.cpp`.
+2026-12-14 from notes and photos of each pad, and checked against the template's `overlay/input/consoles.cpp`.
 
 ## 1. Positions across pads
 
@@ -94,7 +94,7 @@ Done in the template's overlay (`overlay/input/`, with unit tests in `overlay/te
   Y `-1 - axis`), so a recompiled game reads the numbers it read before. Stick shaping (zone, learned range) is opt-in
   and off at zone 0.
 - **Keys and pads.** Keys are SDL scancode names, lists with `|`, two lists for an axis; the keyboard is a port of its
-  own (`keys_mode`), never merged into a pad. A press latch keeps a tap that falls between two game reads. Rumble
+  own (`keys_mode`), merged into the first pad only in the mode "with the first controller". A press latch keeps a tap that falls between two game reads. Rumble
   goes through `overlay_rumble(port, low, high)`. See `settings-overlay.md` section 6.
 
 Still open:

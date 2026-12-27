@@ -7,7 +7,7 @@
 | Region / edition | USA, SLUS-00276 (image SHA-1 not cross-checked with Redump) |
 | Built on | the NFS1 port's recompiler and runtime ([nfs1-ps1.md](nfs1-ps1.md)); no game-specific upstream |
 | Public repo | `[nfs-classics-ps1-recompile](https://github.com/sanyokkua/nfs-classics-ps1-recompile)` (second game, folder `games/nfs2/`; repo private on 2026-12-05) |
-| Latest release | none; version 0.0.2 (both games) built 2026-12-05, not published |
+| Latest release | v0.1.0, 2026-12-09 (all five PS1 games) |
 | Port type | static recompile of the PS-X EXE plus its front-end overlay merged into one image (1,984 functions, 0 problems); the shared multi-game installer |
 
 ## Disc and executable facts
@@ -38,7 +38,7 @@
   (`0x800f0180`, about 64 Hz), then draws once. Pictures: 35-40 per 60 fields, CPU and GPU bound.
 - **60 fps:** inside the race loop only, CPU at 1 cycle per instruction and GPU 8x faster, so the game could draw a
   picture per step. Steps run at 63.8 per second (two per timer tick), the display at 59.94 fields: one picture per step
-  showed two steps of motion in about four fields a second (owner: "not smooth"). Now one picture per field with the cars
+  showed two steps of motion in about four fields a second (reported: "not smooth"). Now one picture per field with the cars
   and camera blended between two steps (section "Play-test round 1"). RAM at simulation steps 300 to 3,000: every word a
   step writes is equal to Original except stack words.
 - **16:9:** the GTE widescreen hack leaves the sides empty because the game culls in camera space against 4:3. Round 1
@@ -54,7 +54,7 @@
 
 ## Play-test round 1 (2026-12-05)
 
-Owner's settings: hardware renderer 4x, xBR, MSAA 4x, precise vertices, 16:9, 60 fps, full screen with sharpen and
+Play-test settings: hardware renderer 4x, xBR, MSAA 4x, precise vertices, 16:9, 60 fps, full screen with sharpen and
 bloom high, M1 Pro.
 
 | Report | Cause | Fix and evidence |
@@ -72,12 +72,12 @@ matrix but change in jumps every few steps: blending them made the camera jump.
 
 ## Play-test round 2 (2026-12-05)
 
-DMG 0.0.3; owner's settings as round 1 but JINC2 instead of xBR, integer scale, VSync on, 120 Hz ProMotion.
+DMG 0.0.3; play-test settings as round 1 but JINC2 instead of xBR, integer scale, VSync on, 120 Hz ProMotion.
 
 | Report | Cause | Fix and evidence |
 |---|---|---|
 | Buildings missing at the 16:9 sides, a hole in the middle distance | the game picks sections and objects with its camera matrix before GTE work | scale the camera matrix X row for the picture (section "Timing, 60 fps and 16:9"); frames 5200 and 7200: everything in the 4:3 frame is in the 16:9 one |
-| Stutter all through the race | (1) a picture started late finished in the next field, which got none; (2) 59.83 Hz clock pacing against 120 Hz refreshes; (3) GPU load | place pictures by finishing field (four-refresh holds 99 -> 1); start fields on display refreshes with timed presents ([../platforms/ps1.md](../platforms/ps1.md) 5). New pictures two refreshes apart, on screen: 2x 85 % -> 100 %, owner's settings 61 % -> 81 % |
+| Stutter all through the race | (1) a picture started late finished in the next field, which got none; (2) 59.83 Hz clock pacing against 120 Hz refreshes; (3) GPU load | place pictures by finishing field (four-refresh holds 99 -> 1); start fields on display refreshes with timed presents ([../platforms/ps1.md](../platforms/ps1.md) 5). New pictures two refreshes apart, on screen: 2x 85 % -> 100 %, play-test settings 61 % -> 81 % |
 | Hang when changing to 8x + xBR + MSAA in a race | lock-order inversion between the presenter's queue lock and the renderer's config lock | apply outside the config lock; scripted changes with a slowed apply hung before, finish after (NFS1 too) |
 | Fps drop in crash smoke | GPU fill rate at 4x + MSAA 4x + full-screen post | unchanged by design (pictures left out, sound intact): 3 one-second windows at 34-37 pictures; the same run at 2x has none below 55 |
 

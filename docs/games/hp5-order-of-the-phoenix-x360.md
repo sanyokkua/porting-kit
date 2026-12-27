@@ -10,6 +10,19 @@
 | Latest release | v0.1.3, 2026-11-28 (Deathly Hallows Part 2 backports, overlay audit). 0.1.0 2026-11-26; 0.1.1 2026-11-27 (HBP backports: wait order, rect lists); 0.1.2 2026-11-28 (DH1 backports: no side bars, memset patch 0015, bounded pipeline waits) |
 | Program | `Contents/MacOS/hpootp` (CMake `OUTPUT_NAME`; target stays `SpeedBreaker`) |
 
+## Move to the kit's own layer (0.2.0, in progress since 2026-12-25)
+
+The sections below describe the released 0.1.x on the earlier runtime. The next version starts again on `shared/xbox360`; not released. Hooks that stay: `sub_82594318`
+(present interval) and `sub_8236A1D0` (picture step at `0x828E7460`, refreshes at `0x827F40FC`). Not needed any more: the `GetExitCodeThread` hook, the exception ranges, the
+three hand tables and the recompiler patches. Saves, game profile and settings of 0.1.x are copied once at the first start (`host/import_old.cpp`; tested with made-up
+files, not yet with a real save).
+
+State on 2026-12-25: films, menus, a new game, the park and the first fight in the underpass; Continue; 60 pictures a second; 3x with 4 samples. Not played: everything after it.
+
+- The scene is drawn with one sample, 1280 wide in memory: `gpu_options.scene_pitch = 1280` lets the Anti-Aliasing row reach it.
+- 4 vertex and 211 pixel shaders, all in the program: 905 pairs, 31,024 pipelines with all ways of blending. Flat pictures use the models' vertex shaders without a depth surface.
+- Direct3D's own clear is outside every shader container: vertex code at `0x8200D140` (27 words), pixel code at `0x8200D118` (9 words), rectangle list.
+
 ## Disc and XEX facts
 
 - Title `45410819`; `default.xex` SHA-256 `9c59b114...` (truncated), 7.7 MB, **basic** compression (NFS discs: normal/LZX).

@@ -49,10 +49,10 @@ game frames/s headless. The gate needs the headless build: in a real window scri
 ## Settings overlay rows shipped
 
 All rows live in `hp2.ini` (no keyed rows). See [settings overlay](../settings-overlay.md).
-**Graphics:** Window, Aspect Ratio, Resolution (dynamic), Render Scale, VSync, Frame Rate, Show FPS, Draw
-Distance, Level of Detail, Reflections, Shadows, Particles, Anti-aliasing, Anisotropic Filtering, Ambient Occlusion,
+**Graphics:** Window, Aspect Ratio, Resolution (dynamic), Render Scale, VSync, Frame Rate, Show FPS, FPS Corner,
+FPS Size, Draw Distance, Level of Detail, Reflections, Shadows, Particles, Anti-aliasing, Anisotropic Filtering, Ambient Occlusion,
 Dithering, Brightness, Contrast, Gamma, Picture Defaults. **Sound:** Master Volume. **Controls:** Stick Dead Zone, Steering, Button
-Icons, Player 2, Gamepad Defaults, 15 keyboard rows, Keyboard Defaults. **Tweaks:** Debug Menu, three Cheats rows, one row for each of nine easter eggs. **Other:**
+Icons, Player 2, Gamepad Defaults, 15 keyboard rows, Keyboard Defaults. **Tweaks:** Debug Menu, Reset in a Chase, three Cheats rows, one row for each of nine easter eggs. **Other:**
 Language, folders. The overlay draws with the kit's Metal backend into the picture's own command buffer. Saving holds a lock, because the
 render thread and the game thread both save `hp2.ini`.
 

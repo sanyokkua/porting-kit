@@ -20,7 +20,7 @@ wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause 
 
 - `default.xbe` 2,174,976 B, SHA-1 `dd881f2c...70ce` (truncated), title `0x4541000E`, **XDK 5028**, entry `0x10E698`, `.text` 1,177,120 B.
   Disc check: 13 section digests. The kit's import step carries `UDATA`/`TDATA` into a new import.
-- Saves live under the game folder (the kernel maps `Partition1\` there): `UDATA/4541000e/<id>/POTTER A` (8340 B + 20 B signature).
+- Saves live in `saves/xboxrecomp/UDATA` since 0.2.0. In 0.1.x they lived under the game folder (the kernel maps `Partition1\` there): `UDATA/4541000e/<id>/POTTER A` (8340 B + 20 B signature).
 - Player folder `Harry Potter Chamber of Secrets`.
 - Level numbers: 5 Diagon Alley, 8 Leaky Cauldron, 16 dormitory, 26 Hogwarts Exterior, 29 Grand Staircase.
 - Lift 48 s, link on first try after removing HP1's hooks. Seeds from the reference's 177 indirect-call seeds.
@@ -64,7 +64,7 @@ wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause 
 | Menu music starved | the cache hold | main thread only, released at its next file-cache call |
 | Decal windows z-fight; "mist" and sliding shadows | W-buffer (`SET_CONTROL0` bit 16); AO on W-depth | depth = w/zmax; AO linear mode with w_far 480 |
 | 2D tile seams | screen quads | clamp stage 0 |
-| Cutscene skip only 1.3x | frame loop waits on the GPU | skip render + Swap per pass: about 30x |
+| Cutscene skip only 1.3x | frame loop waits on the GPU | 0.1.x: skip render + Swap per pass, about 30x. Since 0.2.0: an own fast-forward, about 4x |
 | Speech played on 0.8-10.7 s after a skipped cutscene | the skip runs the logic ~30x but the APU 6x (10x+ starves the timer thread); the script does not wait for its lines, so it ends with one-shot voices part-played; muting during the skip only hid their start | voices switched on during a fast-forward carry its number; at its end the one-shots still playing get `voice_off`, as at a buffer's end (streams and loops stay). A/B with `RECOMP_FF_END_VOICES=0`: PCM RMS after the skip 1,400-2,300 for 9 s vs the ambience level from the first second (0.1.4) |
 | Rebuild asked for the disc image again | the installer's "already imported" check (copied from HP1) wants `game/resource/`, which this disc lacks | check `EASound/` plus the XBE check (0.1.4) |
 | LB/RB swapped | all Xbox ports | LB = White, RB = Black; presses latched until the next read |
@@ -80,7 +80,7 @@ wrap. Open: a rare crash at the title screen, seen once in about 30 runs, cause 
 
 ## Settings overlay rows shipped
 
-As HP1 Xbox (Frame Rate row removed in 0.1.3), **Tweaks:** Skip Logo Movies (restart), Skip Cutscenes (on by default: press Start or
+As HP1 Xbox (Frame Rate row removed in 0.1.3), **Tweaks:** Skip Logo Movies (restart), Skip Cutscenes (off by default: press Start or
 Back in a cutscene and it runs to its end in a few seconds, muted). See [settings overlay](../settings-overlay.md).
 
 ## Verified
@@ -118,7 +118,7 @@ A first `gh release download` came back truncated: compare asset size and downlo
   over a 3D sky, so a wide view shows bright sky beside the darkening; the front end is drawn 4:3 with bars and play
   keeps the Picture setting. The routine drawing the A/B/X/Y action sprites also draws the TO DO check boxes: it counts
   as HUD (moved to the screen edge) only when called from the world view, not from the scroll menus.
-- Owner play test (2026-12-20, 52 min, Burrow to the flying lesson): stable. Exactly 30 steps/s in Mulpeppers (level 7)
+- Play test (2026-12-20, 52 min, Burrow to the flying lesson): stable. Exactly 30 steps/s in Mulpeppers (level 7)
   at every scale. Not the GPU (2-5 ms): the pushbuffer thread's `send_raw` tested 16 attributes on every vertex
   (~640 draws x ~830 vertices a frame) and the off-screen box test called a variable-size `memcpy` per vertex; one
   mask per batch and constant-size reads gave 60 fps at 1x-5x. A first GPU reading that blamed the W-buffer was taken

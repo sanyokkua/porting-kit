@@ -3,7 +3,7 @@
 Phases 0 and 1 of [process.md](process.md) in depth. The goal is a short, evidence-based **research dossier** and a
 go/no-go decision, for a console and engine we know and for one we do not. A day of reading here saved days of wrong
 forks in the finished ports. Base ranking: [strategy.md](strategy.md). Where the facts go: the port repo's
-`docs/RESEARCH.md` (template: `template/repo/docs/RESEARCH.md`).
+`docs/RESEARCH-<id>.md` (template: `template/repo/docs/RESEARCH-@GAME_ID@.md`).
 
 Checked 2026-11-29. Claims marked *(unverified)* come from search snippets or memory, not from reading the source.
 
@@ -114,9 +114,9 @@ Decide one of: **go** (base chosen), **go small** (a boot-to-title goal first), 
 
 ## 6. The research dossier
 
-Copy `template/repo/docs/RESEARCH.md` into the port repo (`new_port.sh` does this). Sections: identity, disc facts,
+Copy `template/repo/docs/RESEARCH-@GAME_ID@.md` into the port repo (`new_port.sh` does this). Sections: identity, disc facts,
 engine evidence, references table, symbols found, risks, decision. Keep it short and factual, update it when a claim
-changes, and link it from `docs/PORTING.md`. It carries no game data: hashes, names, sizes and addresses only, never
+changes, and link it from `docs/PORTING-<id>.md`. It carries no game data: hashes, names, sizes and addresses only, never
 bytes of the executable.
 
 Then go to phase 2 in [process.md](process.md): [reverse-engineering.md](reverse-engineering.md) for tools and

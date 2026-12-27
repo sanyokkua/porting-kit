@@ -2,9 +2,9 @@
 // Copyright (c) @YEAR@ @AUTHOR@ and contributors
 //
 // options.cpp: @GAME_TITLE@'s table for the settings overlay (overlay/overlay_options.h). These rows act only on the shared
-// renderer, host and audio (games/common/engine_rows.inc). TODO(port): prove each row in docs/settings-audit.md, and write
+// renderer, host and audio (games/common/engine_rows.inc). TODO(port): prove each row in docs/settings-audit-<id>.md, and write
 // this game's own help text where the shared text speaks of cars and races (copy the row from engine_rows.inc and change it).
-// TODO(port): a Picture row (4:3, 16:9, Screen) once the game draws a wider view, and the game's own Tweaks, off by default.
+// TODO(port): an Aspect Ratio row (4:3, 16:9, Screen) once the game draws a wider view, and the game's own Tweaks, off by default.
 #include <cstdlib>
 
 #include "overlay.h"
@@ -24,11 +24,11 @@ extern volatile int nv2a_vk_scale_pct, nv2a_vk_fxaa, nv2a_vk_aniso, nv2a_vk_squa
 
 #include "../common/engine_rows.inc"
 
-// TODO(port): the game's 3D size at 1x, measured in the running game, and its frame rate (docs/settings-audit.md).
+// TODO(port): the game's 3D size at 1x, measured in the running game, and its frame rate (docs/settings-audit-<id>.md).
 #define GAME_BASE_W 640
 #define GAME_BASE_H 480
 #define GAME_FPS 30
-#define GAME_SCREEN_DEFAULT "fit"   // no Picture row: the host shows 16:9
+#define GAME_SCREEN_DEFAULT "fit"   // no Aspect Ratio row: the host shows 16:9
 #include "../common/scale_row.inc"
 
 static void apply_vibration(int choice, int) { xbox_pad_set_vibration(choice); }
@@ -44,8 +44,10 @@ static OverlayRow g_rows[] = {
   ROW_FXAA(OVERLAY_PREFIX)
   ROW_ANISO(OVERLAY_PREFIX)
   ROW_GAMMA
-  ROW_EFFECTS
+  ROW_BLOOM
+  ROWS_LOOK
   ROW_VOLUME
+  ROW_MUTE
   {OV_CONTROLS, 0, "Vibration",
    "Lets the game rumble your controller.", "You feel the pad shake when the game asks for it, as on the Xbox.",
    "None. Pads without motors never shake.",

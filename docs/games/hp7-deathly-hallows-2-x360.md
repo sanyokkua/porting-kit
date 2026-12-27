@@ -9,6 +9,19 @@
 | Public repo | github.com/sanyokkua/hp7-dh-part2-x360-port |
 | Latest release | v0.1.0, 2026-11-28 |
 
+## On the kit's own runtime (from 2026-12-25, not released)
+
+The port moves to `shared/xbox360`. Sections below describe 0.1.0 on the older runtime; addresses and facts about the game hold for both.
+
+- Recompiled with 0 unknown instructions: 17,281 functions, 131 jump tables (all 130 of 0.1.0 with the same targets). It needed `lvehx` and tables with a
+  `nop` before the jump, as Part 1.
+- 0.1.0's list of 23 inner entries is not needed: 21 are exception handlers of the compiler's scope tables (four words: from, to, filter, target), two are
+  labels inside their own function.
+- Level files are read by the same code as Part 1's; Gringotts holds 240 passes, the character screen 454.
+- Kernel functions without code: KeInitializeDpc, KeInsertQueueDpc, MmMapIoSpace, one call site each.
+- The program registers 402 named developer variables (823E2A00: r4 name, r5 handler and address), 262 of them also in Part 1: bloom, shadows,
+  depth of field, level of detail. Read in the code, not tried.
+
 ## Disc and XEX facts
 
 - Title `45410955`, media 0F058029, exe `Game_FINAL.exe`, **XDK 2.0.20500** (D3D device fields moved: present interval

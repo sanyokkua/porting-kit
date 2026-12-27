@@ -6,7 +6,7 @@ table; `engine/xboxrecomp/src/kernel/kernel_bridge.c` routes 347 ordinals to `br
 runs while a mapped XBE is set up; its no-XBE reference list has 147 entries. Both must agree.
 
 - **Our body (HP1):** lines of code in the bridge and `xbox_*` bodies; `stub/log only` = reads arguments, logs, returns a
-  constant; `no-op / fixed value` and `partial` were relabelled from a 15+15 row sample by Codex (2026-12-21). All labels
+  constant; `no-op / fixed value` and `partial` were relabelled from a 15+15 row sample (2026-12-21). All labels
 are preliminary: the sample found 6 of 30 wrong. Some data exports go through wrapper functions (for example 120, 154).
 - **Named in a unit test:** ports whose test files contain the name literally (49 exports in any port, 48 in HP1 and
   HP2). Tests that work by ordinal (for example the directory test for 207) or the bridge-map checks are not seen by
@@ -47,7 +47,7 @@ are preliminary: the sample found 6 of 30 wrong. Some data exports go through wr
 | 15 | Ex (executive) | `ExAllocatePoolWithTag` | 19 lines | none | — | — | HP1, HP2 | no | todo |
 | 16 | Ex (executive) | `ExEventObjectType` | data | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | HP1, HP2 | no | todo |
 | 17 | Ex (executive) | `ExFreePool` | 6 lines | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | HP1, HP2 | no | todo |
-| 18 | Ex (executive) | `ExInitializeReadWriteLock` | partial (Codex sample) | none | — | — | — | no | todo |
+| 18 | Ex (executive) | `ExInitializeReadWriteLock` | partial (from the sample) | none | — | — | — | no | todo |
 | 19 | Ex (executive) | `ExInterlockedAddLargeInteger` | 28 lines | none | — | — | — | no | todo |
 | 20 | Ex (executive) | `ExInterlockedAddLargeStatistic` | 22 lines | none | — | — | — | no | todo |
 | 21 | Ex (executive) | `ExInterlockedCompareExchange64` | 12 lines | none | — | — | — | no | todo |
@@ -68,7 +68,7 @@ are preliminary: the sample found 6 of 30 wrong. Some data exports go through wr
 | 36 | Fsc (file cache) | `FscInvalidateIdleBlocks` | stub/log only | none | — | — | — | no | todo |
 | 37 | Fsc (file cache) | `FscSetCacheSize` | 3 lines | none | — | — | HP2 | no | todo |
 | 38 | Hal | `HalClearSoftwareInterrupt` | 3 lines | none | — | — | — | no | todo |
-| 39 | Hal | `HalDisableSystemInterrupt` | no-op / fixed value (Codex sample) | none | — | — | — | no | todo |
+| 39 | Hal | `HalDisableSystemInterrupt` | no-op / fixed value (from the sample) | none | — | — | — | no | todo |
 | 40 | Hal | `HalDiskCachePartitionCount` | data | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | HP1, HP2 | no | todo |
 | 41 | Hal | `HalDiskModelNumber` | data | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | — | no | todo |
 | 42 | Hal | `HalDiskSerialNumber` | data | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | — | — | — | no | todo |
@@ -117,7 +117,7 @@ are preliminary: the sample found 6 of 30 wrong. Some data exports go through wr
 | 85 | Io | `IoSynchronousFsdRequest` | 13 lines | none | — | — | — | no | todo |
 | 86 | Io | `IofCallDriver` | 7 lines | none | — | — | — | no | todo |
 | 87 | Io | `IofCompleteRequest` | 4 lines | none | — | — | HP2 | no | todo |
-| 88 | Debug | `KdDebuggerEnabled` | no-op / fixed value (Codex sample) | none | — | — | — | no | todo |
+| 88 | Debug | `KdDebuggerEnabled` | no-op / fixed value (from the sample) | none | — | — | — | no | todo |
 | 89 | Debug | `KdDebuggerNotPresent` | 1 lines | none | — | — | — | no | todo |
 | 90 | Io | `IoDismountVolume` | stub/log only | none | — | — | — | no | todo |
 | 91 | Io | `IoDismountVolumeByName` | stub/log only | none | — | — | — | no | todo |
@@ -131,7 +131,7 @@ are preliminary: the sample found 6 of 30 wrong. Some data exports go through wr
 | 99 | Ke (kernel) | `KeDelayExecutionThread` | 38 lines | none | HP3, HP4 | — | HP1, HP2 | no | todo |
 | 100 | Ke (kernel) | `KeDisconnectInterrupt` | 11 lines | none | — | — | HP1, HP2 | no | todo |
 | 101 | Ke (kernel) | `KeEnterCriticalRegion` | stub/log only | none | — | — | — | no | todo |
-| 102 | Mm (memory) | `MmGlobalData` | no-op / fixed value (Codex sample) | none | — | — | — | no | todo |
+| 102 | Mm (memory) | `MmGlobalData` | no-op / fixed value (from the sample) | none | — | — | — | no | todo |
 | 103 | Ke (kernel) | `KeGetCurrentIrql` | 1 lines | HP1, HP2, HP3, HP4, NFSU, NFSU2, FO | HP3, HP4 | — | — | no | todo |
 | 104 | Ke (kernel) | `KeGetCurrentThread` | 1 lines | none | HP3, HP4 | — | — | no | todo |
 | 105 | Ke (kernel) | `KeInitializeApc` | 13 lines | none | — | — | — | no | todo |
@@ -168,10 +168,10 @@ are preliminary: the sample found 6 of 30 wrong. Some data exports go through wr
 | 136 | Ke (kernel) | `KeRemoveQueue` | stub/log only | none | — | — | — | no | todo |
 | 137 | Ke (kernel) | `KeRemoveQueueDpc` | 16 lines | none | HP3, HP4 | — | HP1, HP2 | no | todo |
 | 138 | Ke (kernel) | `KeResetEvent` | 10 lines | none | HP3, HP4 | — | — | no | todo |
-| 139 | Ke (kernel) | `KeRestoreFloatingPointState` | no-op / fixed value (Codex sample) | none | — | — | HP1, HP2 | no | todo |
+| 139 | Ke (kernel) | `KeRestoreFloatingPointState` | no-op / fixed value (from the sample) | none | — | — | HP1, HP2 | no | todo |
 | 140 | Ke (kernel) | `KeResumeThread` | 7 lines | none | — | — | — | no | todo |
 | 141 | Ke (kernel) | `KeRundownQueue` | stub/log only | none | — | — | — | no | todo |
-| 142 | Ke (kernel) | `KeSaveFloatingPointState` | no-op / fixed value (Codex sample) | none | — | — | HP1, HP2 | no | todo |
+| 142 | Ke (kernel) | `KeSaveFloatingPointState` | no-op / fixed value (from the sample) | none | — | — | HP1, HP2 | no | todo |
 | 143 | Ke (kernel) | `KeSetBasePriorityThread` | 20 lines | none | HP3, HP4 | — | HP1, HP2 | no | todo |
 | 144 | Ke (kernel) | `KeSetDisableBoostThread` | stub/log only | none | — | — | — | no | todo |
 | 145 | Ke (kernel) | `KeSetEvent` | 22 lines | none | HP3, HP4 | — | HP1, HP2 | no | todo |
@@ -347,7 +347,7 @@ are preliminary: the sample found 6 of 30 wrong. Some data exports go through wr
 | 315 | Rtl (runtime lib) | `RtlUpcaseUnicodeToMultiByteN` | 28 lines | none | — | — | — | no | todo |
 | 316 | Rtl (runtime lib) | `RtlUpperChar` | 2 lines | none | — | — | — | no | todo |
 | 317 | Rtl (runtime lib) | `RtlUpperString` | 20 lines | none | — | — | — | no | todo |
-| 318 | Rtl (runtime lib) | `RtlUshortByteSwap` | implemented (byte swap) (Codex sample) | none | — | — | — | no | todo |
+| 318 | Rtl (runtime lib) | `RtlUshortByteSwap` | implemented (byte swap) (from the sample) | none | — | — | — | no | todo |
 | 319 | Rtl (runtime lib) | `RtlWalkFrameChain` | stub/log only | none | — | — | — | no | todo |
 | 320 | Rtl (runtime lib) | `RtlZeroMemory` | 5 lines | none | — | — | — | no | todo |
 | 321 | Xbox data | `XboxEEPROMKey` | 7 lines | none | — | — | — | no | todo |

@@ -26,11 +26,11 @@ floats) that reading lifted code had missed. Use it before reading lifted code b
 (input arrives, then the maths goes wrong), also compare instruction semantics with the reference emulator's
 interpreter.
 
-## Record the owner's drive, replay it in tests
+## Record a drive, replay it in tests
 
-Let the owner play the reported place once with a pad recorder on (NFSU2: `NFSU2_PAD_RECORD`). Tests replay his exact
+Play the reported place once with a pad recorder on (NFSU2: `NFSU2_PAD_RECORD`). Tests replay the exact
 inputs by race step (`NFSU2_PAD_REPLAY`), so the reported spot is reached the same way every time. Count a replay only
-when its step log equals the owner's. A change to game logic (a lifter fix) makes older recordings replay another race.
+when its step log equals the recording's. A change to game logic (a lifter fix) makes older recordings replay another race.
 
 A replay that has left the recording does not stop by itself: the game keeps stepping with input meant for another
 place, writes step lines, shows a window, and sits in some menu. A growing step log or an open window is no sign of
@@ -55,6 +55,23 @@ progress. Rules (HP1 Xbox, 2026-12-19, where a split replay ran on for 25 minute
   changed functions the route ran (a probe, a hit count) before calling the fix proven.
 A freeze-and-tweak mode (`NFSU2_FREEZE` with a control file, [platforms/xbox.md](platforms/xbox.md#8-tools-and-switches))
 holds one moment and lets you hide, pick and override draws and show single inputs without restarting.
+
+## Races without a person
+
+Most racing games hold an AI driver that can take any car, for opponents, attract mode or scripted scenes. Handed the player's car
+behind a test switch, it gives whole races for measuring speed, stutter and stability with nobody at the pad.
+
+- **Find the driver:** look for a script command or debug function that puts a car under AI control. Most Wanted (Xbox 360) has a table
+  of script functions with their names; `Game.ForceAIControl` takes the player's number. The hook calls it once a second in the
+  main loop, with a copy of the register context (`games/nfsmw/autopilot.cpp` in its port).
+- **Hook the events too:** race start, lap and finish, and the car's position every n world steps, each a line in the log.
+- **Get to the race with a timed button script** (`X360_PAD` on Xbox 360).
+- **Check the run before using it.** Loading times shift the menus, and the script can end in another one. A run counts only when its log has
+  the race start and the car moves.
+- **It is not a replay.** Two runs differ, so it says nothing about unchanged physics; for that, compare step logs of recorded input.
+- Test switch only: off by default, never a row of the settings menu.
+
+Proven in Most Wanted on Xbox 360 only (2026-12-24). In another game, look for its driver first.
 
 ## Emulator as oracle
 

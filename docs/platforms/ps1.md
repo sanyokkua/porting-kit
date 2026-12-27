@@ -167,7 +167,7 @@ Built for NFS1 and shared by every game of the repo (the rows live in the host, 
   race) the game thread waits on SwanStation's command buffer fence, the emulation falls behind and the sound breaks up.
   Use 3 command buffers (the GPU may run two fields behind before the game waits), and let a game that can leave out a
   picture do so when the host is late (field ended more than 4 ms after its time) or the field-end submit waited more
-  than 10 ms (`hw_running_late`). NFS II, owner's settings: underruns 185 -> 15. Do not ask the fence instead: MoltenVK
+  than 10 ms (`hw_running_late`). NFS II, play-test settings: underruns 185 -> 15. Do not ask the fence instead: MoltenVK
   signals completion late, and at 2x (normal field-end waits 2-8 ms) one picture in seven was left out.
 - **Refresh the VRAM read copy per primitive, not per texture page.** Textured draws sample a copy of VRAM; SwanStation
   refreshed it when the texture page changed and the page overlapped anything drawn since the last refresh. Each
