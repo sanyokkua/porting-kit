@@ -7,6 +7,46 @@ repo, and no port depends on it at build time.
 
 **A port is slow, draws something wrong or moves unevenly?** Start at [the table of symptoms](docs/README.md#something-is-wrong-start-here).
 
+## Ports made with this kit
+
+The site **[Mac Game Ports](https://sanyokkua.github.io/porting-kit/)** shows all games with pictures and downloads. The repositories:
+
+**PC**
+
+- [The Need for Speed SE, Need for Speed II SE, III: Hot Pursuit, High Stakes, Porsche Unleashed](https://github.com/sanyokkua/nfs-classics-pc-recompile)
+
+**PlayStation**
+
+- [The Need for Speed, Need for Speed II, III: Hot Pursuit, High Stakes, Porsche Unleashed](https://github.com/sanyokkua/nfs-classics-ps1-recompile)
+
+**PlayStation 2**
+
+- [Need for Speed: Hot Pursuit 2](https://github.com/sanyokkua/nfs-hp2-ps2-port)
+
+**Xbox**
+
+- [Need for Speed: Underground](https://github.com/sanyokkua/nfsu-xbox-port)
+- [Need for Speed: Underground 2](https://github.com/sanyokkua/nfsu2-xbox-port)
+- [Harry Potter and the Sorcerer's Stone](https://github.com/sanyokkua/hp1-xbox-port)
+- [Harry Potter and the Chamber of Secrets](https://github.com/sanyokkua/hpcos-xbox-port)
+- [Harry Potter and the Prisoner of Azkaban](https://github.com/sanyokkua/hp3-poa-xbox-port)
+- [Harry Potter and the Goblet of Fire](https://github.com/sanyokkua/hp4-gof-xbox-port)
+- [FlatOut and FlatOut 2](https://github.com/sanyokkua/flatout-xbox-port)
+- [Futurama](https://github.com/sanyokkua/futurama-xbox-port)
+
+**Xbox 360**
+
+- [Need for Speed: Most Wanted](https://github.com/sanyokkua/nfs-most-wanted-xbox360-port)
+- [Need for Speed: Carbon](https://github.com/sanyokkua/nfs-carbon-xbox360-port)
+- [Need for Speed: ProStreet](https://github.com/sanyokkua/nfs-prostreet-xbox360-port)
+- [Need for Speed: Undercover](https://github.com/sanyokkua/nfs-undercover-xbox360-port)
+- [Harry Potter and the Order of the Phoenix](https://github.com/sanyokkua/hp5-ootp-x360-port)
+- [Harry Potter and the Half-Blood Prince](https://github.com/sanyokkua/hp6-hbp-x360-port)
+- [Harry Potter and the Deathly Hallows - Part 1](https://github.com/sanyokkua/hp7-dh-part1-x360-port)
+- [Harry Potter and the Deathly Hallows - Part 2](https://github.com/sanyokkua/hp7-dh-part2-x360-port)
+- [Kung Fu Panda](https://github.com/sanyokkua/kung-fu-panda-xbox360-port)
+- [Mirror's Edge](https://github.com/sanyokkua/mirrors-edge-xbox360-port)
+
 ## What is here
 
 | Path | Purpose |
