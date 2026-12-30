@@ -578,3 +578,7 @@ Grouped by area. Each item cost at least one run. Symptom lookup: [top-issues.md
   rays. Compare both settings in a scene where the effect's strength is not 0.
 - **A comparison of settings is void when the game was paused**: another session's measurement stopped it and all pictures were equal. Wait for the
   game to take the setting and for new pictures, and let the last picture go back to the first setting: it has to be equal to the first.
+
+- **A longer look-ahead needs a check at the end of the data** (NFS SE PC, 2026-12-30). A patched constant loaded 46 track slices ahead instead of 30; the
+  files end 45 behind the finish line, so every race on an open road stopped there. The tests drove only the first minute. After a change of a view
+  distance or a streaming window, test the last metres of the shortest level, and make a test switch that puts the player there.
