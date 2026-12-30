@@ -22,6 +22,7 @@ Port: the Windows build `NFS_WIN.EXE`, translated to C, on the kit's x86 transla
 | `0x455e8a` | main loop: runs the due race steps, then one race frame | 60 fps layer |
 | [0x4c5590] | race steps done (one per 3 ticks of the 100 Hz timer: 33.3/s) | step clock, race-timed test input |
 | `0x44cc74` | draws one race frame (camera select 0x40586c, sky 0x43af80, world 0x44b510, then the 2D) | upscaling, 16:9, 60 fps |
+| `0x43e244` | unpacks one track slice into a ring of 64; waits for ever for a slice without the tag `TRKD` | end of an open road |
 | `0x4b7080` | camera records (id, x scale 16.16, x0, y0, w, h, offsets, clip) | scaled camera for the big 3D picture |
 | `0x4a070c`, `0x48cc49` | affine textured span; row copy through a column table | native C (same bytes) |
 | `0x487180`, `0x486950`, `0x4aa600` | textured quad fillers (opaque, colour 255 transparent, 254 darkens the destination through a 256-byte table) | native row lists; GPU rows |
@@ -73,6 +74,9 @@ Port: the Windows build `NFS_WIN.EXE`, translated to C, on the kit's x86 transla
 - **Long view distance** (a row; Original stays the default): 28 slices of the track become 44. The distance alone draws old slices as giant strips
   over the sky: the arrays of vertices and scenery moved and grew (180 to 440 things), and the window of unpacked track grew from 30 to 46. The car's
   record is the same. 60 fps at 4x 16:9: median 59, slowest 5 % at 55 (Original 59 and 53.9).
+- **Stop at the finish** (0.2.0, found and fixed 2026-12-30): an open road's file ends 45 slices behind the finish line (count: word at [0x5041fc] + 6),
+  so the window of 46 asked for a slice that is not there and the game's loader waited for ever. It happened in City, Coastal and Alpine with both view
+  distances. Slices past the end are now neither loaded nor drawn.
 - **16:9 cockpit**: the cockpit's 640-wide 2D is mapped to the wide screen with only its outer 48 columns stretched;
   the HUD rows and the chase view stay 4:3. Drawing the 3D under the dash instead showed the game's ground fill in the
   corners.

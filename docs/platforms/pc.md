@@ -23,7 +23,7 @@ Games ported this way: The Need for Speed [SE](../games/nfs1-pc.md), [II SE](../
 | Part | What it does |
 |---|---|
 | `tools/recomp/pe.py`, `le.py` | read PE32 and LE (DOS/4GW) executables |
-| `tools/recomp/x86scan.py`, `x86lift.py` | find the functions, translate them to C. `--hooks <file>`: functions a port replaces (the original stays callable as `orig_f_<address>`) and constants it changes; `--base`, `--table`: a DLL as a module of its own |
+| `tools/recomp/x86scan.py`, `x86lift.py` | find the functions, translate them to C. `--hooks <file>`: functions a port replaces (the original stays callable as `orig_f_<address>`) and constants it changes; A hook that returns without calling the original must take the return address off the stack itself (`c->r[ESP] += 4`), else the caller gets wrong registers and the fault shows much later. `--base`, `--table`: a DLL as a module of its own |
 | `engine/pc/x86/` | registers, flat 32-bit memory, flags, x87 in double precision, guest threads under one lock |
 | `engine/pc/win32/` | the Windows calls: files, registry, threads, timers, messages, DirectDraw, DirectSound, WinMM, DirectInput; `main.c` loads the executable |
 | `engine/pc/glide/` | Glide 2.x and 3.x: display lists, drawn with Metal (`glide_metal.mm`) or, without a window, on the CPU (`glide_raster.c`) |
