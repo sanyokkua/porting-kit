@@ -74,7 +74,7 @@ Port: the Windows build `NFS_WIN.EXE`, translated to C, on the kit's x86 transla
 - **Long view distance** (a row; Original stays the default): 28 slices of the track become 44. The distance alone draws old slices as giant strips
   over the sky: the arrays of vertices and scenery moved and grew (180 to 440 things), and the window of unpacked track grew from 30 to 46. The car's
   record is the same. 60 fps at 4x 16:9: median 59, slowest 5 % at 55 (Original 59 and 53.9).
-- **Stop at the finish** (0.2.0, found and fixed 2026-12-30): an open road's file ends 45 slices behind the finish line (count: word at [0x5041fc] + 6),
+- **Stop at the finish** (0.2.0, fixed in 0.2.1 on 2026-12-30): an open road's file ends 45 slices behind the finish line (count: word at [0x5041fc] + 6),
   so the window of 46 asked for a slice that is not there and the game's loader waited for ever. It happened in City, Coastal and Alpine with both view
   distances. Slices past the end are now neither loaded nor drawn.
 - **16:9 cockpit**: the cockpit's 640-wide 2D is mapped to the wide screen with only its outer 48 columns stretched;
